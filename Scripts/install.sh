@@ -39,6 +39,18 @@ verify "$src/$appName" "$appID"
 if [[ "$with_saver" == yes ]]; then verify "$src/$saverName" "$saverID"; fi
 [[ ! -e "$app" && ! -L "$app" ]] || verify "$app" "$appID"
 if [[ "$with_saver" == yes && ( -e "$saver" || -L "$saver" ) ]]; then verify "$saver" "$saverID"; fi
+guard_version() {
+  [[ -d "$2" && -z "$restore" ]] || return 0
+  local incoming installed
+  incoming="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$1/Contents/Info.plist")"
+  installed="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$2/Contents/Info.plist")"
+  if [[ "$incoming" =~ ^[0-9]+$ && "$installed" =~ ^[0-9]+$ && "$incoming" -lt "$installed" ]]; then
+    echo "A newer build is installed. Use --restore with a verified backup to roll back." >&2
+    return 1
+  fi
+}
+guard_version "$src/$appName" "$app"
+if [[ "$with_saver" == yes ]]; then guard_version "$src/$saverName" "$saver"; fi
 mkdir -p "$prefix/Applications" "$backupRoot" "$bin"
 if [[ "$with_saver" == yes ]]; then mkdir -p "$prefix/Library/Screen Savers"; fi
 backup="$(mktemp -d "$backupRoot/$(date +%Y%m%d-%H%M%S).XXXXXX")"
@@ -76,6 +88,11 @@ if [[ "$with_saver" == yes ]]; then
 fi
 if [[ -x "$app/Contents/MacOS/lights" && ! -e "$bin/lights" && ! -L "$bin/lights" ]]; then
   ln -s "$app/Contents/MacOS/lights" "$bin/lights"
+fi
+# A release predating the CLI has nothing at the shortcut target. Retain
+# only the exact link this installer creates, in the rollback folder.
+if [[ ! -x "$app/Contents/MacOS/lights" && -L "$bin/lights" && "$(readlink "$bin/lights")" == "$app/Contents/MacOS/lights" ]]; then
+  mv "$bin/lights" "$backup/previous-lights-link"
 fi
 if [[ "$movedApp" == no && "$movedSaver" == no ]]; then
   rmdir "$backup" || true

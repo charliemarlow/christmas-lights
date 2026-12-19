@@ -4,7 +4,7 @@ import Foundation
 struct CLI {
     static let version = HolidayResources.bundle.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "dev"
     static let commands = [
-        "inspect", "schema [pack]", "get KEY", "set KEY VALUE [KEY VALUE ...]", "validate FILE",
+        "inspect", "doctor [--prefix ABSOLUTE_HOME]", "schema [pack]", "get KEY", "set KEY VALUE [KEY VALUE ...]", "validate FILE",
         "export [NEW_FILE]", "import FILE --if-match REV", "reset --if-match REV", "history", "rollback [ID] --if-match REV",
         "preset list", "preset save ID", "preset show ID", "preset apply ID --if-match REV", "preset remove ID",
         "pack list", "pack validate FILE", "pack install FILE", "pack show ID", "pack apply ID", "pack remove ID",
@@ -127,6 +127,11 @@ struct CLI {
             expected = try option("--if-match")
         }
         switch command {
+        case "doctor":
+            let path = try option("--prefix") ?? FileManager.default.homeDirectoryForCurrentUser.path
+            try finished()
+            guard path.hasPrefix("/") && path != "/" else { throw usage("Use the absolute prefix from install.sh.") }
+            return LocalDoctor.report(store:store,prefix:file(path))
         case "inspect":
             try finished()
             let state = try store.read()

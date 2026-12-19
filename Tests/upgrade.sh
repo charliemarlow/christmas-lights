@@ -1,0 +1,53 @@
+#!/bin/bash
+# Supply a previous build directory or an unpacked release containing both bundles.
+# The original baseline can be built from git tag recovered-1.6.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+old="${1:-$PWD/build}"
+new="$PWD/build/release"
+app='Christmas Lights.app'
+saver='Christmas Lights.saver'
+mkdir -p build/evidence
+scratch="$(mktemp -d "$PWD/build/evidence/upgrade.XXXXXXXX")"
+home="$scratch/Test Home"
+export CHRISTMAS_LIGHTS_HOME="$home/Library/Application Support/Christmas Lights"
+echo "Update fixture in $scratch"
+for target in "$app" "$saver"; do
+  for from in "$old" "$new"; do codesign --verify --strict "$from/$target"; done
+done
+mkdir -p "$home/Applications" "$home/Library/Screen Savers" "$home/.local/bin"
+ditto "$old/$app" "$home/Applications/$app"
+ditto "$old/$saver" "$home/Library/Screen Savers/$saver"
+if [[ -x "$home/Applications/$app/Contents/MacOS/lights" ]]; then
+  ln -s "$home/Applications/$app/Contents/MacOS/lights" "$home/.local/bin/lights"
+fi
+prior="$("$new/$app/Contents/MacOS/lights" inspect | python3 -c 'import sys,json; print(json.load(sys.stdin)["revision"])')"
+"$new/$app/Contents/MacOS/lights" set --if-match "$prior" bulbSize 1.61 snowWind 11.5 >/dev/null
+prefs="$CHRISTMAS_LIGHTS_HOME/settings.json"
+cp "$prefs" "$scratch/expected.json"
+./Scripts/install.sh --prefix "$home" --saver
+cmp "$prefs" "$scratch/expected.json"
+diff -rq "$new/$app" "$home/Applications/$app"
+diff -rq "$new/$saver" "$home/Library/Screen Savers/$saver"
+"$home/.local/bin/lights" get bulbSize | python3 -c 'import sys,json; assert json.load(sys.stdin)["value"]==1.61'
+backups=("$CHRISTMAS_LIGHTS_HOME/Install Backups"/*)
+diff -rq "$old/$app" "${backups[0]}/$app"
+diff -rq "$old/$saver" "${backups[0]}/$saver"
+./Scripts/install.sh --prefix "$home" --restore "${backups[0]}" --saver
+diff -rq "$old/$app" "$home/Applications/$app"
+diff -rq "$old/$saver" "$home/Library/Screen Savers/$saver"
+cmp "$prefs" "$scratch/expected.json"
+if [[ ! -x "$old/$app/Contents/MacOS/lights" ]]; then
+  test ! -L "$home/.local/bin/lights"
+fi
+./Scripts/install.sh --prefix "$home" --saver
+cmp "$prefs" "$scratch/expected.json"
+"$home/.local/bin/lights" --version
+# The shortcut is optional. A real, unrelated file must stay untouched.
+other="$scratch/Occupied"
+mkdir -p "$other/.local/bin"
+printf 'reserved by another app\n' > "$other/.local/bin/lights"
+./Scripts/install.sh --prefix "$other"
+test "$(cat "$other/.local/bin/lights")" = 'reserved by another app'
+test ! -d "$other/Library/Screen Savers"
+echo "PASS upgrade, exact rollback, reinstall, app-only install and occupied shortcut"

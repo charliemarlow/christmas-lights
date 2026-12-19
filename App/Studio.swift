@@ -45,6 +45,9 @@ enum Studio {
                 }
                 c.restoreGState()
             }
+            if !stage.tool.layer.isHidden, let image = stage.tool.art {
+                c.draw(image,in:stage.tool.layer.frame)
+            }
         }
     }
     static func render(look: Look, width: Int, height: Int, time: Double, scale: Int, to url: URL) throws {

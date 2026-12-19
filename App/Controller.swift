@@ -194,12 +194,14 @@ final class Controller: NSObject, NSApplicationDelegate {
         line(at:190,into:snow)
         section("Snow tools","wand.and.stars",at:165,into:snow)
         for (i,tool) in SnowTool.allCases.enumerated() {
-            let symbols = ["nosign","tray.and.arrow.up","wind","paintbrush","sun.max"]
+            let symbols = ["nosign","tray.and.arrow.up","wind","paintbrush","sun.max","cloud.snow","arrow.right.to.line"]
             let row = prefButton(tool.rawValue,symbols[i],#selector(selectSnowTool(_:)),
-                       NSRect(x:(i%3)*132,y:130-(i/3)*34,width:124,height:26),into:snow,selected:tool == snowSettings.tool)
+                       NSRect(x:(i%4)*98,y:130-(i/4)*34,width:94,height:26),into:snow,selected:tool == snowSettings.tool)
+            row.font = .systemFont(ofSize:11)
+            if row.fittingSize.width > row.frame.width { row.imagePosition = .noImage }
             snowToolRows.append(row)
         }
-        prefButton("Clear drifts","trash",#selector(clearSnow(_:)),NSRect(x:264,y:96,width:124,height:26),into:snow)
+        prefButton("Clear drifts","trash",#selector(clearSnow(_:)),NSRect(x:294,y:96,width:94,height:26),into:snow)
         let t = SnowSettings.sliders[5]
         addSlider(to:snow,x:0,width:186,y:47,tag:35,label:t.0,range:t.2,value:snowSettings.values[5],display:snowSettings.caption(5))
         prefCheck("Hold Shift to use tool",on:snowSettings.holdShift,at:NSRect(x:199,y:48,width:188,height:24),action:#selector(toggleSnowShift(_:)),into:snow)

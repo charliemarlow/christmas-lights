@@ -28,6 +28,18 @@ cmp <("$prefix/.local/bin/lights" --version) <("$cli" --version)
 cmp <("$prefix/.local/bin/lights" pack list) <("$cli" pack list)
 cmp <("$prefix/.local/bin/lights" album list) <("$cli" album list)
 echo "PASS installed CLI shortcut resolves version, built-ins and album"
+"$prefix/.local/bin/lights" doctor --prefix "$prefix" > "$scratch/doctor.json"
+python3 - "$scratch/doctor.json" <<'PY'
+import json, sys
+report=json.load(open(sys.argv[1]))
+assert report["ok"] and report["settingsValid"] and report["shortcutMatches"]
+assert report["invalidPackCount"] == 0 and report["isolatedSettings"]
+for key in ("app","saver"):
+    item=report[key]
+    assert item["version"]==report["version"] and item["signatureIntact"] and item["recognized"]
+assert "file" not in report and "settings" not in report and "settings.json" not in str(report)
+print("PASS private installation report checks both bundles")
+PY
 "$program" --self-test
 "$program" --test-screen-saver-button
 CHRISTMAS_LIGHTS_HOME="$scratch/ui" "$program" --check-workshop ${ui[@]+"${ui[@]}"}
@@ -47,6 +59,10 @@ codesign --verify --strict "$saver"
 echo "PASS isolated install, update and bundle rollback with unchanged settings"
 if [[ "$cadence" == yes ]]; then
   "$out/Measure Snow" "$saver" 6 | tee "$scratch/cadence.txt"
-  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/cadence.txt" || echo "No delivered-frame result available."
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/cadence.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/landscape"
+  "$cli" pack apply fir-run >/dev/null
+  "$out/Measure Snow" "$saver" 8 | tee "$scratch/fir-run.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/fir-run.txt"
 fi
 echo "Results in $scratch"

@@ -195,5 +195,6 @@ enum AppChecks {
         album.done.performClick(nil)
         try require(!panel.isVisible && !host.isVisible,"Hidden tests raised windows.")
         print("PASS illustrated card, dismissal, restart, upgrade, album pagination and Try this scene")
+        try LandscapeChecks.run(controller:controller,workshop:workshop,store:store)
     }
 }

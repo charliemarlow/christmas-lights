@@ -2,7 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![Peppermint Sky, rendered by Christmas Lights](Cards/2.0.png)](CHANGELOG.md)
+[![First tracks at Fir Run, captured from the renderer](Cards/2.1.png)](CHANGELOG.md)
+
+In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 67 settings have machine-readable types and limits.
 
 Click the candy-cane lever in the menu bar to turn the strand on or off. Click the tree for **Lights**, **Snow** and **Pointer**. Each edge tucks away on its own. The wire yields to the pointer, the filaments cool and warm at different rates, and the snow piles up grain by grain.
 
@@ -38,6 +40,7 @@ The installer offers `~/.local/bin/lights` without changing your shell configura
 ```bash
 lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
 "$lights" help
+"$lights" doctor
 "$lights" pack list
 "$lights" preview "$TMPDIR/peppermint.png" --pack peppermint-sky --at 16
 "$lights" preset save before-the-party
@@ -54,4 +57,4 @@ lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
 
 For a quick local build, use `./Scripts/build.sh --fast`. For a distribution build run the normal build and tests, commit reviewed files, then run `./Scripts/package.sh`. Archives go into `dist/<version>/`. The script installs the unpacked result under a temporary home, renders a scene and checks signatures and archive contents.
 
-This repository is private. No public distribution license has been chosen.
+Read the [release and signing checklist](Docs/Distribution.md) before sharing a build. This repository is private. No public distribution license has been chosen.

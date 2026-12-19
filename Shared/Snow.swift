@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 
 enum SnowTool: String, CaseIterable {
-    case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp"
+    case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp", snowmaker = "Snowmaker", plow = "Plow"
 }
 struct SnowSettings {
     static let sliders: [(String,String,ClosedRange<Double>,Double)] = [
@@ -14,6 +14,13 @@ struct SnowSettings {
         ("Tool size","snowToolSize",18...115,52)
     ]
     var values = SnowSettings.sliders.map { $0.3 }
+    var terrain = false, forest = false, carve = true
+    var seed = 81, riderCount = 0, cohesion = 2
+    var span = 260.0, height = 0.78, speed = 1.0, trailSeconds = 3.4
+    var gravity = 420.0, drag = 0.24, gust = 12.0, flutter = 17.0
+    var bounce = 0.16, settling = 1.0, force = 1.0
+    var style = "Mixed"
+    var riderScale = 1.15
     var tool = SnowTool.shovel
     var holdShift = true
     func caption(_ n:Int) -> String {
@@ -26,7 +33,7 @@ struct SnowSettings {
 }
 
 struct SnowField {
-    struct Flake { var x:CGFloat, y:CGFloat, speed:CGFloat, radius:CGFloat, phase:CGFloat, drift:CGFloat }
+    struct Flake { var x:CGFloat, y:CGFloat, speed:CGFloat, radius:CGFloat, phase:CGFloat, drift:CGFloat, vx:CGFloat = 0 }
     struct Grain { var x:CGFloat, y:CGFloat, vx:CGFloat, vy:CGFloat, shade:UInt8, life:CGFloat }
     static let cell:CGFloat = 2.5
     static let rows = 48
@@ -59,6 +66,7 @@ struct SnowField {
         heights = Array(repeating:0,count:n)
         cells = Array(repeating:0,count:n*Self.rows)
         airborne.removeAll(); flakes.removeAll()
+        riders.removeAll(); trails.removeAll(); terrainKey = nil; lastCap = -1; earthMoved = 0
     }
     @discardableResult mutating func add(_ grain:UInt8, to x:Int, cap:Int) -> Bool {
         let y = heights[x]
@@ -73,7 +81,7 @@ struct SnowField {
         cells[i] = 0
         return grain
     }
-    mutating func settle() {
+    mutating func settle(cohesion:Int = 2) {
         guard heights.count > 1 else { return }
         parity.toggle()
         // One top grain moves sideways and down per pair; sweeping both directions avoids a leftward bias.
@@ -82,7 +90,7 @@ struct SnowField {
             let dx = heights[j]-heights[right]
             let leftHigher = dx > 0
             let from = leftHigher ? j : right, to = leftHigher ? right : j
-            if abs(dx) >= 3 || (abs(dx) == 2 && shade(from,heights[from]-1) == 1) {
+            if abs(dx) > cohesion || (cohesion > 1 && abs(dx) == cohesion && shade(from,heights[from]-1) == 1) {
                 let g = pop(from)
                 _ = add(g,to:to,cap:Self.rows)
             }
@@ -92,9 +100,9 @@ struct SnowField {
     mutating func clear() {
         heights = Array(repeating:0,count:heights.count)
         cells = Array(repeating:0,count:cells.count)
-        airborne.removeAll()
+        airborne.removeAll(); riders.removeAll(); trails.removeAll(); earthMoved = 0
     }
-    mutating func work(_ tool:SnowTool, at p:CGPoint, from prior:CGPoint?, radius:CGFloat, dt:CGFloat) {
+    mutating func work(_ tool:SnowTool, at p:CGPoint, from prior:CGPoint?, radius:CGFloat, dt:CGFloat, force:CGFloat = 1) {
         guard tool != .off, !heights.isEmpty else { return }
         let a = prior ?? p
         guard min(a.y,p.y) < CGFloat(Self.rows)*Self.cell+radius, max(a.y,p.y) >= -radius else { return }
@@ -102,7 +110,18 @@ struct SnowField {
         let side:CGFloat = abs(d.x)>0.35 ? (d.x < 0 ? -1 : 1) : (p.x < size.width/2 ? -1 : 1)
         let lo = column(min(a.x,p.x)-radius), hi = column(max(a.x,p.x)+radius)
         let speed:CGFloat = tool == .blower ? 880 : tool == .melt ? 650 : tool == .broom ? 530 : 760
-        toolCredit = min(80,toolCredit+dt*speed)
+        toolCredit = min(80,toolCredit+dt*speed*force)
+        if tool == .snowmaker {
+            let emit = min(Int(toolCredit),max(0,1800-airborne.count))
+            for _ in 0..<emit {
+                let vx = side*random()*170*sqrt(force)
+                let vy = (45+95*random())*sqrt(force)
+                let tint = UInt8(1+Int(random()*3))
+                airborne.append(Grain(x:p.x,y:max(1,p.y),vx:vx,vy:vy,shade:tint,life:5))
+            }
+            toolCredit -= CGFloat(emit)
+            return
+        }
         let candidates = (lo...hi).filter { x in
             guard heights[x] > 0 else { return false }
             let cx = (CGFloat(x)+0.5)*Self.cell, cy = height(x)
@@ -118,6 +137,11 @@ struct SnowField {
             let y = height(x), g = pop(x)
             used += 1
             if tool == .melt { continue }
+            if tool == .plow {
+                let pile = column(p.x + side*(radius*0.82+random()*radius*0.36))
+                if !add(g,to:pile,cap:Self.rows) { _ = add(g,to:x,cap:Self.rows) }
+                continue
+            }
             let h = random()
             let vx:CGFloat, vy:CGFloat
             switch tool {
@@ -126,10 +150,159 @@ struct SnowField {
             case .broom: vx = side*(72+100*h); vy = 16+29*random()
             default: continue
             }
-            airborne.append(Grain(x:(CGFloat(x)+0.5)*Self.cell,y:y+1,vx:vx,vy:vy,shade:g,life:3))
+            airborne.append(Grain(x:(CGFloat(x)+0.5)*Self.cell,y:y+1,vx:vx*sqrt(force),vy:vy*sqrt(force),shade:g,life:5))
         }
         toolCredit -= CGFloat(used)
     }
+
+    // Rolling terrain is actual granular snow, seeded once for a particular profile.
+    // A shovel or Clear Drifts can still remove it. A live color edit never reseeds it.
+    struct Terrain: Equatable {
+        let enabled: Bool
+        let seed: Int
+        let depth: Int
+        let scale: Double
+        let span: Double
+    }
+    struct Rider {
+        var x: CGFloat
+        var speed: CGFloat
+        var heading: CGFloat
+        var y: CGFloat = 0
+        var angle: CGFloat = 0
+        var distance: CGFloat = 0
+        var traveled: CGFloat = 0
+        var sled = false
+        var visible = false
+    }
+    struct Track {
+        let point: CGPoint
+        let time: Double
+        let id: Int
+        let start: Bool
+    }
+    private(set) var riders = [Rider]()
+    private(set) var trails = [Track]()
+    private(set) var earthMoved = 0
+    private var snowfallLimits = [Int]()
+    private var terrainKey: Terrain?
+    private var settleCredit = 0.0
+    private var lastCap = -1
+    var clock: Double { time }
+
+    func surface(_ point:CGFloat, radius:Int = 2) -> CGFloat {
+        guard !heights.isEmpty else { return 0 }
+        let center = column(point)
+        var sum:CGFloat = 0, weights:CGFloat = 0
+        let start = max(0,center-radius)
+        let end = min(heights.count-1,center+radius)
+        for i in start...end {
+            let weight = CGFloat(radius+1-abs(i-center))
+            sum += height(i)*weight
+            weights += weight
+        }
+        return sum / weights
+    }
+    func gradient(_ x: CGFloat) -> CGFloat {
+        let a = max(0,x-7), b = min(size.width,x+7)
+        return (surface(b,radius:3)-surface(a,radius:3))/max(1,b-a)
+    }
+    mutating func prepareTerrain(_ settings:SnowSettings, cap:Int) {
+        if cap == 0 {
+            if lastCap != 0 { clear() }
+            lastCap = 0
+            terrainKey = nil
+            return
+        }
+        if lastCap > cap {
+            for i in heights.indices {
+                while heights[i] > cap { _ = pop(i) }
+            }
+        }
+        lastCap = cap
+        let key = Terrain(enabled:settings.terrain,seed:settings.seed,depth:cap,scale:settings.height,span:settings.span)
+        guard terrainKey != key else { return }
+        let needsClear = terrainKey?.enabled == true
+        terrainKey = key
+        snowfallLimits.removeAll(keepingCapacity:true)
+        if needsClear { clear() }
+        guard key.enabled else { return }
+        let phase = Double(key.seed % 101) * 0.124
+        for i in heights.indices {
+            let x = (Double(i) + 0.5)*Self.cell
+            let f = x/key.span*2*Double.pi + phase
+            let mound = 0.56 + 0.28*cos(f) + 0.10*sin(1.91*f+0.54) + 0.06*sin(3.5*f-phase)
+            let n = min(cap, max(1,Int((Double(cap)*key.scale*mound).rounded())))
+            snowfallLimits.append(min(cap,n+max(2,cap/6)))
+            while heights[i] < n {
+                let shade = UInt8(1+Int(random()*3))
+                _ = add(shade,to:i,cap:cap)
+            }
+        }
+    }
+    mutating func ride(dt:CGFloat, settings:SnowSettings) {
+        if settings.riderCount == 0 || lastCap == 0 || size.width < 90 {
+            if !riders.isEmpty { riders.removeAll(); trails.removeAll() }
+            return
+        }
+        let count = settings.riderCount
+        if riders.count > count { riders.removeLast(riders.count-count); trails.removeAll { $0.id >= count } }
+        while riders.count < count {
+            let i = riders.count
+            let x = (Double(i)+0.32) * size.width / CGFloat(count)
+            let downhill:CGFloat = gradient(x) > 0 ? -1 : 1
+            riders.append(Rider(x:x,speed:24+CGFloat(i%3)*7,heading:downhill))
+        }
+        if settings.trailSeconds <= 0 {
+            if !trails.isEmpty { trails.removeAll() }
+        } else {
+            if let first = trails.firstIndex(where:{ time - $0.time <= settings.trailSeconds }) {
+                if first > 0 { trails.removeFirst(first) }
+            } else { trails.removeAll(keepingCapacity:true) }
+        }
+        for i in riders.indices {
+            var rider = riders[i]
+            rider.sled = settings.style == "Sledders" || (settings.style == "Mixed" && i%2 == 1)
+            let old = rider.x
+            let slope = gradient(old)
+            let slopeForce = -slope / sqrt(1+slope*slope) * rider.heading
+            let terminal = rider.sled ? 108.0 : 145.0
+            let acceleration = 27 + slopeForce*225 - rider.speed*0.21 - rider.speed*rider.speed*0.0028
+            let step = dt*settings.speed
+            rider.speed = max(12, min(terminal,rider.speed+acceleration*step))
+            let distance = rider.speed*step
+            rider.distance += distance
+            rider.traveled += distance
+            rider.x += rider.heading*distance
+            var discontinuous = !rider.visible
+            if rider.x < -10 || rider.x > size.width+10 {
+                rider.x = rider.heading > 0 ? 0 : size.width
+                discontinuous = true
+            }
+            rider.y = surface(rider.x,radius:2)
+            let incline = atan(gradient(rider.x))
+            rider.angle += (incline-rider.angle) * min(1,dt*14)
+            rider.visible = rider.y >= 3.2
+            if rider.visible && (rider.distance >= 3.5 || discontinuous) {
+                if settings.trailSeconds > 0 {
+                    trails.append(Track(point:CGPoint(x:rider.x,y:max(0,rider.y-5.5)),time:time,id:i,start:discontinuous))
+                }
+                if settings.carve && Int(rider.traveled/10) != Int((rider.traveled - rider.distance)/10) {
+                    let from = column(rider.x-1*rider.heading)
+                    let to = column(rider.x+rider.heading*(9+min(17,rider.speed*0.15)))
+                    if from != to && heights[from] > 1 && heights[to] < Self.rows {
+                        let grain = pop(from)
+                        _ = add(grain,to:to,cap:Self.rows)
+                        earthMoved += 1
+                    }
+                }
+                rider.distance = 0
+            }
+            riders[i] = rider
+        }
+        if trails.count > 1200 { trails.removeFirst(trails.count-1200) }
+    }
+
     mutating func tick(_ seconds:Double, settings:SnowSettings, pointer:CGPoint?, prior:CGPoint?) {
         guard !heights.isEmpty else { return }
         let dt = CGFloat(min(0.065,max(0,seconds)))
@@ -138,46 +311,88 @@ struct SnowField {
         while flakes.count < desired { let f = flake(seed:true); flakes.append(f) }
         if flakes.count > desired { flakes.removeLast(flakes.count-desired) }
         let cap = Int(settings.values[4]/Double(Self.cell))
+        prepareTerrain(settings,cap:cap)
         let wind = CGFloat(settings.values[3])
+        let eddy = settings.gust * (0.62*sin(time*0.83) + 0.28*sin(time*1.32+1.9))
         for i in flakes.indices {
             var f = flakes[i]
-            f.x += (wind+f.drift+sin(time*0.9+f.phase)*17)*dt
-            f.y -= f.speed*CGFloat(settings.values[1])*dt
+            let ambient = wind + eddy + settings.gust*0.37*sin(f.x*0.009+f.y*0.013+time)
+            let sway = f.drift + sin(time*(0.65+0.19*f.radius)+f.phase)*settings.flutter
+            // Large flakes respond a little more slowly to a change of wind.
+            let response = 1-exp(-dt*(6.5-1.7*f.radius))
+            f.vx += (ambient+sway-f.vx)*response
+            f.x += f.vx*dt
+            let terminal = f.speed*CGFloat(settings.values[1])*(1+0.065*sin(time*1.7+f.phase))
+            f.y -= terminal*dt
             f.x = (f.x.truncatingRemainder(dividingBy:size.width)+size.width).truncatingRemainder(dividingBy:size.width)
             let x = column(f.x)
-            if f.y <= height(x) {
+            if f.y <= height(x)+f.radius*settings.values[2]*0.5 {
                 if cap > 0 {
                     let g = UInt8(1+Int(random()*3))
-                    _ = add(g,to:x,cap:cap)
+                    // A loose flake rolls into a nearby pocket before it packs.
+                    let direction = f.vx > 0 ? 1 : -1
+                    var landing = x
+                    if g == 1 {
+                        for j in 1...3 {
+                            let next = x+direction*j
+                            if heights.indices.contains(next) && heights[next] < heights[landing] { landing = next }
+                            else { break }
+                        }
+                    }
+                    let limit = !settings.terrain || snowfallLimits.isEmpty ? cap : snowfallLimits[landing]
+                    _ = add(g,to:landing,cap:limit)
                 }
                 f = flake(seed:false)
             }
             flakes[i] = f
         }
-        if let p = pointer { work(settings.tool,at:p,from:prior,radius:CGFloat(settings.values[5]),dt:dt) }
+        if let p = pointer, cap > 0 {
+            work(settings.tool,at:p,from:prior,radius:CGFloat(settings.values[5]),dt:dt,force:settings.force)
+        } else { toolCredit = 0 }
         var write = 0
         for i in airborne.indices {
             var g = airborne[i]
-            let oldY = g.y
-            g.life -= dt; g.vx *= max(0,1-0.24*dt)
-            g.vy -= 420*dt; g.x += (g.vx+wind*0.25)*dt; g.y += g.vy*dt
-            guard g.x >= 0 && g.x < size.width && g.life > 0 else { continue }
-            let x = column(g.x)
-            if g.y <= height(x) && (g.vy <= 0 || oldY <= height(x)-Self.cell) {
-                if !add(g.shade,to:x,cap:max(cap,heights[x]+1)) {
-                    let side = g.vx >= 0 ? 1 : -1
-                    let adjacent = x+side
-                    if heights.indices.contains(adjacent), add(g.shade,to:adjacent,cap:Self.rows) { continue }
-                    if heights.indices.contains(adjacent) {
-                        g.y = height(adjacent)+1
-                        g.x = (CGFloat(adjacent)+0.5)*Self.cell
-                        g.vy = 8
-                    } else { continue }
-                } else { continue }
+            g.life -= dt
+            guard g.life > 0 else { continue }
+            // Sweep no more than one cell at a time so fast blower grains cannot
+            // tunnel through a nearby ridge during a slow frame.
+            let steps = max(1,min(32,Int(ceil(max(abs(g.vx),abs(g.vy))*dt/Self.cell))))
+            let h = dt/CGFloat(steps)
+            var landed = false
+            for _ in 0..<steps {
+                g.vx += ((wind+eddy)*0.30-g.vx)*(1-exp(-settings.drag*h))
+                g.vy -= settings.gravity*h
+                g.x += g.vx*h
+                g.y += g.vy*h
+                if g.x < 0 || g.x >= size.width { landed = true; break }
+                let x = column(g.x)
+                if g.y > height(x) { continue }
+                if g.vy > 0 {
+                    g.y = height(x)+0.2
+                    g.vx *= 0.85
+                    continue
+                }
+                if g.vy < -80 && settings.bounce > 0 && -g.vy*settings.bounce > 18 {
+                    g.y = height(x)+0.5
+                    g.vy = -g.vy*settings.bounce
+                    g.vx *= 0.64
+                    continue
+                }
+                if add(g.shade,to:x,cap:Self.rows) { landed = true; break }
+                let direction = g.vx >= 0 ? 1 : -1
+                for neighbor in [x+direction,x-direction] where heights.indices.contains(neighbor) {
+                    if add(g.shade,to:neighbor,cap:Self.rows) { landed = true; break }
+                }
+                if landed { break }
+                g.y = height(x)+1; g.vy = 10
             }
-            airborne[write] = g; write += 1
+            if !landed { airborne[write] = g; write += 1 }
         }
         if write < airborne.count { airborne.removeLast(airborne.count-write) }
-        settle(); settle()
+        ride(dt:dt,settings:settings)
+        settleCredit += dt*120*settings.settling
+        let sweeps = min(20,Int(settleCredit))
+        for _ in 0..<sweeps { settle(cohesion:settings.cohesion) }
+        settleCredit -= Double(sweeps)
     }
 }

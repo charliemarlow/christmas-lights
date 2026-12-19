@@ -13,5 +13,13 @@
     "note": "Trace a new glass bulb, compose a palette and see it glow before you hang it. The workshop, local CLI and undo history share the same settings.",
     "caption": "Sugared stars, rose glass and a peppermint tide. Made with the Peppermint Sky pack.",
     "pack": "peppermint-sky"
+  },
+  {
+    "version": "2.1",
+    "date": "19 December 2026",
+    "title": "First tracks at Fir Run",
+    "note": "Snowy firs take root in the drifts. Skiers and sledders carve tiny ridges as they pass. Hold Shift near the snow to plow a trail or spray fresh powder.",
+    "caption": "Four scarves in the pines. The Fir Run pack at dusk.",
+    "pack": "fir-run"
   }
 ]

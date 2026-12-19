@@ -5,9 +5,19 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a six-second nonactivating saver preview. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
+
+## 2.1 · 19 December 2026
+
+The arm64 Mac ran the optimized universal app and saver in temporary homes. The suite passed 123 CLI subprocess checks, four concurrent editors, five distinct pack renders, three card exports, native controls, Workshop conflicts and live reload. It also exercised the loaded passive saver, the private installation report and installer rollback.
+
+The production overlay consumed fixture coordinates for all six tools through the same desktop update function used by the menu app. Shift gating, cursor images, the off switch, snow mass transfer, growing trees, carving, trails, bank clearing and live palette changes passed. The checks use AppKit control actions, never synthetic system-wide input.
+
+Six click-through AppKit panel captures passed. The first run around a machine disconnect yielded only 17.1 distinct snow frames/s and a shortened 17.8 fps landscape sample, despite 60 display-link callbacks/s. Repeating at 980 × 610 with the packaged saver in a complete session measured **59.0 distinct frames/s** for snow (6 seconds, 354 samples, p95 21.4 ms) and **59.4** for Fir Run (8 seconds, 475 samples, p95 26.2 ms, no 30 ms gaps). A second, matched pass with a profile created by the earlier CLI measured 59.8 fps for 2.0, 58.8 for 2.1 and 57.6 for Fir Run. This measures only the standalone preview. The lock-screen host was never launched.
+
+`./Tests/upgrade.sh` with the actual rebuilt 1.6 app and 1.2 saver proved the upgrade, byte-for-byte bundle restore, reinstall, app-only path and occupied shortcut handling in a temporary home. For a previous release elsewhere, pass its directory as the first argument. The earlier 2.0 release was also installed on the original Mac. Its running accessory app, installed artifacts and unchanged preference checks were verified separately.
 
 ## 2.0 · 19 December 2026
 

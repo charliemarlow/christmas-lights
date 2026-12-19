@@ -179,6 +179,31 @@ enum Catalog {
         Knob("skyTop", "Night sky", "Zenith", .color, "", "Saver and previews only."),
         Knob("skyBottom", "Night sky", "Horizon", .color, "", "Saver and previews only."),
         Knob("starCount", "Night sky", "Stars", .integer(0,450), 68),
+        Knob("terrain", "Landscape", "Rolling hills", .toggle, false, "Seed the drift with powder hills. Requires snowfall and drift depth."),
+        Knob("terrainSeed", "Landscape", "Hillside seed", .integer(0,9999), 81, "Changes ridges and tree positions."),
+        Knob("hillHeight", "Landscape", "Hill scale", .number(0.08,1), 0.78, "Fraction of drift depth used by the tallest hill."),
+        Knob("hillSpan", "Landscape", "Hill width", .number(85,620), 260.0, "Crest spacing in points."),
+        Knob("forest", "Landscape", "Grow a forest", .toggle, false, "Conifers grow out of settled snow."),
+        Knob("forestDensity", "Landscape", "Trees per 1,000 pt", .integer(3,68), 26),
+        Knob("treeHeight", "Landscape", "Spruce height", .number(20,124), 75.0),
+        Knob("treeColor", "Landscape", "Pine needles", .color, "#135752"),
+        Knob("treeLights", "Landscape", "Decorate the trees", .toggle, true),
+        Knob("riders", "Ski patrol", "Riders", .integer(0,8), 0, "Tiny skiers and sledders on settled drifts."),
+        Knob("riderStyle", "Ski patrol", "Outing", .option(["Mixed","Skiers","Sledders"]), "Mixed"),
+        Knob("riderScale", "Ski patrol", "Rider size", .number(0.6,2.0), 1.15),
+        Knob("riderSpeed", "Ski patrol", "Pace", .number(0.2,2.4), 1.0),
+        Knob("riderCarve", "Ski patrol", "Push powder ahead", .toggle, true, "Transport grains downhill to form moguls."),
+        Knob("trailSeconds", "Ski patrol", "Trail lifetime", .number(0,12), 3.4, "Seconds before drifting snow fills tracks."),
+        Knob("snowGravity", "Snow physics", "Gravity", .number(100,940), 420.0, "Acceleration of lifted grains in points per second squared."),
+        Knob("snowDrag", "Snow physics", "Air resistance", .number(0,2.5), 0.24),
+        Knob("snowGust", "Snow physics", "Gust strength", .number(0,110), 12.0, "A spatially varying crosswind in points per second."),
+        Knob("snowFlutter", "Snow physics", "Flutter", .number(0,45), 17.0),
+        Knob("snowCohesion", "Snow physics", "Cohesion", .integer(1,5), 2, "Stable separation in snow cells. Lower for dry powder."),
+        Knob("snowRestitution", "Snow physics", "Bounce", .number(0,0.7), 0.16, "Fraction of impact velocity retained after a hard landing."),
+        Knob("snowSettleRate", "Snow physics", "Settling rate", .number(0.1,2.5), 1.0),
+        Knob("toolPower", "Tools", "Tool force", .number(0.25,2.2), 1.0),
+        Knob("toolCursor", "Tools", "Show tool image", .toggle, true, "An attached desktop badge and a native Workshop cursor.", pack: false),
+        Knob("toolScale", "Tools", "Tool image scale", .number(0.65,1.8), 1.0, pack: false),
         Knob("showCards", "Workshop", "New release cards", .toggle, true, pack: false),
         Knob("cardSeconds", "Workshop", "Card duration", .number(5,90), 32.0, "Dismiss after this many seconds.", pack: false)
     ] + SnowSettings.sliders.map { label, key, range, initial in
@@ -233,6 +258,25 @@ struct Look {
         settings.values = SnowSettings.sliders.map { number($0.1) }
         settings.tool = SnowTool(rawValue: string("snowTool")) ?? .off
         settings.holdShift = flag("snowHoldShift")
+        settings.terrain = flag("terrain")
+        settings.forest = flag("forest")
+        settings.seed = int("terrainSeed")
+        settings.span = number("hillSpan")
+        settings.height = number("hillHeight")
+        settings.riderCount = int("riders")
+        settings.style = string("riderStyle")
+        settings.speed = number("riderSpeed")
+        settings.riderScale = number("riderScale")
+        settings.carve = flag("riderCarve")
+        settings.trailSeconds = number("trailSeconds")
+        settings.cohesion = int("snowCohesion")
+        settings.gravity = number("snowGravity")
+        settings.drag = number("snowDrag")
+        settings.gust = number("snowGust")
+        settings.flutter = number("snowFlutter")
+        settings.bounce = number("snowRestitution")
+        settings.settling = number("snowSettleRate")
+        settings.force = number("toolPower")
         return settings
     }
     var palette: [NSColor] {

@@ -1,5 +1,7 @@
 # Write your first pack
 
+Use [Glass studio](Glass.md) or `lights glass` to draw and inspect a bulb. The glass/1 descriptor uses the format 1 `bulbPath` setting.
+
 A pack is a single local UTF-8 JSON document. Copy [Ice Ribbon](../Examples/ice-ribbon.json), give it a new ID, and change one thing. There’s no build step.
 
 ```json

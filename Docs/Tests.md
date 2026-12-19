@@ -9,6 +9,20 @@ Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isol
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 
+## 2.7 · 19 December 2026
+
+On the Apple silicon test Mac with macOS 15.7.7 the universal app passed 344 CLI process checks, four simultaneous setting writers, four pack editors, 290 MCP checks, 14 distinct pack renders, nine album cards and 17 isolated native window captures.
+
+Ten glass starters produced ten different proofs. All 1,575 samples along original lines, quadratics and cubics agreed with their subdivided results. The native editor took local AppKit pointer and keyboard events. It passed a snapped drag with one-step undo and redo, Shift-arrow, coordinate bounds, double-click subdivision, degree changes, deletion, reflection, palette and slider edits, pack export and reinstall, preview, Apply and stale-edit rejection. The color well received an action in the fixture. The tests used the production file writer with a temporary path. They left the global cursor, system color picker and system save dialog alone.
+
+Peppermint Sky, Candlelight and Polar Post rendered byte-identical PNGs before and after extracting the shared bulb renderer in a 480 × 244 preview at 2.5 seconds with snowfall disabled. The running passive ScreenSaverView produced different pixels after clearing just the glass path, then identical pixels after restoring the design. The [glass tutorial](Glass.md) also ran with a disposable profile.
+
+The standalone 2.6 source archive rebuilt cleanly, passed its native and command tests and reproduced the released card and the three then-current schemas.
+
+Upgrade and exact rollback from the original pair and from 2.6 passed, along with both MCP SDKs in four modes, the local Claude Code and Codex CLI registration checks, 3,510 authoring checks and 48 paper pose comparisons.
+
+The Mac reported an already locked session. Distinct delivered preview rates were 17.1 fps (test snow), 16.8 (Fir Run), 19.4 (Hickory House), 16.5 (North Pole) and 21.3 (The First Wish). Display-link callbacks ran at 60 Hz. A comparison on identical settings recorded 19.5 fps on 2.6 and 18.8 on 2.7. Repeat in an unlocked session. These tests never launch the full-screen lock host.
+
 ## 2.6 · 19 December 2026
 
 The arm64 Mac on macOS 15.7.7 passed 288 CLI subprocess checks plus four concurrent settings editors and four pack editors, 279 MCP checks, eight Christmas cards, two index pages, 12 distinct scene renders and 15 isolated window captures. Both official SDKs requested filmstrips across four negotiation modes. Temporary Claude Code and Codex CLI registrations, the installed passive saver, the recovered baseline and 2.5 upgrade and rollback checks all passed.

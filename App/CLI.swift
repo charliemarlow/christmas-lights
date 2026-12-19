@@ -13,7 +13,11 @@ struct CLI {
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
         "film NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS --fps FPS --width W --height H] [KEY VALUE ...]",
         "filmstrip NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS] [KEY VALUE ...]",
-        "plugin list", "plugin schema paper/1", "plugin new paper/1 ID NEW.json", "plugin sample FILE [--at SECONDS]",
+        "glass list", "glass new DESIGN ID NEW.json", "glass inspect [--pack ID | --file FILE | --shape DESIGN]",
+        "glass proof NEW.png [--pack ID | --file FILE | --shape DESIGN]",
+        "glass move FILE ROW PAIR X Y NEW.json", "glass split FILE ROW FRACTION NEW.json",
+        "glass curve FILE ROW DEGREE NEW.json", "glass remove FILE ROW NEW.json", "glass mirror FILE NEW.json",
+        "plugin list", "plugin schema glass/1", "plugin new glass/1 ID NEW.json", "plugin schema paper/1", "plugin new paper/1 ID NEW.json", "plugin sample FILE [--at SECONDS]",
         "album list", "album card VERSION NEW.png", "album sheet NEW.png [--page NUMBER]", "album spread VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
     ]
     let store: WorkshopStore
@@ -153,6 +157,7 @@ struct CLI {
             expected = try option("--if-match")
         }
         switch command {
+        case "glass": return try glass()
         case "plugin": return try plugin()
         case "doctor":
             let path = try option("--prefix") ?? FileManager.default.homeDirectoryForCurrentUser.path
@@ -164,7 +169,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }

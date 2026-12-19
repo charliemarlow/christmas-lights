@@ -178,6 +178,62 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     run("film",invalid,"riders",999,error="invalid_value")
     assert not invalid.exists() and unchanged == state.read_bytes()
     print("PASS silent animated PNG, CRC, frame timing, data streams, filmstrip and budgets on real CLI exports")
+    plugins = run("plugin","list")["plugins"]
+    glass = next(p for p in plugins if p["id"] == "glass/1")
+    assert glass["setting"] == "bulbPath" and glass["permissions"] == []
+    shape_schema = run("plugin","schema","glass/1")
+    assert shape_schema["anyOf"][1]["maxItems"] == 64
+    assert run("help","glass","--json")["commands"]
+    palette = run("glass","list")["designs"]
+    assert len(palette) == 10 and [g["id"] for g in palette] == glass["templates"]
+    snap = state.read_bytes()
+    proofs = []
+    for shape in palette:
+        label = shape["id"]
+        outline = run("glass","inspect","--shape",label)["glass"]
+        assert outline["coversOrigin"] and outline["sampledSocket"] and 3 <= outline["segments"] <= 64
+        dest = root / ("proof-"+label+".png")
+        doc = run("glass","proof",dest,"--shape",label)
+        assert doc["glass"] == outline
+        proofs.append(png(dest,1208,532))
+    assert len(set(proofs)) == len(palette)
+    run("glass","inspect","--file",path)
+    run("glass","inspect")
+    baseglass = root/"bell.json"
+    run("plugin","new","glass/1","my-bell",baseglass)
+    assert run("glass","inspect","--file",baseglass)["glass"]["bulbPath"] == run("glass","inspect","--pack","carillon")["glass"]["bulbPath"]
+    custom = root/"custom-glass.json"
+    run("glass","new","bell","holiday",custom)
+    before_glass = custom.read_bytes()
+    split = root/"split.json"
+    moved = root/"moved.json"
+    smooth = root/"smooth.json"
+    shrunk = root/"shrunk.json"
+    mirrored = root/"mirrored.json"
+    partial = run("glass","split",custom,1,0.4,split)["glass"]
+    assert partial["segments"] == 9 and len(partial["bulbPath"][1]) == 6
+    shifted = run("glass","move",split,1,1,-5,1,moved)["glass"]
+    assert shifted["bulbPath"][1][2:4] == [-5,1]
+    assert len(run("glass","curve",moved,1,2,smooth)["glass"]["bulbPath"][1]) == 4
+    left = run("glass","remove",smooth,1,shrunk)["glass"]
+    right = run("glass","mirror",shrunk,mirrored)["glass"]
+    assert all(a == [(-k if not i%2 else k) for i,k in enumerate(b)] for a,b in zip(left["bulbPath"],right["bulbPath"]))
+    run("pack","validate",mirrored)
+    run("glass","proof",root/"new-glass.png","--file",mirrored)
+    run("glass","proof",dest,"--file",custom,error="cannot_create")
+    bad = root/"never.json"
+    for edit,why in [(("move",custom,6,0,7,1),"invalid_value"),(("split",custom,5000,.5),"invalid_split"),
+                     (("split",custom,1,0),"invalid_split"),(("split",custom,1,1),"invalid_split"),
+                     (("move",custom,-1,0,1,1),"invalid_point"),(("move",custom,1,-1,1,1),"invalid_point"),
+                     (("move",custom,1,0,"inf",1),"usage"),(("curve",custom,0,2),"invalid_segment"),
+                     (("mirror",ROOT/"Examples"/"kite.json"),"no_glass"),
+                     (("new","unknown","invalid"),"no_shape"),(("new","bell","../invalid"),"invalid_id")]:
+        run("glass",*edit,bad,error=why)
+    assert not bad.exists()
+    run("glass","mirror",custom,custom,error="cannot_create")
+    run("glass","proof",root/"unused.png","--pack","carillon","--shape","heart",error="usage")
+    assert before_glass == custom.read_bytes() and state.read_bytes() == snap
+    print("PASS 10 distinct glass proofs, point and curve edits, finite coordinates, pack validity, collisions and input isolation")
     run("preset", "remove", "first-look")
     assert not run("preset", "list")["presets"]
     hand = dict(a["settings"], snowWind=-23)

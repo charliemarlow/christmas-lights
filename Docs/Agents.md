@@ -44,6 +44,10 @@ The store takes a short advisory lock among its writers, compares the revision j
 
 For tests, point `CHRISTMAS_LIGHTS_HOME` to an unused absolute folder in the test process environment. This disables legacy preferences and isolates packs, presets, history and card receipts. Never point a test at the live profile.
 
+## Glass
+
+Use `lights glass list` and `lights plugin schema glass/1` to discover [bounded bulb design](Glass.md). Keep each edit in a new file. Inspect a magnified proof and a normal preview before installing a pack.
+
 ## Film
 
 Use `lights help film` for [moving postcards](Film.md). A film is a silent animated PNG. A filmstrip shows three moments in one simulation, even in a client that can display only still images. Specify a new local PNG path. Avoid sending the result elsewhere without permission.

@@ -31,6 +31,7 @@ export CHRISTMAS_LIGHTS_HOME="$tmp/fixture"
 "$cli" schema > "$folder/Docs/settings.schema.json"
 "$cli" schema pack > "$folder/Docs/pack.schema.json"
 "$cli" plugin schema paper/1 > "$folder/Docs/paper-v1.schema.json"
+"$cli" plugin schema glass/1 > "$folder/Docs/glass-v1.schema.json"
 cmp "$folder/Cards/$version.png" "$tmp/$name-Card.png"
 for data in Album Packs; do
   mkdir -p "$tmp/tracked"

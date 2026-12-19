@@ -1,5 +1,14 @@
 # Christmas album
 
+## 2.7 · 19 December 2026 · Bells from the glass studio
+
+[![Five magnified Carillon bells](Cards/2.7.png)](Docs/Glass.md)
+
+- Draw or repaint a strand in the [Glass studio](Docs/Glass.md). Try the new **Carillon** and **Tinsel Trees** packs or choose from ten starter outlines.
+- Drag and nudge points, change a segment’s curve, split it without changing its shape, mirror the outline and undo a whole drag in one step. An enlarged preview uses the app’s glass, gradient, filament and glow drawing code.
+- Save a pack containing only your new glass, colors, scale and spacing. Stage it in the Workshop. A conflicting hand edit blocks a stale save.
+- Discover the existing path format through `lights plugin schema glass/1`. The new `lights glass` commands edit a pack into a fresh file and render magnified proofs.
+
 ## 2.6 · 19 December 2026 · Special delivery
 
 [![Santa flies over the village in a three-frame strip](Cards/2.6.png)](Docs/Film.md)

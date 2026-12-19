@@ -9,6 +9,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    private(set) var glassWindow:GlassWindow?
+    let glassButton=NSButton(title:"Glass studio…",target:nil,action:nil)
     private(set) var filmWindow:FilmWindow?
     let filmButton=NSButton(title:"Postcard…",target:nil,action:nil)
     private(set) var paperDesk:PaperDesk?
@@ -92,9 +94,11 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         paperButton.toolTip = "Choose a character, edit its colors and scrub the timeline."
         hint.textColor = .secondaryLabelColor; hint.font = .systemFont(ofSize:12)
         mount(hint,384,117,454,55)
-        let note = NSTextField(labelWithString:"Settings are local. Try any change here before applying it.")
+        let note = NSTextField(labelWithString:"Try changes here before applying them.")
         note.font = .systemFont(ofSize:12,weight:.medium)
-        mount(note,20,94,436,20)
+        mount(note,20,94,296,20)
+        button(glassButton,#selector(designGlass),313,88,145)
+        glassButton.toolTip="Draw a bulb, edit a palette and save your own local pack."
         button(filmButton,#selector(makeFilm),462,88,124)
         filmButton.toolTip="Make an animated PNG of the preview before applying any changes."
         button(flyButton,#selector(fly),592,88,122)
@@ -122,6 +126,23 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func windowWillClose(_ notification:Notification) {
         timer?.invalidate(); timer = nil; lastPointer = nil
+    }
+    @objc func designGlass() {
+        do {
+            let desk=try GlassWindow(self)
+            glassWindow=desk
+            if let window,window.isVisible,let sheet=desk.window {
+                window.beginSheet(sheet) { [weak self] _ in self?.glassWindow=nil }
+            }
+        } catch { message(String(describing:error),error:true) }
+    }
+    func stageGlass(_ settings:Object)throws {
+        try Catalog.check(settings,pack:true)
+        for (key,value) in settings {
+            if jsonString(value)==jsonString(base.look.values[key]!) { draft.removeValue(forKey:key) }
+            else { draft[key]=value }
+        }
+        reflect()
     }
     @objc func makeFilm() {
         let desk=FilmWindow(look:pending,poster:try? Studio.snapshot(stage,scale:1))

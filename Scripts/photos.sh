@@ -29,3 +29,7 @@ if [[ ! -e Album/2.6.png ]]; then
   "$cli" filmstrip "$work/2.6.png" --pack midnight-mail --at 4 --duration 6
   cp -n "$work/2.6.png" Album/2.6.png
 fi
+if [[ ! -e Album/2.7.png ]]; then
+  "$cli" glass proof "$work/2.7.png" --pack carillon
+  cp -n "$work/2.7.png" Album/2.7.png
+fi

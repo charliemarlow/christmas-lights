@@ -232,6 +232,7 @@ enum AppChecks {
             workshop.choose("candlelight")
             try require(workshop.flyButton.isHidden && workshop.stokeButton.isHidden && workshop.stage.village.isHidden,"Stale scene actions.")
             print("PASS combined hearth and sleigh controls and clean scene switching")
+            try GlassChecks.run(workshop,store:store,capture:capture)
         }
     }
 }

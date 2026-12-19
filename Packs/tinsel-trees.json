@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "id": "tinsel-trees",
+  "name": "Tinsel Trees",
+  "note": "A miniature forest strung on one wire. The color climbs the boughs in a slow wave.",
+  "settings": {
+    "lightsEdgeMask": 11,
+    "bulbShape": "Mini incandescent",
+    "bulbSize": 1.8,
+    "bulbSpacing": 29,
+    "bulbBrightness": 1.09,
+    "glowOpacity": 0.48,
+    "glowRadius": 15,
+    "socketColor": "#2D544D",
+    "twinkleMode": "Tide",
+    "twinkleSpeed": 1.16,
+    "twinkleIntensity": 0.82,
+    "steady": false,
+    "cordColor": "#3B6659",
+    "cordSag": 4.2,
+    "starCount": 180,
+    "skyBottom": "#124F4F",
+    "skyTop": "#0F1D33",
+    "bulbPalette": [
+      "#48D89D",
+      "#BDFFEE",
+      "#83DBE3",
+      "#D1ED94"
+    ],
+    "bulbPath": [
+      [
+        -1.05,
+        -3.65
+      ],
+      [
+        1.05,
+        -3.65
+      ],
+      [
+        1.05,
+        -2.25
+      ],
+      [
+        4.7,
+        -2.25
+      ],
+      [
+        2,
+        0.45
+      ],
+      [
+        3.7,
+        0.45
+      ],
+      [
+        1.35,
+        2.8
+      ],
+      [
+        2.5,
+        2.8
+      ],
+      [
+        0,
+        5.85
+      ],
+      [
+        -2.5,
+        2.8
+      ],
+      [
+        -1.35,
+        2.8
+      ],
+      [
+        -3.7,
+        0.45
+      ],
+      [
+        -2,
+        0.45
+      ],
+      [
+        -4.7,
+        -2.25
+      ],
+      [
+        -1.05,
+        -2.25
+      ]
+    ]
+  }
+}

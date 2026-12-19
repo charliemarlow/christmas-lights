@@ -2,7 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![Special delivery, captured from Christmas Lights](Cards/2.6.png)](CHANGELOG.md)
+[![Bells from the glass studio, captured from Christmas Lights](Cards/2.7.png)](CHANGELOG.md)
+
+Choose **Carillon** and open [Glass studio](Docs/Glass.md). Drag a bell’s handles, add a color and try the strand. Save your new design as a pack.
 
 Choose **Midnight Mail → Postcard…** in the Workshop to [make a moving picture](Docs/Film.md). Catch Santa over the rooftops and keep a frame, or [watch the whole loop](Docs/midnight-mail.png).
 

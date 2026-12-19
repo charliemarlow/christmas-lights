@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [2.6](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Silent APNG loops, Workshop player and frame picker, CLI animation export and MCP filmstrips |
+| [2.7](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Native glass drawing, 10 outlines, 2 new packs, curve editing, magnified proofs and a second declarative plugin descriptor |
+| [2.6](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Silent APNG loops, Workshop player and frame picker, CLI animation export and MCP filmstrips |
 | [2.5](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Seven cards, a visual index, keyboard navigation, animated page turns and PNG exports |
 | [2.4](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 115 controls, native Paper theatre editor, declarative animation, agent authoring tools and pack recovery |
 | [2.3](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 114 settings, animated village, boot prints, sleigh flights and North Pole |
@@ -17,10 +18,10 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Draw custom bulbs by moving points and curve handles in the Workshop.
-2. Improve settings recovery across app versions and make scenes easier to combine.
-3. Let weather shape the snow and the motion of the forest.
-4. Retest native UI, commands, installation, rollback, passive saver and frame delivery for each release.
+1. Catch snow on pine boughs and model powder shaken loose by winter gusts.
+2. Improve recovery when installing an older release after editing newer settings.
+3. Compose parts of multiple packs without editing raw JSON.
+4. Recheck app, CLI, agent tools, installation, rollback and passive saver frame delivery for each release.
 
 ## Sharing gates
 

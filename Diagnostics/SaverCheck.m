@@ -28,6 +28,16 @@ static NSView *findView(NSView *parent,NSString *name) {
 static void spin(double seconds) {
     [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
 }
+static NSData *drawLights(NSView *view) {
+    NSBitmapImageRep *rep=[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)view.bounds.size.width
+        pixelsHigh:(NSInteger)view.bounds.size.height bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSCalibratedRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    [NSGraphicsContext saveGraphicsState];
+    NSGraphicsContext.currentContext=[NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+    [view drawRect:view.bounds];
+    [NSGraphicsContext restoreGraphicsState];
+    return [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+}
 static NSInteger paths(NSView *view) {
     NSInteger count=0;
     for(CALayer *layer in view.layer.sublayers)
@@ -131,6 +141,20 @@ int main(int argc,char **argv) {
     spin(1.85);
     require(paper.hidden && !paper.layer.sublayers.count,@"Plugin failed to detach");
     printf("PASS passive paper animation, live CLI change, staggered copies and removal\n");
+    run(cli,@[@"pack",@"apply",@"carillon"]);
+    run(cli,@[@"set",@"steady",@"true",@"glowOpacity",@"0",@"lightsPowered",@"true"]);
+    spin(1.9);
+    NSData *bells=drawLights(lights);
+    require(bells.length>2000,@"Missing bulb image");
+    run(cli,@[@"set",@"bulbPath",@"[]"]);
+    spin(1.9);
+    NSData *plain=drawLights(lights);
+    require(plain.length>2000 && ![bells isEqualToData:plain],@"Changing only the glass outline did not change saver pixels");
+    run(cli,@[@"pack",@"apply",@"carillon"]);
+    run(cli,@[@"set",@"steady",@"true",@"glowOpacity",@"0"]);
+    spin(1.9);
+    require([bells isEqualToData:drawLights(lights)],@"The restored outline did not reproduce the original saver pixels");
+    printf("PASS passive glass changes and restored pixels in the real saver view\n");
     require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
     [saver stopAnimation];
     printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");

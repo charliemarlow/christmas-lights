@@ -155,6 +155,9 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
                                   "settings":{"santaTeam":5, "villageCount":4}}, image=True)
         verify(flight["settings"]["santaTeam"] == 5 and flight["settings"]["villageCount"] == 4,
                "Combined scene preview")
+        glass = tool("preview", {"pack":"carillon","settings":{"bulbSpacing":31.5}},image=True)
+        verify(len(glass["settings"]["bulbPath"])==8 and glass["settings"]["bulbSpacing"]==31.5, "Custom glass and pitch")
+        tool("preview",{"settings":{"bulbPath":[[0,0],[1,1],[2,7]]}},"invalid_value")
         tool("preview", {"settings":{"carolers": 19}}, "invalid_value")
         paper = tool("preview", {"pack":"red-visitor","seconds":4.5}, image=True)
         verify(paper["settings"]["ornaments"][0]["plugin"]=="paper/1","Cardinal plugin")

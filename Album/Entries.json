@@ -61,5 +61,13 @@
     "note": "Make a moving postcard from your Workshop scene. Play it, pick a favorite frame or save the whole silent loop. The desktop stays just as you left it.",
     "caption": "From the first set of antlers to the last trail of starlight. Midnight Mail in three frames.",
     "pack": "midnight-mail"
+  },
+  {
+    "version": "2.7",
+    "date": "19 December 2026",
+    "title": "Bells from the glass studio",
+    "note": "Drag a curve to shape a bulb. Paint a new strand, adjust the spacing and save a pack you can share. The Glass studio comes with ten starting shapes.",
+    "caption": "Five Carillon bells, magnified to show the glass, filament and reflection.",
+    "pack": "carillon"
   }
 ]

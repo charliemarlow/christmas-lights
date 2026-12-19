@@ -1,0 +1,131 @@
+{
+  "checks": {
+    "builtInPacks": 20,
+    "buttonLaunchIntercepted": true,
+    "cards": 14,
+    "cli": 544,
+    "fixtureUpgradeAndRollback": true,
+    "layerSettings": 145,
+    "mcpStdio": 471,
+    "mixer": 71,
+    "ownWindowCaptures": 28,
+    "passiveSaver": true,
+    "railway": {
+      "carPositionsCompared": 32,
+      "simulatedUpdatesPerSecond": [
+        30,
+        60,
+        120
+      ],
+      "stationPngIdentical": true,
+      "wheelAnglesCompared": 8
+    },
+    "settings": 162
+  },
+  "format": "lights-test/1",
+  "screenSaver": {
+    "entryPoint": "ScreenSaverView preview",
+    "fullScreenLockHost": false,
+    "visualSamples": [
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 16.7,
+        "gapsAtLeast30ms": 44,
+        "maxMs": 502.1,
+        "p50Ms": 24.9,
+        "p95Ms": 242.9,
+        "samples": 100,
+        "scene": "test snow"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 16.1,
+        "gapsAtLeast30ms": 59,
+        "maxMs": 505.3,
+        "p50Ms": 27.4,
+        "p95Ms": 244.6,
+        "samples": 129,
+        "scene": "fir-run"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 19.9,
+        "gapsAtLeast30ms": 41,
+        "maxMs": 503.7,
+        "p50Ms": 22.1,
+        "p95Ms": 236.8,
+        "samples": 114,
+        "scene": "hickory-house"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 16.8,
+        "gapsAtLeast30ms": 58,
+        "maxMs": 504.1,
+        "p50Ms": 26.2,
+        "p95Ms": 245.6,
+        "samples": 135,
+        "scene": "north-pole"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 19.1,
+        "gapsAtLeast30ms": 40,
+        "maxMs": 502.2,
+        "p50Ms": 19.4,
+        "p95Ms": 243.0,
+        "samples": 115,
+        "scene": "first-wish"
+      },
+      {
+        "displayLinkHz": 59.2,
+        "distinctFps": 34.8,
+        "gapsAtLeast30ms": 33,
+        "maxMs": 651.6,
+        "p50Ms": 17.1,
+        "p95Ms": 46.6,
+        "samples": 279,
+        "scene": "winter-gale"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 59.4,
+        "gapsAtLeast30ms": 0,
+        "maxMs": 29.4,
+        "p50Ms": 16.7,
+        "p95Ms": 24.7,
+        "samples": 475,
+        "scene": "sugarplum-crossing"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 57.8,
+        "gapsAtLeast30ms": 11,
+        "maxMs": 39.9,
+        "p50Ms": 17.0,
+        "p95Ms": 26.8,
+        "samples": 462,
+        "scene": "borealis"
+      },
+      {
+        "displayLinkHz": 60.0,
+        "distinctFps": 58.4,
+        "gapsAtLeast30ms": 17,
+        "maxMs": 36.3,
+        "p50Ms": 17.0,
+        "p95Ms": 27.9,
+        "samples": 467,
+        "scene": "holly-line"
+      }
+    ]
+  },
+  "tested": {
+    "build": "32",
+    "sha256": {
+      "albumPhoto": "212e7f6c3c06cde7c222f4beae5a57ec5f0b041e8508ad0e2de682e71bc23226",
+      "app": "befbc78cc3674d51b0c901dc09bc309ecfa0123a826ab6f2186c21aaab36261d",
+      "saver": "d246f570fbd0e39e9c974c776ea3e0e7b1b7bbd4e7eacfea792f82c35f113ad9"
+    },
+    "version": "3.2"
+  }
+}

@@ -75,6 +75,8 @@ with tempfile.TemporaryDirectory(prefix="christmas-compat-") as directory:
             "branchCapacity", 8, "snowWind", 31, "bulbSize", 1.67)
         if "aurora" in plans[-1]["keys"]:
             cmd(latest,"set","aurora","true","moon","true","moonPhase",0.35,"skyOverlay",0.12,"meteorRate",8)
+        if "railway" in plans[-1]["keys"]:
+            cmd(latest,"set","railway","true","trainCars",5,"trainPaint","#9E251F","stationWait",3.65)
         path = folder / "profile/settings.json"
         manual = b"  " + path.read_bytes() + b"\n \n"
         path.write_bytes(manual)

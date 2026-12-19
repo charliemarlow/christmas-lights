@@ -19,6 +19,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let filmButton=NSButton(title:"Postcard…",target:nil,action:nil)
     private(set) var paperDesk:PaperDesk?
     let paperButton = NSButton(title:"Edit cutouts…",target:nil,action:nil)
+    let trainButton=NSButton(title:"Call train",target:nil,action:nil)
     let wishButton=NSButton(title:"Make a wish",target:nil,action:nil)
     let shakeButton=NSButton(title:"Shake trees",target:nil,action:nil)
     let tip=NSTextField(labelWithString:"Try changes here.")
@@ -104,6 +105,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         paperButton.toolTip = "Choose a character, edit its colors and scrub the timeline."
         hint.textColor = .secondaryLabelColor; hint.font = .systemFont(ofSize:12)
         mount(hint,384,117,454,55)
+        button(trainButton,#selector(trainAction),15,88,149)
+        trainButton.toolTip="Bring the train to the platform or send it off early. This only changes your preview."
         button(wishButton,#selector(makeAWish),15,88,149)
         wishButton.toolTip="Send a shooting star across the preview."
         let note = tip
@@ -198,6 +201,15 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         } else { draft["ornaments"]=actors }
         reflect()
     }
+    func syncTrain() {
+        guard !trainButton.isHidden else { return }
+        let label=stage.rail.canLeave ? "All aboard":"Call train"
+        if trainButton.title != label { trainButton.title=label }
+    }
+    @objc func trainAction() {
+        stage.rail.callTrain()
+        syncTrain()
+    }
     @objc func makeAWish() { stage.northern.wish() }
     @objc func shakeTrees() { stage.snow.hillside.boughs.jostle() }
     @objc func fly() { stage.sleigh.call() }
@@ -210,6 +222,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         let active = !needShift || NSEvent.modifierFlags.contains(.shift)
         let point = window.isKeyWindow && stage.bounds.contains(cursor) && active ? cursor : nil
         stage.frame(min(0.065,now-lastTick),pointer:point,prior:lastPointer)
+        syncTrain()
         lastPointer = point
         lastTick = now
     }
@@ -296,9 +309,12 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         value.stringValue = (field as? String) ?? jsonString(field)
         let wish=spec.group=="Northern lights" && stage.northern.enabled
         let shake=look.flag("branchSnow") && look.flag("forest") && look.flag("snowfall") && look.number("snowDriftDepth")>=2.5
+        let railway=spec.group=="Railway" && look.flag("railway")
+        trainButton.isHidden = !railway
+        syncTrain()
         wishButton.isHidden = !wish
-        shakeButton.isHidden = wish || !shake
-        tip.isHidden = wish || shake
+        shakeButton.isHidden = railway || wish || !shake
+        tip.isHidden = railway || wish || shake
         value.setAccessibilityLabel(spec.label)
         slider.setAccessibilityLabel(spec.label)
         toggle.title = spec.label
@@ -313,7 +329,11 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         }
         switch spec.kind {
         case .toggle: toggle.state = look.flag(spec.key) ? .on : .off; toggle.isHidden = false
-        case .number(let a,let b): range(a,b)
+        case .number(let a,let b):
+            // Double.description gives the shortest round-tripping decimal in
+            // the same locale-independent syntax accepted by the text field.
+            value.stringValue=String(look.number(spec.key))
+            range(a,b)
         case .integer(let a,let b): range(Double(a),Double(b))
         case .option(let options):
             choices.removeAllItems(); choices.addItems(withTitles:options)

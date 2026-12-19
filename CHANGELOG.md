@@ -1,5 +1,14 @@
 # Christmas album
 
+## 3.2 · 19 December 2026 · The Holly Line
+
+[![A steam train waits under the clock at Frost Junction](Cards/3.2.png)](Docs/Railway.md)
+
+- [The Holly Line](Packs/holly-line.json) calls at a snowy station on a stone viaduct. [Gingerbread Local](Packs/gingerbread-local.json) heads west on timber trestles. Call a train into the Workshop preview or send it off early.
+- Mix a railway with any scene. Set the route, cargo, headlight, steam, lights, clock station and schedule with [18 controls](Docs/Railway.md). On the passive saver the trains run by themselves.
+- Use `lights railway sample` to choose a time for a [moving postcard](Docs/arrival.png) or match a picture to the exact car positions. Numeric fields in the Workshop now show short decimals without rounding your edits away.
+- [Read the test record](Docs/Checks/3.2.json) or verify the included executable and photo digests with `python3 Tests/receipt.py Docs/Checks/3.2.json --verify .` from the reviewed, unpacked release.
+
 ## 3.1 · 19 December 2026 · Make a wish
 
 [![A gold meteor, crescent moon and the last skier home](Cards/3.1.png)](Docs/Sky.md)

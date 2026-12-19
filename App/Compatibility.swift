@@ -44,6 +44,11 @@ struct Compatibility {
         ],
         "2.9":[],
         "3.0":[],
+        "3.2":[
+            "railway","trainSpeed","trainCars","trainScale","trainDirection","trainCargo",
+            "trainPaint","trainTrim","trainLights","trainSteam","trainGlow","trainInterval",
+            "railHeight","railRise","railBridge","trainStation","stationPosition","stationWait"
+        ],
         "3.1":[
             "aurora","auroraLow","auroraHigh","auroraCurtains","auroraFold",
             "auroraAltitude","auroraHeight","auroraGlow","auroraSpeed","auroraSeed",

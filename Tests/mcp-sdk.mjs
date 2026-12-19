@@ -50,6 +50,9 @@ for(const [name,Client,Transport,mode] of [
     assert(sky.settings.aurora && sky.settings.moon)
     assert.equal(sky.settings.moonPhase,0.8)
     assert(!("skyOverlay" in sky.settings))
+    const train=await call("preview",{layers:{railway:"gingerbread-local"},settings:{trainCars:2},seconds:3.25})
+    assert(train.settings.railway && train.settings.trainDirection==="Westbound")
+    assert.equal(train.settings.trainCars,2)
     const menu=await call("packs")
     assert(menu.layers.some(r=>r.id==="glass" && r.keys.includes("bulbPath")))
     const layers={glass:"carillon",village:"bell-street",weather:"winter-gale"}

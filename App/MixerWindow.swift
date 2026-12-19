@@ -50,7 +50,7 @@ final class MixerWindow:NSWindowController,NSWindowDelegate {
         stage.layer?.cornerRadius=8
         panel.contentView!.addSubview(stage)
         for (i,layer) in SceneRecipe.layers.enumerated() {
-            let x=CGFloat(i%4)*201+16,y=CGFloat(2-i/4)*52+98
+            let x=CGFloat(i%4)*201+16,y=CGFloat(3-i/4)*45+82
             let title=NSTextField(labelWithString:layer.title)
             title.font = .systemFont(ofSize:12,weight:.semibold)
             title.toolTip=layer.keys.joined(separator:", ")
@@ -69,8 +69,8 @@ final class MixerWindow:NSWindowController,NSWindowDelegate {
         action(refresh,#selector(reload),615,266,97)
         action(reset,#selector(clear),714,266,94)
         status.font = .systemFont(ofSize:12)
-        mount(status,20,50,618,39)
-        action(dropOverrides,#selector(removeOverrides),650,60,156)
+        mount(status,20,44,618,33)
+        action(dropOverrides,#selector(removeOverrides),650,46,156)
         action(closeButton,#selector(discard),12,13,78)
         action(loadButton,#selector(openRecipe),195,13,138)
         action(recipeButton,#selector(saveRecipe),336,13,145)

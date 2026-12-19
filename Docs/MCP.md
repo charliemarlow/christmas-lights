@@ -76,6 +76,8 @@ The default server exposes seven read-only tools.
 | `lights_preview` | A native 800 × 400 PNG and the exact changed settings. Optional installed pack, overrides and 0–20 seconds of simulation |
 | `lights_album` | Dated notes, a card by version or a numbered [index sheet](Album.md) as a PNG |
 
+For [a railway above the village](Railway.md), send `{"layers":{"railway":"holly-line","village":"bell-street"},"seconds":6}` to `lights_preview`. Its JSON lists changed values. For exact positions at any canvas size, use the local CLI’s `railway sample` command.
+
 For a [northern sky](Sky.md), try `{"layers":{"celestial":"borealis","village":"bell-street"},"seconds":1.8}`. Desktop sky opacity stays out of agent edits.
 
 For a mix, pass one `layers` object instead of `pack` to `lights_preview` or `lights_filmstrip`. Use `lights_packs` for compatible sources. For example, `{"layers":{"glass":"carillon","village":"bell-street","weather":"winter-gale"},"settings":{"snowWind":18},"seconds":5}` puts bells over blustery cottages. The response includes the revisions of the contributing sources. Removing or changing a source after preview invalidates the ticket, including single-pack previews.

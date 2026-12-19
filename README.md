@@ -2,9 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![Make a wish, captured from Christmas Lights](Cards/3.1.png)](CHANGELOG.md)
+[![The Holly Line, captured from Christmas Lights](Cards/3.2.png)](CHANGELOG.md)
 
-[**Borealis**](Docs/Sky.md) brings curtains of light to the ski run. Open **Northern lights** in the Workshop and press **Make a wish** to send a [shooting star](Docs/wish.png) across the hills.
+The 10:10 is pulling into Frost Junction. Pick [**The Holly Line**](Docs/Railway.md) in the Workshop, choose **Railway** and press **Call train**. When the signal turns red, press **All aboard** to send [the train](Docs/arrival.png) on its way.
 
 Open the [Christmas album](Docs/Album.md), pick a picture from the index and try that night’s scene. The arrow keys turn a page. **Save…** keeps a copy of the card.
 
@@ -14,6 +14,7 @@ Click the candy-cane switch in the menu bar to light the strand. Click the tree 
 
 | In the Workshop | What to try |
 | --- | --- |
+| [The Holly Line](Docs/Railway.md) | Open Railway, **Call train**, then **All aboard**. [Watch it arrive](Docs/arrival.png). |
 | [Borealis](Docs/Sky.md) | Choose Northern lights, press **Make a wish** and [watch a meteor cross the moonlit hills](Docs/wish.png). |
 | [Mix scenes…](Docs/Mixer.md) | Pick the bells from Carillon and the snow from Winter Gale. Save your own recipe. |
 | [Keepsakes…](Docs/Keepsakes.md) | Save a draft, put two looks side by side and export a picture or an appearance pack. |
@@ -26,7 +27,7 @@ Click the candy-cane switch in the menu bar to light the strand. Click the tree 
 | **North Pole** | Bring together Santa, the village, the forest and the corner fire. |
 | [The First Wish](Docs/Paper.md) | Open **Paper theatre → Edit cutouts…** to paint Rowan’s feathers, add a moon and scrub the animation. |
 
-Try any pack in the live preview. Changing your desktop takes an explicit **Apply**. All 144 settings have machine-readable types and limits. A local agent can use the [CLI](Docs/Agents.md) or the [built-in MCP server](Docs/MCP.md) to look at a real preview before suggesting a change.
+Try any pack in the live preview. Changing your desktop takes an explicit **Apply**. All 162 settings have machine-readable types and limits. A local agent can use the [CLI](Docs/Agents.md) or the [built-in MCP server](Docs/MCP.md) to look at a real preview before suggesting a change.
 
 | [![Polar Post](Docs/polar.png)](Packs/polar-post.json) | [![Candlelight](Docs/honey.png)](Packs/candlelight.json) |
 | --- | --- |

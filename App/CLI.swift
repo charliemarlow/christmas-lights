@@ -19,6 +19,7 @@ struct CLI {
         "compatibility proof VERSION NEW.png [--preset ID | --pack ID | --file SETTINGS.json]",
         "compatibility prepare VERSION --if-match REV [--dry-run]",
         "compatibility restore BACKUP --if-match REV [--keep-changes] [--allow-sound] [--dry-run]",
+        "railway sample [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width N --height N] [KEY VALUE ...]",
         "mix layers","mix new ID NEW.json LAYER=PACK ... [--name TITLE] [--set KEY VALUE ...]",
         "mix inspect RECIPE","mix validate RECIPE","mix preview RECIPE NEW.png [--at SECONDS]",
         "mix build RECIPE NEW.json [--if-match PLAN_REV]","mix refresh RECIPE NEW.json --if-match PLAN_REV",
@@ -67,6 +68,7 @@ struct CLI {
                     Use --dry-run with settings mutations. Use --if-match REV to guard
                     an edit against stale state. Replacements and rollback require it.
                     Get REV from inspect. Preview writes one new PNG and changes nothing.
+                    Railway sample uses the same defaults as preview (880 × 456 at 3 s).
                     Film makes a silent looping animated PNG. Filmstrip prints three frames.
                     Start at 0–30 seconds, choose 1–8 whole seconds and 6–30 fps.
                     Limit 120 frames and 40 million total pixels, up to 1024 × 624.
@@ -129,6 +131,23 @@ struct CLI {
     func finished() throws {
         guard args.isEmpty else { throw usage("Unexpected argument \(args[0]).") }
     }
+    mutating func previewSource() throws -> (look:Look, revision:String) {
+        let packID = try option("--pack"), path = try option("--file"), preset = try option("--preset")
+        guard [packID,path,preset].compactMap({$0}).count <= 1 else { throw usage("Choose one preview source.") }
+        let state = try store.read()
+        var look = state.look
+        if let packID { look = Look(look.values.merging(try store.pack(packID).settings) { _, new in new }) }
+        if let preset { look = Look(try store.preset(preset)) }
+        if let path {
+            let doc = try Documents.load(file(path))
+            if doc["format"] as? String == SceneRecipe.identifier {
+                let item=try SceneRecipe(doc).resolve(store).pack
+                look=Look(look.values.merging(item.settings){ _,v in v })
+            } else if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
+            else { look = Look(try Documents.settings(doc)) }
+        }
+        return (look,state.revision)
+    }
     mutating func patch() throws -> Object {
         var edit: Object = [:]
         while !args.isEmpty {
@@ -168,6 +187,7 @@ struct CLI {
         }
         switch command {
         case "compatibility": return try compatibilityCommand()
+        case "railway": return try railway()
         case "mix": return try mixCommand()
         case "glass": return try glass()
         case "plugin": return try plugin()
@@ -181,7 +201,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes","mix/1","northern-lights"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes","mix/1","northern-lights","railway"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }
@@ -279,20 +299,8 @@ struct CLI {
             }
         case "preview","film","filmstrip":
             let out = try onlyPath()
-            let packID = try option("--pack"), path = try option("--file"), preset = try option("--preset")
-            guard [packID,path,preset].compactMap({$0}).count <= 1 else { throw usage("Choose one preview source.") }
-            let state = try store.read()
-            var look = state.look
-            if let packID { look = Look(look.values.merging(try store.pack(packID).settings) { _, new in new }) }
-            if let preset { look = Look(try store.preset(preset)) }
-            if let path {
-                let doc = try Documents.load(file(path))
-                if doc["format"] as? String == SceneRecipe.identifier {
-                    let item=try SceneRecipe(doc).resolve(store).pack
-                    look=Look(look.values.merging(item.settings){ _,v in v })
-                } else if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
-                else { look = Look(try Documents.settings(doc)) }
-            }
+            let state=try previewSource()
+            var look=state.look
             if command != "preview" {
                 guard let start=Double(try option("--at") ?? "3"),
                       let duration=Int(try option("--duration") ?? "3") else { throw usage("Supply a start and whole-second duration.") }

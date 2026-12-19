@@ -594,6 +594,86 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     night("compatibility","restore",swapped["backup"],"--if-match",swapped["revision"])
     assert night("inspect")==profile
     print("PASS 20 sky controls, six phases, matching and advancing auroras, shooting stars, film, mixer and profile projection")
+    station=root/"depot"
+    def train(*a,**kw):
+        return run(*a,home=station,**kw)
+    def trip(*a,pack="holly-line",time=0,**kw):
+        size=[] if "--width" in a or "--height" in a else ["--width",604,"--height",266]
+        return train("railway","sample","--pack",pack,"--at",time,*size,*a,**kw)
+    assert train("help","railway","--json")["commands"]
+    railwayKeys={k for k,item in settings.items() if item["x-group"]=="Railway"}
+    assert len(railwayKeys)==18 and railwayKeys<=set(allowed)
+    plain=train("inspect")
+    assert not plain["settings"]["railway"]
+    train("railway","sample",error="inactive")
+    train("railway","bad",error="usage")
+    for key,v in (("trainSpeed",1),("railway",1),("trainDirection","Up"),("trainCargo","Live animals"),
+                  ("trainPaint","wrong"),("trainScale",4),("trainInterval",-1),("trainCars",8),
+                  ("trainSteam",2),("trainGlow",3),("railRise",-2),("stationWait",60),("stationPosition",0)):
+        trip(key,v,error="invalid_value")
+    trip("--file",root/"invalid.json",error="usage")
+    trip("--width",12,error="usage")
+    trip("--height",1700,error="usage")
+    trip(time=121,error="usage")
+    trip(time="nan",error="usage")
+    a=trip()
+    assert a["stops"] and a["direction"]=="Eastbound" and a["phase"]=="rolling"
+    assert 0<a["braking"]<a["arrival"]<a["departure"]<a["ends"]<a["nextTrain"]<60
+    slow=trip(time=(a["braking"]+a["arrival"])/2)
+    assert slow["phase"]=="braking" and 0<slow["speed"]<a["speed"]
+    stopped=trip(time=a["arrival"]+0.2)
+    waiting=trip(time=a["departure"]-0.2)
+    assert waiting["phase"]=="boarding" and stopped["speed"]==0
+    assert [v["kind"] for v in waiting["vehicles"]]==["engine","Passengers","Parcels","Tree farm"]
+    assert waiting["vehicles"]==stopped["vehicles"]
+    for j,(m,n) in enumerate(zip(waiting["vehicles"],waiting["vehicles"][1:])):
+        assert abs((m["arcDistance"]-n["arcDistance"])/a["scale"]-(98 if not j else 84))<1e-5
+    leaving=trip(time=a["departure"]+0.3)
+    assert leaving["phase"]=="departing" and 0<leaving["speed"]<a["speed"]
+    assert leaving["vehicles"][0]["x"]>stopped["vehicles"][0]["x"]
+    assert trip(time=a["ends"]+0.1)["phase"]=="waiting"
+    returning=trip(time=a["nextTrain"]+0.4)
+    assert returning["trip"]==2 and returning["direction"]=="Westbound"
+    west=trip(pack="gingerbread-local",time=5.6)
+    assert west["direction"]=="Westbound" and not west["stops"] and "platform" not in west
+    assert len(west["vehicles"])==6 and west["vehicles"][0]["x"]<west["vehicles"][1]["x"]
+    assert not trip("stationWait",0)["stops"]
+    assert len(trip("trainCars",7)["vehicles"])==8
+    assert trip("trainCars",0,"trainSpeed",30)["speed"]==30
+    rehearsal=root/"railway.json"
+    train("mix","new","village-train",rehearsal,"railway=holly-line","village=bell-street","celestial=foxglove-moon")
+    assert train("railway","sample","--width",604,"--height",266,"--file",rehearsal,"--at",5)["vehicles"]==trip(time=5)["vehicles"]
+    train("mix","build",rehearsal,root/"combined.json")
+    assert train("railway","sample","--width",604,"--height",266,"--file",root/"combined.json","--at",4)["vehicles"]==trip(time=4)["vehicles"]
+    def stillTrain(file,t,*args):
+        path=root/("train-"+file+".png")
+        train("preview",path,"--pack","holly-line","--at",t,"--width",604,"--height",266,
+              "--scale",1,"lightsEdgeMask",0,"snowfall","false","aurora","false","moon","false","meteorRate",0,"trainSteam",0,*args)
+        return png(path,604,266)
+    platform=stillTrain("dwell",a["arrival"]+0.35)
+    assert platform==stillTrain("dwell-late",a["departure"]-0.25)
+    assert platform!=stillTrain("moving",a["braking"]+0.3)
+    assert platform!=stillTrain("gone",a["ends"]+0.08)
+    assert platform!=stillTrain("timber",a["arrival"]+0.35,"railBridge","false")
+    assert platform!=stillTrain("no-light",a["arrival"]+0.35,"trainLights","false","trainGlow",0)
+    assert platform!=stillTrain("no-coach",a["arrival"]+0.35,"trainCargo","Tree farm")
+    train("film",root/"east.png","--pack","holly-line","--width",432,"--height",212,"--at",1,
+          "--duration",1,"--fps",8)
+    assert b"acTL" in (root/"east.png").read_bytes()
+    assert train("inspect")==plain
+    train("pack","apply","holly-line")
+    saved=train("inspect")
+    assert saved["settings"]["railway"] and not saved["settings"]["fireSound"]
+    assert train("railway","sample","--width",604,"--height",266,"--at",a["arrival"]+0.2)["phase"]=="boarding"
+    train("preset","save","depot")
+    assert train("railway","sample","--preset","depot")==train("railway","sample","--width",880,"--height",456,"--at",3)
+    train("railway","sample","--preset","depot","--pack","holly-line",error="usage")
+    projected=train("compatibility","inspect","3.1")
+    assert "railway" in projected["nonDefaultOmissions"]
+    backup=train("compatibility","prepare","3.1","--if-match",saved["revision"])
+    train("compatibility","restore",backup["backup"],"--if-match",backup["revision"])
+    assert saved==train("inspect")
+    print("PASS real train timetable, spacing, direction, model changes, timed PNG comparisons, motion, pack and profile recovery")
     version = run("--version")["version"]
     library = run("album", "list")
     cards = library["cards"]

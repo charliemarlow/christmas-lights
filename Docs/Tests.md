@@ -5,11 +5,59 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, six seconds at Hickory House, eight seconds at North Pole, six seconds at The First Wish and eight seconds each at Winter Gale, Sugarplum Crossing and Borealis. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, six seconds at Hickory House, eight seconds at North Pole, six seconds at The First Wish and eight seconds each at Winter Gale, Sugarplum Crossing, Borealis and The Holly Line. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 - `./Tests/sky-cost.sh` times the [aurora painter](Sky.md) at four sizes and loads. Its output measures drawing cost separately from the preview harness.
 - `./Tests/sky-compare.sh` measures Borealis, turning only the curtains on and off in isolated fixtures. An optional absolute path to a trusted build of the saver with Borealis support adds a second comparison. Running this loads that native module in the test process. Use only local builds you trust.
+
+## Read the test record
+
+The [records](Checks) contain counts, timing samples and the SHA-256 digests of the tested menu executable, saver executable and album photo. Each comes from one finished run of the matching build. The release checks compare those files with the unpacked archive. No profiles, log paths or desktop images go into the record. The data describe a single machine and preview session. They make no claim about the full-screen lock host.
+
+```bash
+# Inside a reviewed, unpacked binary release
+python3 Tests/receipt.py Docs/Checks/3.2.json --verify .
+
+# From a source checkout after building both targets
+./Tests/run.sh > build/my-test.log
+python3 Tests/receipt.py build/my-test.log
+```
+
+The second command pair reads the fixture left by the suite. It reports zero live captures without `--visible-fixtures` and no rates without `--cadence`. Keep the raw log and test folders private. A locally recompiled binary can have a different digest. Matching the record proves the files compared are identical to the test copies. Independently establish the origin of your download and follow [the signing checklist](Distribution.md).
+
+## 3.2 · 19 December 2026
+
+[The fixture report](Checks/3.2.json) covers 544 CLI checks, 71 mixer calls over 145 settings, 471 MCP checks and 28 individual window captures. The Apple silicon Mac ran macOS 15.7.7. Both targets contain arm64 and x86_64 slices. Native runtime tests ran on Apple silicon. The 14-card album, new release dismissal, restart and page turns passed.
+
+The Workshop controls brought a train to the platform, dispatched it, reversed the next run, changed car count and signal states, turned the layer off, applied a draft and undid it. Eight CLI samples matched all 32 vehicle positions and eight drive wheel angles in the live renderer. The stationary print matched the CLI PNG byte for byte. The same train covered the same distance at 30, 60 and 120 simulated updates per second, even as part of it left the picture. The actual passive saver responded to the CLI, changed directions and number of cars, handled a resize and removed the railway. A separate 4K layout check passed.
+
+All 18 scenes from 3.1 produced byte-identical comparison stills at 536 × 264 points and 5.4 seconds. The baseline upgrade and bundle rollbacks through 2.0 and 3.1 passed. Each of the 12 previous CLI releases read a projected profile and a later restore retained the edited values. Two client SDKs in four connection modes, a Claude Code handshake, Codex CLI registration, 3,510 paper authoring checks and 48 cross-language poses passed with disposable configurations.
+
+The Mac was locked when the first nine-scene run began and unlocked by its end. The first five samples measured 16.1–19.9 distinct frames per second. Winter Gale measured 34.8 during the transition. The subsequent samples were 59.4 for Sugarplum Crossing, 57.8 for Borealis and 58.4 for The Holly Line. With the session unlocked, the same test profile delivered 59.6 fps in 3.1 and 59.7 fps in 3.2. North Pole delivered 58.9 fps.
+
+Winter Gale showed the most variation. In three additional unlocked pairs, both versions read the same 3.1 profile and the same copy of Measure Snow supplied the frame probe. The 3.1 readings were 51.5, 56.2, 56.8 fps (median 56.2). The 3.2 readings were 46.2, 49.0, 54.9 fps (median 49). The second pair ran in reverse order. Winter Gale leaves the railway off. These short, single-machine samples cannot establish the cause of the timing differences.
+
+A separate seven-second comparison used the same profile and alternated the order of three builds. The packaged 3.2 renderer delivered 57.0 and 55.2 fps, 3.1 delivered 54.2 and 56.8, and a temporary native build with the hidden train view detached delivered 58.1 and 57.1. That small change was within the variation seen across the runs. The temporary build is excluded from the release.
+
+### Unlocked follow-up
+
+Each eight-second sample used the 3.2 companion’s 980 × 610 point preview behind normal windows. The repeat checked the slower snowstorm. The session was unlocked before and after each sample. These are distinct captured frames from the preview. No full-screen lock-screen host ran.
+
+| Scene | Distinct frames per second |
+| --- | ---: |
+| Test snow | 59.2 |
+| Fir Run | 59.3 |
+| Hickory House | 58.9 |
+| North Pole | 59.9 |
+| The First Wish | 56.3 |
+| Winter Gale | 47.3 |
+| Sugarplum Crossing | 49.3 |
+| Borealis | 54.3 |
+| The Holly Line | 52.9 |
+| Winter Gale repeat | 44.7 |
+
+Run `./Tests/preview-tour.sh` for all nine scenes or pass individual pack IDs such as `holly-line winter-gale`. The preview needs screen capture access to measure delivered frames. It requests no permissions and saves no video.
 
 ## 3.1 · 19 December 2026
 

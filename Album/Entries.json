@@ -101,5 +101,13 @@
     "note": "A shooting star has crossed the ski run. Visit Northern lights in the Workshop to send another, turn the moon or paint the curtains above the trees.",
     "caption": "Borealis at five seconds, with a crescent moon and one last skier.",
     "pack": "borealis"
+  },
+  {
+    "version": "3.2",
+    "date": "19 December 2026",
+    "title": "The Holly Line",
+    "note": "The 10:10 has arrived at Frost Junction. In the Workshop, choose Railway and call the train. Once the doors are clear, press All aboard to send it over the hill.",
+    "caption": "A coach, presents and three Christmas trees at Frost Junction.",
+    "pack": "holly-line"
   }
 ]

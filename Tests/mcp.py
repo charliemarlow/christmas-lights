@@ -151,6 +151,11 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         tool("preview",{"settings":{"meteorRate":56}},"invalid_value")
         tool("preview",{"settings":{"skyOverlay":0.3}},"restricted_setting")
         tool("filmstrip",{"pack":"foxglove-moon","settings":{"moonPhase":0.33}},image=True)
+        local_train=tool("preview",{"layers":{"railway":"holly-line","celestial":"borealis"},"seconds":6},image=True)
+        verify(local_train["settings"]["railway"] and local_train["settings"]["trainPaint"]=="#C52B39","Train layer failed")
+        tool("preview",{"settings":{"trainCars":8}},"invalid_value")
+        tool("preview",{"settings":{"trainSpeed":"high"}},"invalid_value")
+        tool("filmstrip",{"pack":"gingerbread-local","settings":{"trainDirection":"Eastbound"}},image=True)
         mixture = {"layers": {"glass":"carillon","weather":"winter-gale","sleigh":"midnight-mail"},
                    "settings":{"snowWind":14},"seconds":6}
         mix = tool("preview",mixture,image=True)

@@ -22,7 +22,7 @@ folder="$tmp/$name"
 mkdir -p "$folder/Diagnostics"
 cp -R "$app" "$saver" "$folder/"
 cp "$out/Measure Snow" Diagnostics/README.txt "$folder/Diagnostics"
-git archive --format=tar HEAD Scripts/install.sh README.md CHANGELOG.md PROGRESS.md Examples Docs Cards Packs Agents | /usr/bin/tar -xf - -C "$folder"
+git archive --format=tar HEAD Scripts/install.sh README.md CHANGELOG.md PROGRESS.md Examples Docs Cards Packs Agents Tests/receipt.py | /usr/bin/tar -xf - -C "$folder"
 mv "$folder/Scripts/install.sh" "$folder/install.sh"
 rmdir "$folder/Scripts"
 git rev-parse HEAD > "$folder/COMMIT"
@@ -46,6 +46,10 @@ done
 git archive --format=zip --prefix="$name-source/" --output="$tmp/$name-source.zip" HEAD
 mkdir "$tmp/verify"
 /usr/bin/unzip -q "$tmp/$name-macOS.zip" -d "$tmp/verify"
+record="$tmp/verify/$name/Docs/Checks/$version.json"
+if [[ -f "$record" ]]; then
+  python3 Tests/receipt.py "$record" --verify "$tmp/verify/$name"
+fi
 "$tmp/verify/$name/install.sh" --prefix "$tmp/try" --saver
 cmp <("$tmp/try/.local/bin/lights" album list) <("$cli" album list)
 "$tmp/try/.local/bin/lights" preview "$tmp/try/installed.png" --pack peppermint-sky --scale 1 >/dev/null

@@ -25,6 +25,10 @@ static NSView *findView(NSView *parent,NSString *name) {
     }
     return nil;
 }
+static CALayer *named(CALayer *parent,NSString *label) {
+    for(CALayer *child in parent.sublayers) if([child.name isEqualToString:label]) return child;
+    return nil;
+}
 static void spin(double seconds) {
     [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
 }
@@ -229,6 +233,33 @@ int main(int argc,char **argv) {
     spin(1.85);
     require(northern.hidden && !curtain.contents && !moon.contents && !shower.sublayers.count,@"Sky failed to release its layers");
     printf("PASS real saver aurora movement, meteor travel, moon phase, no desktop opacity, pause, resize and cleanup\n");
+    run(cli,@[@"pack",@"apply",@"holly-line"]);
+    run(cli,@[@"set",@"trainSpeed",@"141",@"stationWait",@"0",@"trainSteam",@"1"]);
+    spin(1.85);
+    NSView *rail=findView(saver,@"RailwayView");
+    require(rail && !rail.hidden && ![rail hitTest:NSZeroPoint] && ![rail respondsToSelector:NSSelectorFromString(@"callTrain")],@"Interactive or missing saver railway");
+    CALayer *engine=named(rail.layer,@"Steam locomotive");
+    CALayer *rod=named(engine,@"Coupling rod");
+    require(engine.contents && rod && named(engine,@"Headlight") && named(rail.layer,@"Clock station").contents && named(rail.layer,@"Platform signal").backgroundColor,@"Missing train or station parts");
+    require(named(rail.layer,@"Holiday car 3").contents && !named(rail.layer,@"Holiday car 4"),@"Incorrect number of railway cars");
+    for(int attempt=0;attempt<28 && !named(rail.layer,@"Steam");attempt++)spin(0.075);
+    CGPoint oldEngine=engine.position,oldRod=rod.position;
+    spin(0.17);
+    require(engine.position.x>oldEngine.x && !CGPointEqualToPoint(oldRod,rod.position) && named(rail.layer,@"Steam"),@"Static passive engine, rod or steam");
+    run(cli,@[@"set",@"trainStation",@"false",@"trainCars",@"7",@"trainDirection",@"Westbound",@"trainSteam",@"0",@"railBridge",@"false"]);
+    spin(1.85);
+    require(!engine.superlayer && !named(rail.layer,@"Clock station") && named(rail.layer,@"Holiday car 7") && !named(rail.layer,@"Steam"),@"Incomplete train change");
+    engine=named(rail.layer,@"Steam locomotive");
+    oldEngine=engine.position;
+    spin(0.17);
+    require(engine.position.x<oldEngine.x,@"Train failed to reverse");
+    [saver setFrameSize:NSMakeSize(820,365)];
+    spin(0.45);
+    require(!engine.superlayer && named(rail.layer,@"Snowbound viaduct").bounds.size.width==820,@"Railway did not resize");
+    run(cli,@[@"set",@"railway",@"false"]);
+    spin(1.85);
+    require(rail.hidden && !rail.layer.sublayers.count,@"Railway did not detach");
+    printf("PASS real passive east and west trains, piston, steam, station, car limits, resize and removal\n");
     require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
     [saver stopAnimation];
     printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");

@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [3.1](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Moving aurora, moon phases, shooting stars, 20 settings, two scenes, a twelfth mixer layer and a sky drawing benchmark |
+| [3.2](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Steam train, snowbound station, 18 railway controls, two new looks, a CLI timetable and machine-readable test record |
+| [3.1](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Moving aurora, moon phases, shooting stars, 20 settings, two scenes, a twelfth mixer layer and a sky drawing benchmark |
 | [3.0](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Scene mixer, 11 layers, 108 appearance keys, editable recipes, standalone packs and source-aware MCP previews |
 | [2.9](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Native preset shelf, paired pictures, older settings export, exact profile recovery and a read-only MCP comparison |
 | [2.8](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Snow-loaded branches, ridge erosion, rotating crystals, nine controls and two new ski runs |
@@ -22,9 +23,9 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Give the village a winter railway with a working timetable and a snowy station.
-2. Make original blink patterns playable from a short, bounded score.
-3. Add a safer way for local agents to request one-time preview events.
+1. Let people draw original blink patterns and play them on the strand and hearth.
+2. Give local agents a way to rehearse a one-time event and capture a picture.
+3. Add woodland visitors and trails that respond to the terrain.
 4. Keep checking native controls, CLI, MCP, rollback and visual delivery on each build.
 
 ## Sharing gates

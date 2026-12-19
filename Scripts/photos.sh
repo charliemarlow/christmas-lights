@@ -40,3 +40,4 @@ if [[ ! -e Album/2.9.png ]]; then
 fi
 shot 3.0 sugarplum-crossing 7.35
 shot 3.1 borealis 5.12
+shot 3.2 holly-line 6.6

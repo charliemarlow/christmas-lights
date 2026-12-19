@@ -91,5 +91,9 @@ if [[ "$cadence" == yes ]]; then
   "$cli" pack apply borealis >/dev/null
   "$out/Measure Snow" "$saver" 8 | tee "$scratch/borealis.txt"
   grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/borealis.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/train"
+  "$cli" pack apply holly-line >/dev/null
+  "$out/Measure Snow" "$saver" 8 | tee "$scratch/train.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/train.txt"
 fi
 echo "Results in $scratch"

@@ -19,6 +19,10 @@ lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
 "$lights" get snowWind
 ```
 
+## Time a photograph
+
+`lights railway sample --pack holly-line` reports arrival, departure, the next train and each vehicle’s pose. Use the same pack, time, width and height with `lights preview`. [Try the trip](Railway.md) from a fresh profile. Both commands leave the profile untouched.
+
 ## Combine installed packs
 
 Use `lights mix layers` for available parts and `lights plugin schema mix/1` for the [recipe format](Mixer.md). A recipe stores selected local pack IDs, source revisions and optional overrides. Read `lights mix inspect RECIPE` to see each key’s origin, stale sources and any notices. Use its `planRevision` for `mix build` or a reviewed `mix refresh`. Recheck the live profile revision before applying an installed pack. A shell-free client can send the same `layers` map to the preview and filmstrip [MCP tools](MCP.md).

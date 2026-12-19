@@ -174,6 +174,7 @@ final class HolidayStage: NSView {
     let village: VillageView
     let sleigh: SleighView
     let theatre: PaperTheatre
+    let rail:RailwayView
     let northern:NorthernSky
     let night: HolidayNight
     let snow: SnowCanvas
@@ -212,6 +213,7 @@ final class HolidayStage: NSView {
         theatre = PaperTheatre(frame:bounds)
         night = HolidayNight(frame:bounds)
         northern = NorthernSky(frame:bounds,desktop:desktop)
+        rail = RailwayView(frame:bounds)
         snow = SnowCanvas(frame:bounds)
         lights = Lights(frame:bounds)
         super.init(frame:frame)
@@ -229,6 +231,7 @@ final class HolidayStage: NSView {
         addSubview(sleigh)
         addSubview(snow)
         addSubview(village.street)
+        addSubview(rail)
         addSubview(theatre)
         addSubview(hearth)
         addSubview(lights)
@@ -240,6 +243,7 @@ final class HolidayStage: NSView {
     required init?(coder:NSCoder) { fatalError("not used") }
     func fadeScenery(_ opacity:CGFloat) {
         northern.fade(to:opacity)
+        rail.alphaValue=opacity
         village.alphaValue = opacity
         village.street.alphaValue = opacity
         sleigh.alphaValue = opacity
@@ -251,6 +255,7 @@ final class HolidayStage: NSView {
     func apply(_ next: Look, animated: Bool = false) {
         look = next
         northern.apply(next)
+        rail.apply(next)
         hearth.apply(next)
         village.apply(next)
         sleigh.apply(next)
@@ -274,6 +279,7 @@ final class HolidayStage: NSView {
         sinceLight = 1
         snow.reset()
         northern.reset()
+        rail.reset()
         hearth.reset()
         village.reset()
         sleigh.reset()
@@ -282,6 +288,7 @@ final class HolidayStage: NSView {
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
         northern.step(dt)
+        rail.step(dt)
         hearth.step(dt,pointer:raw)
         let pointer: CGPoint? = hearth.poking ? nil : raw
         let prior: CGPoint? = hearth.containsFire(previous) ? nil : previous

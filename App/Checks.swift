@@ -190,6 +190,7 @@ enum AppChecks {
         }
         try require(!album.previous.isEnabled,"Album can go below zero.")
         while album.next.isEnabled { album.next.performClick(nil) }
+        try AlbumChecks.run(album,store:store,capture:capture)
         album.preview.performClick(nil)
         try require(!workshop.draft.isEmpty && !album.next.isEnabled,"Album preview did not stage look.")
         album.done.performClick(nil)

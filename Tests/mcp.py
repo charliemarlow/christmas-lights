@@ -131,7 +131,12 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         verify(tool("schema", {"group": current["groups"][0]})["properties"], "Group filter")
         tool("schema", {"group": "not-a-group"}, "unknown_group")
         verify("fir-run" in [item["id"] for item in tool("packs")["packs"]], "Installed catalog")
-        latest = tool("album")["cards"][-1]["version"]
+        index = tool("album")
+        latest = index["cards"][-1]["version"]
+        verify(tool("album", {"page":1}, image=True)["versions"][0] == latest, "Newest first")
+        for bad in (-1, 0, 1.2, True, "2", index["pages"]+1):
+            tool("album", {"page":bad}, "invalid_argument")
+        tool("album", {"version":latest,"page":1}, "invalid_argument")
         tool("album", {"version": latest}, image=True)
         tool("album", {"version": "../../oops"}, "unknown_release")
         tool("preview", {"settings": {"showCards": False}}, "restricted_setting")

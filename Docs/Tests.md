@@ -9,6 +9,18 @@ Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isol
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 
+## 2.5 · 19 December 2026
+
+On Apple silicon running macOS 15.7.7, the universal build passed 261 CLI subprocess checks, four concurrent settings writers, four competing pack writers, 226 MCP checks, seven full-size card renders, two index pages and 14 isolated window captures. The test traversed every card in both orders, hit-tested all seven buttons, clicked the first card, delivered arrow and Escape events to the panel, saved both kinds of page and verified that existing output files stayed intact.
+
+An early test exposed an exception in the system page-curl filter. The shipped renderer uses Core Graphics. Five fold positions produced five distinct images, a reverse turn ran to completion, and the native index, center fold and card were visually reviewed. The save tests called the production writer with a temporary destination. The system file picker, physical trackpad gesture and a manual VoiceOver session remain untested.
+
+The 2.4 source archive also rebuilt without Git metadata in a clean folder. Its native suite passed, all three schemas and the released card matched byte for byte, and 48 paper poses agreed with the separate authoring library.
+
+Both official MCP SDKs returned the index image across four negotiation modes. A temporary Claude Code registration and handshake, temporary Codex CLI registration and lookup, 3,510 authoring checks and all 48 native pose comparisons passed. Both the recovered installation and the 2.4 package passed upgrade and exact bundle rollback tests. The passive companion’s source is unchanged in this release apart from version metadata.
+
+With the Mac already reporting a locked session, five isolated behind-window previews delivered 17.4, 16.7, 18.9, 17.0 and 21.2 distinct fps respectively for test snow, Fir Run, Hickory House, North Pole and The First Wish. The display-link callbacks still ran at 60 Hz. A separate matched comparison with identical settings gave 17.0 fps on 2.4 and 17.7 on 2.5. Retest in an unlocked session. These tests never start the full-screen lock host.
+
 ## 2.4 · 19 December 2026
 
 On arm64 macOS 15.7.7, the universal build passed 247 CLI subprocess checks, four competing settings writers, four pack writers, 192 native MCP checks, 12 distinct pack renders (including the local example), six album cards and 11 isolated captures. Commands ran through the installer’s actual shortcut inside a temporary home. The signed app hosted the native controls. The companion was loaded as a real ScreenSaverView.

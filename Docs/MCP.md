@@ -72,7 +72,7 @@ The default server exposes five read-only tools.
 | `lights_schema` | Types, options, defaults and limits, optionally narrowed by group |
 | `lights_packs` | Up to 100 installed or bundled pack IDs, display names and setting keys |
 | `lights_preview` | A native 800 × 400 PNG and the exact changed settings. Optional installed pack, overrides and 0–20 seconds of simulation |
-| `lights_album` | Dated notes or the Christmas card PNG for one version |
+| `lights_album` | Dated notes, a card by version or a numbered [index sheet](Album.md) as a PNG |
 
 For deliberate writes, change the client’s arguments to `["mcp", "--allow-edits"]` and reconnect. Enable per-call confirmation in the client. A preview ticket binds the proposed edit to its settings revision and server process. The client remains responsible for confirming the user’s intent.
 

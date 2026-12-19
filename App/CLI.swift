@@ -12,7 +12,7 @@ struct CLI {
         "pack restore ID SNAPSHOT --if-match PACK_REV [--dry-run]",
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
         "plugin list", "plugin schema paper/1", "plugin new paper/1 ID NEW.json", "plugin sample FILE [--at SECONDS]",
-        "album list", "album card VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
+        "album list", "album card VERSION NEW.png", "album sheet NEW.png [--page NUMBER]", "album spread VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
     ]
     let store: WorkshopStore
     var args: [String]
@@ -279,7 +279,19 @@ struct CLI {
             return ["ok":true,"file":out.path,"width":w*scale,"height":h*scale,"time":t,"revision":state.revision]
         case "album":
             switch try next() {
-            case "list": try finished(); return ["ok":true,"cards":Album.entries.map(\.json)]
+            case "list": try finished(); return ["ok":true,"cards":Album.entries.map(\.json),"pages":FamilyAlbum.pages,"pageSize":FamilyAlbum.perPage]
+            case "spread":
+                let version=try next(), url=try onlyPath()
+                try finished()
+                try Studio.write(FamilyAlbum.spread(through:version),to:url)
+                return ["ok":true,"file":url.path,"through":version]
+            case "sheet":
+                let url=try onlyPath()
+                guard let number=Int(try option("--page") ?? "1") else { throw usage("Page numbers start at 1.") }
+                try finished()
+                try Studio.write(FamilyAlbum.indexPNG(page:number),to:url)
+                let cards=FamilyAlbum.slots(number-1).map { Album.entries[$0.0].version }
+                return ["ok":true,"file":url.path,"page":number,"versions":cards]
             case "card":
                 let version = try next(), url = try onlyPath()
                 try finished()

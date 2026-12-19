@@ -311,7 +311,29 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
         run("set", "bulbSpacing", v)
     assert len(run("history")["history"]) == 20
     version = run("--version")["version"]
-    cards = run("album", "list")["cards"]
+    library = run("album", "list")
+    cards = library["cards"]
+    assert library["pageSize"] == 6 and library["pages"] == (len(cards)+5)//6
+    seen = []
+    for i in range(1, library["pages"]+1):
+        dest = root / ("index-%d.png" % i)
+        page = run("album", "sheet", dest, "--page", i)
+        assert page["page"] == i
+        seen.extend(page["versions"])
+        digest = png(dest,1360,1008)
+        run("album", "sheet", dest, error="cannot_create")
+        assert png(dest) == digest
+    assert seen == [e["version"] for e in reversed(cards)]
+    for bad in (0,library["pages"]+1,"one",-1):
+        run("album", "sheet", root/"never.png", "--page", bad, error="no_page|usage")
+    run("album", "spread", "no-such-release", root/"never.png", error="no_card")
+    assert not (root/"never.png").exists()
+    for release in (cards[0], cards[-1]):
+        dest = root / ("book-%s.png" % release["version"])
+        run("album", "spread", release["version"], dest)
+        png(dest,1208,532)
+        run("album", "spread", release["version"], dest, error="cannot_create")
+    print("PASS %d index pages with no omissions or repeats, cover spreads and output collision checks" % library["pages"])
     assert cards[-1]["version"] == version
     for entry in cards:
         target = root / (entry["version"] + ".png")

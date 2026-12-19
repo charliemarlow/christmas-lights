@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 struct AlbumEntry: Codable {
     let version: String
@@ -110,35 +111,62 @@ final class Letterpress: NSView {
     }
 }
 
-final class AlbumWindow: NSWindowController {
-    let card: Letterpress
-    let previous = NSButton(title:"‹  Earlier",target:nil,action:nil)
-    let next = NSButton(title:"Later  ›",target:nil,action:nil)
-    let preview = NSButton(title:"Try this scene",target:nil,action:nil)
-    let counter = NSTextField(labelWithString:"")
-    let done = NSButton(title:"Done",target:nil,action:nil)
-    var tryScene: ((String) -> Void)?
+final class AlbumWindow: NSWindowController, NSWindowDelegate {
+    let card:Letterpress
+    let board=IndexBoard(frame:FamilyAlbum.bounds)
+    let turn=TurnOverlay(frame:FamilyAlbum.bounds)
+    let previous=NSButton(title:"‹ Earlier",target:nil,action:nil)
+    let next=NSButton(title:"Later ›",target:nil,action:nil)
+    let preview=NSButton(title:"Try this scene",target:nil,action:nil)
+    let counter=NSTextField(labelWithString:"")
+    let grid=NSButton(title:"Index",target:nil,action:nil)
+    let export=NSButton(title:"Save…",target:nil,action:nil)
+    let done=NSButton(title:"Done",target:nil,action:nil)
+    var tryScene:((String)->Void)?
+    var indexing:Bool { !board.isHidden }
     init(index:Int) {
-        let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:680,height:562),styleMask:[.titled,.closable],backing:.buffered,defer:false)
-        panel.title = "Christmas album"
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        card = Letterpress(index:index)
+        let panel=AlbumPanel(contentRect:NSRect(x:0,y:0,width:680,height:562),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        panel.title="Christmas album"
+        panel.isReleasedWhenClosed=false
+        panel.hidesOnDeactivate=false
+        card=Letterpress(index:index)
         super.init(window:panel)
-        let root = panel.contentView!
-        card.setFrameOrigin(NSPoint(x:0,y:58))
-        root.addSubview(card)
-        let buttons: [(NSButton,Selector,CGFloat,CGFloat)] = [
-            (previous,#selector(back),16,102),(next,#selector(forward),180,102),
-            (preview,#selector(tryLook),374,154),(done,#selector(dismiss),546,116)]
+        panel.delegate=self
+        panel.navigate = { [weak self] shift in self?.move(shift) }
+        panel.closeIndex = { [weak self] in
+            guard let self,self.indexing else { return false }
+            self.showIndex()
+            return true
+        }
+        let root=panel.contentView!
+        for view:NSView in [card,board,turn] {
+            view.setFrameOrigin(NSPoint(x:0,y:58))
+            root.addSubview(view)
+        }
+        turn.isHidden=true
+        board.isHidden=true
+        board.didChoose={ [weak self] index in self?.showCard(index) }
+        let buttons:[(NSButton,Selector,CGFloat,CGFloat)]=[
+            (previous,#selector(back),8,95),(next,#selector(forward),154,93),
+            (grid,#selector(showIndex),252,83),(export,#selector(save),334,92),
+            (preview,#selector(tryLook),426,150),(done,#selector(dismiss),574,98)]
         for (button,selector,x,w) in buttons {
             button.bezelStyle = .rounded
-            button.target = self; button.action = selector
-            button.frame = NSRect(x:x,y:14,width:w,height:31)
+            button.target=self
+            button.action=selector
+            button.frame=NSRect(x:x,y:14,width:w,height:31)
             root.addSubview(button)
         }
-        done.keyEquivalent = "\r"
-        counter.frame = NSRect(x:118,y:20,width:62,height:18)
+        done.keyEquivalent="\r"
+        grid.keyEquivalent="i"
+        grid.keyEquivalentModifierMask=[.command]
+        export.keyEquivalent="s"
+        export.keyEquivalentModifierMask=[.command]
+        grid.toolTip="Choose a card by its photograph (⌘I)"
+        export.toolTip="Save the card or index page to a new PNG (⌘S)"
+        previous.toolTip="Previous card or page (←)"
+        next.toolTip="Next card or page (→)"
+        counter.frame=NSRect(x:101,y:20,width:54,height:18)
         counter.alignment = .center
         counter.font = .monospacedDigitSystemFont(ofSize:12,weight:.medium)
         root.addSubview(counter)
@@ -147,13 +175,67 @@ final class AlbumWindow: NSWindowController {
     }
     required init?(coder:NSCoder) { fatalError("not used") }
     private func update() {
-        previous.isEnabled = card.index > 0
-        next.isEnabled = card.index < Album.entries.count-1
-        preview.isHidden = Album.entries[card.index].pack == nil
-        counter.stringValue = "\(card.index+1) / \(Album.entries.count)"
+        let n=indexing ? board.page : card.index
+        let total=indexing ? FamilyAlbum.pages : Album.entries.count
+        previous.isEnabled=n>0
+        next.isEnabled=n<total-1
+        previous.title=indexing ? "‹ Prev":"‹ Earlier"
+        next.title=indexing ? "Next ›":"Later ›"
+        grid.title=indexing ? "Card":"Index"
+        preview.isHidden=indexing || Album.entries[card.index].pack==nil
+        counter.stringValue="\(n+1) / \(total)"
+        counter.toolTip=indexing ? "Page \(n+1) of \(total)" : "Card \(n+1) of \(total)"
     }
-    @objc func back() { if card.index > 0 { card.index -= 1; update() } }
-    @objc func forward() { if card.index+1 < Album.entries.count { card.index += 1; update() } }
-    @objc func tryLook() { if let id = Album.entries[card.index].pack { tryScene?(id) } }
-    @objc func dismiss() { window?.orderOut(nil) }
+    private func move(_ delta:Int) {
+        if indexing { board.open(board.page+delta); update() }
+        else { showCard(card.index+delta) }
+    }
+    func showCard(_ i:Int) {
+        guard Album.entries.indices.contains(i) else { return }
+        let previousIndex=card.index
+        turn.stop()
+        let animate = previousIndex != i && !indexing && window?.isVisible == true &&
+                      !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        card.index=i
+        card.isHidden=false
+        board.isHidden=true
+        update()
+        if animate, let before=try? FamilyAlbum.card(previousIndex), let after=try? FamilyAlbum.card(i) {
+            turn.animate(LeafTurn(first:before,last:after,backwards:i<previousIndex))
+        }
+    }
+    @objc func showIndex() {
+        turn.stop()
+        if indexing { showCard(card.index); return }
+        board.open((Album.entries.count-1-card.index)/FamilyAlbum.perPage)
+        board.isHidden=false
+        card.isHidden=true
+        update()
+    }
+    @objc func back() { move(-1) }
+    @objc func forward() { move(1) }
+    @objc func tryLook() {
+        guard !indexing,let id=Album.entries[card.index].pack else { return }
+        tryScene?(id)
+    }
+    func write(to url:URL) throws {
+        if indexing { try Studio.write(FamilyAlbum.indexPNG(page:board.page+1),to:url) }
+        else { try Album.render(version:Album.entries[card.index].version,to:url) }
+    }
+    @objc func save() {
+        guard let window else { return }
+        turn.stop()
+        let panel=NSSavePanel()
+        panel.allowedContentTypes=[.png]
+        let tag=indexing ? "Index \(board.page+1)" : "Card \(Album.entries[card.index].version)"
+        panel.nameFieldStringValue="Christmas Lights \(tag).png"
+        panel.message="Save the illustrated page to a new PNG file."
+        panel.beginSheetModal(for:window) { [weak self] answer in
+            guard let self,answer == .OK,let url=panel.url else { return }
+            do { try self.write(to:url) }
+            catch { NSAlert(error:error).beginSheetModal(for:window,completionHandler:nil) }
+        }
+    }
+    func windowWillClose(_ notification:Notification) { turn.stop() }
+    @objc func dismiss() { turn.stop(); window?.orderOut(nil) }
 }

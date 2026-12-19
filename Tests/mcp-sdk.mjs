@@ -48,6 +48,7 @@ for(const [name,Client,Transport,mode] of [
     await call("undo",{revision:applied.revision})
     assert.deepEqual((await call("inspect")).settings,before.settings)
     await call("album",{version:"2.1"})
+    assert.equal((await call("album",{page:1})).versions.length,6)
     console.log("PASS",name,"list, inspect, native PNGs, apply and undo")
   } finally {
     await client.close()

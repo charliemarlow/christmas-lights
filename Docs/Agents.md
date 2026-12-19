@@ -44,6 +44,10 @@ The store takes a short advisory lock among its writers, compares the revision j
 
 For tests, point `CHRISTMAS_LIGHTS_HOME` to an unused absolute folder in the test process environment. This disables legacy preferences and isolates packs, presets, history and card receipts. Never point a test at the live profile.
 
+## Album
+
+Use `lights help album` to list [local picture exports](Album.md). A card, index page or historical spread goes to a new PNG. Browsing leaves the profile alone.
+
 ## Local packs
 
 Run `lights plugin list` before using animated cutouts. Inspect the [paper schema and examples](Paper.md), generate a starter with `lights plugin new paper/1 my-kite NEW.json`, and verify representative poses with `lights plugin sample NEW.json --at 6`. Use the [revision-guarded pack workflow](Packs.md) when replacing a local pack. A pack revision and a settings revision have different scopes.

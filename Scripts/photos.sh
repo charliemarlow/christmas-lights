@@ -21,3 +21,7 @@ shot 2.1 fir-run 5
 shot 2.2 hickory-house 6
 shot 2.3 midnight-mail 7.5
 shot 2.4 first-wish 4
+if [[ ! -e Album/2.5.png ]]; then
+  "$cli" album spread 2.4 "$work/2.5.png"
+  cp -n "$work/2.5.png" Album/2.5.png
+fi

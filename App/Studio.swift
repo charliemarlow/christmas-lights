@@ -6,7 +6,7 @@ enum Studio {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
     }
-    static func bitmap(width: Int, height: Int, scale: Int, draw: (CGContext) -> Void) throws -> Data {
+    static func rawImage(width: Int, height: Int, scale: Int, draw: (CGContext) -> Void) throws -> CGImage {
         let pixelWidth = width * scale, pixelHeight = height * scale
         guard let c = CGContext(data:nil, width:pixelWidth, height:pixelHeight, bitsPerComponent:8, bytesPerRow:0,
                                 space:CGColorSpace(name:CGColorSpace.sRGB)!, bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else {
@@ -18,7 +18,12 @@ enum Studio {
         NSGraphicsContext.current = graphics
         draw(c)
         NSGraphicsContext.restoreGraphicsState()
-        guard let image = c.makeImage(), let data = NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:]) else {
+        guard let image=c.makeImage() else { throw LightError("render","Cannot finish the image.") }
+        return image
+    }
+    static func bitmap(width: Int, height: Int, scale: Int, draw: (CGContext) -> Void) throws -> Data {
+        let image=try rawImage(width:width,height:height,scale:scale,draw:draw)
+        guard let data = NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:]) else {
             throw LightError("render","Could not encode preview.")
         }
         return data

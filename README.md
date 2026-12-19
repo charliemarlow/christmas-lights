@@ -2,21 +2,23 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![A cardinal’s wish, captured from Christmas Lights](Cards/2.4.png)](CHANGELOG.md)
+[![A book of winter, captured from Christmas Lights](Cards/2.5.png)](CHANGELOG.md)
 
-Choose **The First Wish**. In **Workshop → Paper theatre**, select **Edit cutouts…** to repaint Rowan’s feathers, add a moon and scrub the animation. You can [share your own designs](Docs/Paper.md) as small JSON packs.
+Open the [Christmas album](Docs/Album.md), pick a picture from the index and try that night’s scene. The arrow keys turn a page. **Save…** keeps a copy of the card.
 
-Choose [Midnight Mail](Docs/BellStreet.md) and look up. Santa passes a village of candlelit houses and lantern walkers. **Call Santa** starts a flight in the preview. For the whole village, forest, hearth and sleigh together, choose **North Pole**.
+Click the candy-cane switch in the menu bar to light the strand. Click the tree for **Lights**, **Snow**, **Pointer**, **Album** and **Workshop**. Each edge tucks away independently. Move near the cord to nudge it and watch the filaments cool and warm at different rates.
 
-Choose **Hickory House** in the Workshop to light a corner [hearth](Docs/Hearth.md). Hold Shift to stir the coals. The optional fire sound is off until you choose it.
+## Pick a winter evening
 
-Ask an agent for a preview through the [built-in local MCP server](Docs/MCP.md). The read-only tools return real pictures, the appearance schema and Christmas cards. Run `lights mcp config` to print an entry for your own machine.
+| In the Workshop | What to try |
+| --- | --- |
+| [Fir Run](Docs/FirRun.md) | Watch sledders carve the growing drifts. Hold Shift to plow through the snow or spray powder over the trail. |
+| [Hickory House](Docs/Hearth.md) | Stir the coals with the poker. Turn on a little crackle if you like. Sound starts off. |
+| [Midnight Mail](Docs/BellStreet.md) | Follow the lanterns down the street. **Call Santa** brings the sleigh into the preview. |
+| **North Pole** | Bring together Santa, the village, the forest and the corner fire. |
+| [The First Wish](Docs/Paper.md) | Open **Paper theatre → Edit cutouts…** to paint Rowan’s feathers, add a moon and scrub the animation. |
 
-In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 115 settings have machine-readable types and limits.
-
-Click the candy-cane lever in the menu bar to turn the strand on or off. Click the tree for **Lights**, **Snow** and **Pointer**. Each edge tucks away on its own. The wire yields to the pointer, the filaments cool and warm at different rates, and the snow piles up grain by grain.
-
-Choose **Workshop** to try a scene. Pick a pack, change a setting and watch the live preview before applying. Try **Album** to flip through the actual releases, then take a favorite scene back to the Workshop.
+Try any pack in the live preview. Changing your desktop takes an explicit **Apply**. All 115 settings have machine-readable types and limits. A local agent can use the [CLI](Docs/Agents.md) or the [built-in MCP server](Docs/MCP.md) to look at a real preview before suggesting a change.
 
 | [![Polar Post](Docs/polar.png)](Packs/polar-post.json) | [![Candlelight](Docs/honey.png)](Packs/candlelight.json) |
 | --- | --- |

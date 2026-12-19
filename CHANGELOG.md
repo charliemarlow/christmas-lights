@@ -1,5 +1,13 @@
 # Christmas album
 
+## 2.5 · 19 December 2026 · A book of winter
+
+[![Six pictures from Christmas Lights and a page curling back to reveal Rowan](Cards/2.5.png)](Docs/Album.md)
+
+- Choose a photograph from a stitched evergreen index. The newest pictures come first. Each card keeps its own caption, date and scene.
+- Flip through the book with the arrow keys and save a full-resolution card or sheet with ⌘S. The pages turn using the actual card artwork. Reduce Motion skips the animation.
+- Explore the [album commands](Docs/Album.md) with `lights help album`. Render past spreads and browse the index through the local MCP server.
+
 ## 2.4 · 19 December 2026 · A cardinal’s wish
 
 [![Rowan, a crescent moon and a falling star above the snow](Cards/2.4.png)](Packs/first-wish.json)

@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [2.4](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | 115 controls, native Paper theatre editor, declarative animation, agent authoring tools and pack recovery |
+| [2.5](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Seven cards, a visual index, keyboard navigation, animated page turns and PNG exports |
+| [2.4](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 115 controls, native Paper theatre editor, declarative animation, agent authoring tools and pack recovery |
 | [2.3](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 114 settings, animated village, boot prints, sleigh flights and North Pole |
 | [2.2](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Hearth, 86 settings, silent-by-default fire, native local MCP |
 | [2.1](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 67 settings, Fir Run, six tool images, physics, installation report |
@@ -15,10 +16,10 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Turn the album into a browsable collection with an illustrated index and card exports.
-2. Render moving Christmas pictures locally using the live simulation.
-3. Give custom bulbs a visual editor and improve recovery across app versions.
-4. Retest native UI, command tools, installation, rollback, saver and frame delivery at each release.
+1. Export short moving postcards from Workshop previews and the CLI.
+2. Give custom bulbs a visual editor and improve recovery across app versions.
+3. Make the forest and the snow respond to changing weather.
+4. Retest native UI, commands, installation, rollback, passive saver and frame delivery for each release.
 
 ## Sharing gates
 

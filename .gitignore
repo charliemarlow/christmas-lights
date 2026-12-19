@@ -1,0 +1,15 @@
+/build/
+/dist/
+/.local/
+/DerivedData/
+.swiftpm/
+.build/
+.DS_Store
+*.xcuserstate
+*.xcuserdata
+*.dSYM/
+*.p12
+*.mobileprovision
+*.env
+__pycache__/
+*.pyc

@@ -9,6 +9,18 @@ Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isol
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 
+## 2.6 · 19 December 2026
+
+The arm64 Mac on macOS 15.7.7 passed 288 CLI subprocess checks plus four concurrent settings editors and four pack editors, 279 MCP checks, eight Christmas cards, two index pages, 12 distinct scene renders and 15 isolated window captures. Both official SDKs requested filmstrips across four negotiation modes. Temporary Claude Code and Codex CLI registrations, the installed passive saver, the recovered baseline and 2.5 upgrade and rollback checks all passed.
+
+The Workshop opened the native Postcard panel, rejected an oversized clip and launched the real bundled CLI. The test stopped one job, checked temporary-folder removal, rendered again with a new start, length, frame rate and size, then played and paused a 30-frame movie. It picked frame 16, compared both saved files with the preview, checked six distinct decoded frames and attempted an output collision. It also checked the worker’s temporary scene for unrelated preferences. The native save writer was called with a temporary filename. The system file picker was left closed.
+
+An independent Python reader checked chunk sizes, sequence numbers, CRCs, frame counts, infinite-loop flags, timing and decompression of the real PNG streams, including the [six-second example](midnight-mail.png). Initial 15 fps encoding lost a fraction of a millisecond per frame. The shipped version distributes rounding and the tests check total duration within 2 ms. Pack, preset and file inputs, frame and pixel limits, malformed arguments, stale tickets and profile isolation all ran against the executable.
+
+A separate clean rebuild of the 2.5 source ZIP passed the native suite, all three schema comparisons, the pose checks and a byte-for-byte card comparison.
+
+The Mac reported an already locked session. Distinct delivered preview rates were 18.5 fps (test snow), 18.2 (Fir Run), 18.1 (Hickory House), 17.3 (North Pole) and 18.2 (The First Wish). Display-link callbacks ran at 60 Hz. The matched comparison measured 18.1 fps for 2.5 and 21.0 for 2.6. The saver source is unchanged apart from its version metadata. Repeat in an unlocked session. These tests never launch the full-screen lock host.
+
 ## 2.5 · 19 December 2026
 
 On Apple silicon running macOS 15.7.7, the universal build passed 261 CLI subprocess checks, four concurrent settings writers, four competing pack writers, 226 MCP checks, seven full-size card renders, two index pages and 14 isolated window captures. The test traversed every card in both orders, hit-tested all seven buttons, clicked the first card, delivered arrow and Escape events to the panel, saved both kinds of page and verified that existing output files stayed intact.

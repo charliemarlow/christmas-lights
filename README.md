@@ -2,7 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![A book of winter, captured from Christmas Lights](Cards/2.5.png)](CHANGELOG.md)
+[![Special delivery, captured from Christmas Lights](Cards/2.6.png)](CHANGELOG.md)
+
+Choose **Midnight Mail → Postcard…** in the Workshop to [make a moving picture](Docs/Film.md). Catch Santa over the rooftops and keep a frame, or [watch the whole loop](Docs/midnight-mail.png).
 
 Open the [Christmas album](Docs/Album.md), pick a picture from the index and try that night’s scene. The arrow keys turn a page. **Save…** keeps a copy of the card.
 

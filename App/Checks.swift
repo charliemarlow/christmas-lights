@@ -221,6 +221,7 @@ enum AppChecks {
             workshop.stage.reset()
             for _ in 0..<453 { autoreleasepool { workshop.stage.frame(1/60) } }
             try capture(root,"midnight-workshop")
+            try FilmChecks.run(workshop,store:store,capture:capture)
             workshop.choose("north-pole")
             try require(!workshop.flyButton.isHidden && !workshop.stokeButton.isHidden,"Missing combined scene actions.")
             workshop.flyButton.performClick(nil)

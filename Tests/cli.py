@@ -39,6 +39,40 @@ def png(file, w=None, h=None):
     return hashlib.sha256(data).hexdigest()
 
 
+def movie(file, w, h, seconds, fps):
+    # Inspect actual APNG chunks independently from Image I/O. The native
+    # player test separately seeks to and draws decoded frames.
+    import zlib
+    digest = png(file, w, h)
+    data = file.read_bytes()
+    pos, seq, n, duration = 8, 0, 0, 0
+    payloads, sizes = [], []
+    while pos < len(data):
+        length, tag = struct.unpack(">I4s",data[pos:pos+8])
+        payload = data[pos+8:pos+8+length]
+        pos += length+12
+        assert zlib.crc32(tag+payload) == struct.unpack(">I",data[pos-4:pos])[0]
+        if tag == b"acTL":
+            n, loops = struct.unpack(">II",payload)
+            assert n == fps*seconds and loops == 0
+        if tag in (b"fcTL", b"fdAT"):
+            assert struct.unpack(">I",payload[:4])[0] == seq
+            seq += 1
+        if tag == b"fcTL":
+            _,width,height,x,y,num,den,dispose,blend = struct.unpack(">IIIIIHHBB",payload)
+            assert 0 < width <= w-x and 0 < height <= h-y and dispose in (0,1,2) and blend in (0,1)
+            assert abs(num/(den or 100)-1/fps) < 0.0011
+            duration += num/(den or 100)
+            payloads.append(bytearray())
+            sizes.append(height)
+        if tag in (b"IDAT", b"fdAT"):
+            payloads[-1].extend(payload if tag == b"IDAT" else payload[4:])
+    assert tag == b"IEND" and n == len(payloads) and abs(duration-seconds)<0.002
+    assert all(len(zlib.decompress(frame)) > lines for frame,lines in zip(payloads,sizes))
+    assert len({hashlib.sha256(frame).digest() for frame in payloads}) >= 3
+    return digest
+
+
 def put(path, obj):
     path.write_text(json.dumps(obj))
     return path
@@ -110,6 +144,40 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     run("rollback", "--if-match", third["revision"])
     assert run("export") == a
     run("preset", "apply", "first-look", "--if-match", run("inspect")["revision"])
+    assert "film" in run("inspect")["features"] and run("help","film","--json")["commands"]
+    unchanged = state.read_bytes()
+    still = root/"proof.png"
+    proof = run("filmstrip",still,"--pack","midnight-mail","--at",4,"--duration",6)
+    assert proof["times"] == [4,7,10]
+    png(still,1208,532)
+    run("filmstrip",still,error="cannot_create")
+    loop = root/"postcard.png"
+    clip = run("film",loop,"--pack","first-wish","--at",1.5,"--duration",2,"--fps",15,
+               "--width",416,"--height",216,"snowWind",18)
+    assert clip["format"] == "apng" and clip["loop"] and not clip["audio"] and clip["frames"] == 30
+    original = movie(loop,416,216,2,15)
+    run("film",loop,error="cannot_create")
+    assert png(loop) == original
+    movie(ROOT/"Docs"/"midnight-mail.png",320,180,6,8)
+    default = root/"default.png"
+    run("film",default,"--preset","first-look")
+    movie(default,480,270,3,12)
+    another = root/"file.png"
+    run("film",another,"--file",path,"--fps",30,"--duration",1,"--width",260,"--height",160,"--at",0)
+    movie(another,260,160,1,30)
+    run("filmstrip",root/"example.png","--file",ROOT/"Examples"/"ice-ribbon.json","--at",0)
+    run("film",root/"not-a-film.mov",error="usage")
+    invalid = root/"bad-movie.png"
+    run("film",invalid,"--pack","fir-run","--preset","first-look",error="usage")
+    run("film",invalid,"--fps",15,"--duration",8,"--width",1024,"--height",624,error="film_budget")
+    run("film",invalid,"--fps",30,"--duration",5,error="film_budget")
+    for opt,value in [("fps",5),("fps",31),("at","nan"),("at",31),("at",-0.1),("duration",0),
+                      ("duration",9),("width",259),("height",625),("fps","huge"),("duration","1.1")]:
+        run("film",invalid,"--"+opt,value,error="film_range|usage")
+    run("filmstrip",invalid,"--duration",9,error="film_range")
+    run("film",invalid,"riders",999,error="invalid_value")
+    assert not invalid.exists() and unchanged == state.read_bytes()
+    print("PASS silent animated PNG, CRC, frame timing, data streams, filmstrip and budgets on real CLI exports")
     run("preset", "remove", "first-look")
     assert not run("preset", "list")["presets"]
     hand = dict(a["settings"], snowWind=-23)

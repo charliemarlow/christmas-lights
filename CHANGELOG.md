@@ -1,5 +1,14 @@
 # Christmas album
 
+## 2.6 · 19 December 2026 · Special delivery
+
+[![Santa flies over the village in a three-frame strip](Cards/2.6.png)](Docs/Film.md)
+
+- Play and scrub a [moving postcard](Docs/Film.md) in the Workshop. Set the start, duration, frame rate and size. Save the exact silent loop or one still picture.
+- Run `lights film` to render an animated PNG or `lights filmstrip` for three frames of one simulation. The [six-second sample](Docs/midnight-mail.png) came from the real CLI.
+- Inspect motion through `lights_filmstrip` on the local [MCP bridge](Docs/MCP.md). A strip clears any pending edit ticket and never supplies a new one.
+- Keep renders local and bounded. No microphone, screen recording or audio engine is involved in exporting a postcard.
+
 ## 2.5 · 19 December 2026 · A book of winter
 
 [![Six pictures from Christmas Lights and a page curling back to reveal Rowan](Cards/2.5.png)](Docs/Album.md)

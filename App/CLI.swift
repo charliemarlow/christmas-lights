@@ -11,6 +11,8 @@ struct CLI {
         "pack inspect ID", "pack export ID NEW.json", "pack replace FILE --if-match PACK_REV [--dry-run]",
         "pack restore ID SNAPSHOT --if-match PACK_REV [--dry-run]",
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
+        "film NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS --fps FPS --width W --height H] [KEY VALUE ...]",
+        "filmstrip NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS] [KEY VALUE ...]",
         "plugin list", "plugin schema paper/1", "plugin new paper/1 ID NEW.json", "plugin sample FILE [--at SECONDS]",
         "album list", "album card VERSION NEW.png", "album sheet NEW.png [--page NUMBER]", "album spread VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
     ]
@@ -51,6 +53,9 @@ struct CLI {
                     Use --dry-run with settings mutations. Use --if-match REV to guard
                     an edit against stale state. Replacements and rollback require it.
                     Get REV from inspect. Preview writes one new PNG and changes nothing.
+                    Film makes a silent looping animated PNG. Filmstrip prints three frames.
+                    Start at 0–30 seconds, choose 1–8 whole seconds and 6–30 fps.
+                    Limit 120 frames and 40 million total pixels, up to 1024 × 624.
                     Pass strings literally, booleans as true or false and arrays as JSON.
                     Use CHRISTMAS_LIGHTS_HOME=/absolute/folder for isolated settings.
                     Pack replacement and restore use the PACK_REV from pack inspect.
@@ -159,7 +164,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }
@@ -255,7 +260,7 @@ struct CLI {
             case "remove": try store.remove(value,isPack:true); return ["ok":true,"id":value]
             default: throw usage()
             }
-        case "preview":
+        case "preview","film","filmstrip":
             let out = try onlyPath()
             let packID = try option("--pack"), path = try option("--file"), preset = try option("--preset")
             guard [packID,path,preset].compactMap({$0}).count <= 1 else { throw usage("Choose one preview source.") }
@@ -267,6 +272,27 @@ struct CLI {
                 let doc = try Documents.load(file(path))
                 if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
                 else { look = Look(try Documents.settings(doc)) }
+            }
+            if command != "preview" {
+                guard let start=Double(try option("--at") ?? "3"),
+                      let duration=Int(try option("--duration") ?? "3") else { throw usage("Supply a start and whole-second duration.") }
+                var info:Object=["ok":true,"file":out.path,"revision":state.revision]
+                guard !FileManager.default.fileExists(atPath:out.path) else { throw LightError("cannot_create","Choose a new PNG file.") }
+                if command=="filmstrip" {
+                    let spec=try Filmstrip(start:start,duration:duration)
+                    look=Look(look.values.merging(try patch()){ _,v in v })
+                    try Studio.write(spec.render(look:look),to:out)
+                    info.merge(["times":spec.times,"format":"png","width":1208,"height":532]) { _,v in v }
+                } else {
+                    guard let fps=Int(try option("--fps") ?? "12"),
+                          let width=Int(try option("--width") ?? "480"),
+                          let height=Int(try option("--height") ?? "270") else { throw usage("Choose integer width, height and fps.") }
+                    let spec=try Film(start:start,duration:duration,fps:fps,width:width,height:height)
+                    look=Look(look.values.merging(try patch()){ _,v in v })
+                    try Studio.write(spec.render(look:look),to:out)
+                    info.merge(spec.info) { _,v in v }
+                }
+                return info
             }
             guard let t = Double(try option("--at") ?? "3"), t.isFinite, (0...120).contains(t),
                   let w = Int(try option("--width") ?? "880"), (260...1920).contains(w),

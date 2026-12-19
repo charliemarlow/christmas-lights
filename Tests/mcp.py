@@ -84,6 +84,8 @@ def tool(name, args=None, code=None, image=False):
         verify(block["type"] == "image" and block["mimeType"] == "image/png", "PNG block")
         data = base64.b64decode(block["data"], validate=True)
         verify(data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) > 20000, "Substantial PNG")
+        if name == "filmstrip":
+            verify(struct.unpack(">II", data[16:24]) == (1208, 532), "Filmstrip size")
         if name == "preview":
             verify(struct.unpack(">II", data[16:24]) == (800, 400), "Preview size")
     return obj
@@ -118,10 +120,10 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         verify(described["resultType"] == "complete", "Discover status")
         call = request("tools/call", {"_meta":current, "name":"lights_inspect"})
         verify(call["resultType"] == "complete" and call["structuredContent"]["revision"] == original["revision"], "Inline modern RPC")
-        verify(len(request("tools/list", {"_meta":current})["tools"]) == 5, "Modern catalog")
+        verify(len(request("tools/list", {"_meta":current})["tools"]) == 6, "Modern catalog")
         request("ping")
         tools = initialize("0")
-        verify(len(tools) == 5 and all(t["annotations"]["readOnlyHint"] for t in tools.values()), "Read-only tools")
+        verify(len(tools) == 6 and all(t["annotations"]["readOnlyHint"] for t in tools.values()), "Read-only tools")
         request("tools/call", {"name": "lights_apply", "arguments": {}}, -32602)
         request("not-a-method", error=-32601)
         current = tool("inspect")
@@ -157,6 +159,13 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         paper = tool("preview", {"pack":"red-visitor","seconds":4.5}, image=True)
         verify(paper["settings"]["ornaments"][0]["plugin"]=="paper/1","Cardinal plugin")
         tool("preview", {"settings":{"ornaments":[{"plugin":"paper/2"}]}}, "invalid_plugin")
+        strip=tool("filmstrip",{"pack":"first-wish","seconds":1.25,"duration":5},image=True)
+        verify(strip["times"]==[1.25,3.75,6.25] and "ticket" not in strip, "One motion sequence")
+        for d in (0, 9, True, 1.5, "3"):
+            tool("filmstrip",{"duration":d},"invalid_argument")
+        tool("filmstrip",{"settings":{"fireSound":True}},"restricted_setting")
+        tool("filmstrip",{"file":"sample.png"},"invalid_argument")
+        tool("preview",{"duration":3},"invalid_argument")
         verify(invoke("inspect") == original, "Read-only server wrote settings")
         close()
     finally:
@@ -167,8 +176,11 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
     server = connection("--allow-edits")
     try:
         tools = initialize("2025-06-18")
-        verify(len(tools) == 7 and not tools["lights_apply"]["annotations"]["readOnlyHint"], "Explicit edit mode")
+        verify(len(tools) == 8 and not tools["lights_apply"]["annotations"]["readOnlyHint"], "Explicit edit mode")
         change = dict(settings={"riders": 2}, seconds=0.2)
+        stale = tool("preview", change)["ticket"]
+        verify("ticket" not in tool("filmstrip",change,image=True),"Filmstrip never authorizes edits")
+        tool("apply",{"ticket":stale},"preview_required")
         old = tool("preview", change)["ticket"]
         ticket = tool("preview", change)["ticket"]
         tool("apply", {"ticket": old}, "preview_required")

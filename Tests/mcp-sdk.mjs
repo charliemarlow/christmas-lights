@@ -25,13 +25,13 @@ for(const [name,Client,Transport,mode] of [
     assert.equal(client.getServerVersion().name,"christmas-lights")
     if(mode && mode!=="legacy")assert(client.getDiscoverResult().supportedVersions.includes("2026-07-28"))
     const tools = await client.listTools()
-    assert.equal(tools.tools.length,7)
+    assert.equal(tools.tools.length,8)
     const call = async(name,args={})=>{
       const r=await client.callTool({name:"lights_"+name,arguments:args})
       assert(!r.isError,r.content[0]?.text)
       const value=JSON.parse(r.content[0].text)
       assert.deepEqual(value,r.structuredContent)
-      if(name==="preview"||name==="album") {
+      if(name==="preview"||name==="album"||name==="filmstrip") {
         const pic=Buffer.from(r.content[1].data,"base64")
         assert.equal(pic.readUInt32BE(0),0x89504e47)
         assert.equal(r.content[1].mimeType,"image/png")
@@ -40,6 +40,9 @@ for(const [name,Client,Transport,mode] of [
     }
     const before=await call("inspect")
     assert.equal(before.settings.hearth,false)
+    const proof=await call("filmstrip",{pack:"first-wish",seconds:2,duration:4})
+    assert.deepEqual(proof.times,[2,4,6])
+    assert.equal(proof.ticket,undefined)
     const plan=await call("preview",{pack:"hickory-house",seconds:2})
     assert.equal(plan.settings.hearth,true)
     assert.equal((await call("inspect")).revision,before.revision)

@@ -25,3 +25,7 @@ if [[ ! -e Album/2.5.png ]]; then
   "$cli" album spread 2.4 "$work/2.5.png"
   cp -n "$work/2.5.png" Album/2.5.png
 fi
+if [[ ! -e Album/2.6.png ]]; then
+  "$cli" filmstrip "$work/2.6.png" --pack midnight-mail --at 4 --duration 6
+  cp -n "$work/2.6.png" Album/2.6.png
+fi

@@ -1,0 +1,211 @@
+import AppKit
+import QuartzCore
+
+final class HolidayNight: NSView {
+    private let gradient = CAGradientLayer()
+    private let smallStars = CAShapeLayer(), brightStars = CAShapeLayer()
+    var look = Look() { didSet { redrawSky() } }
+    var theme: LightsTheme { look.theme }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.addSublayer(gradient)
+        layer?.addSublayer(smallStars)
+        layer?.addSublayer(brightStars)
+        smallStars.fillColor = NSColor.white.withAlphaComponent(0.17).cgColor
+        brightStars.fillColor = NSColor.white.withAlphaComponent(0.36).cgColor
+        redrawSky()
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
+    override func layout() {
+        super.layout()
+        redrawSky()
+    }
+    private func redrawSky() {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let upper = NSColor(srgbRed: 0.022, green: 0.044, blue: 0.085, alpha: 1)
+        let lower = theme == .classic
+            ? NSColor(srgbRed: 0.085, green: 0.16, blue: 0.22, alpha: 1)
+            : NSColor(srgbRed: 0.045, green: 0.20, blue: 0.19, alpha: 1)
+        gradient.frame = bounds
+        gradient.startPoint = CGPoint(x: 0.5, y: 0)
+        gradient.endPoint = CGPoint(x: 0.5, y: 1)
+        gradient.colors = [look.color("skyBottom",lower).cgColor, look.color("skyTop",upper).cgColor]
+        let a = CGMutablePath(), b = CGMutablePath()
+        for i in 0..<look.int("starCount") {
+            let x = CGFloat((i * 881 + 37) % 1009) / 1009 * bounds.width
+            let y = (0.21 + 0.76 * CGFloat((i * 367 + 91) % 1013) / 1013) * bounds.height
+            let diameter = i % 13 == 0 ? 2.0 : 0.9
+            (i % 13 == 0 ? b : a).addEllipse(in: CGRect(x: x, y: y, width: diameter, height: diameter))
+        }
+        smallStars.frame = bounds; brightStars.frame = bounds
+        smallStars.path = a; brightStars.path = b
+    }
+}
+
+// Snow particles and the resting drift live in separate Core Animation layers.
+// Only the moving paths change at frame rate; the bank changes at 12 Hz.
+final class SnowCanvas: NSView {
+    var look = Look() { didSet {
+        theme = look.theme
+        opacity = look.number("snowOpacity")
+        updateColors()
+        elapsedBank = 1
+    }}
+    private var opacity = 1.0
+    private let grit = [CAShapeLayer(),CAShapeLayer(),CAShapeLayer()]
+    var model: SnowField { field }
+    func clearSnow() { field.clear(); elapsedBank = 1 }
+    private var field = SnowField()
+    private let bank = CAShapeLayer()
+    private let shades = (0..<3).map { _ in CAShapeLayer() }
+    private let flakes = [CAShapeLayer(), CAShapeLayer()]
+    private var elapsedBank: Double = 0
+    private var geometry: CGSize = .zero
+    var theme: LightsTheme = .classic { didSet { updateColors() } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        ([bank] + shades + grit + flakes).forEach { layer?.addSublayer($0) }
+        updateColors()
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    private func updateColors() {
+        let tint = look.color("snowColor",theme.snow)
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        bank.fillColor = tint.withAlphaComponent(0.76).cgColor
+        shades[0].fillColor = NSColor.white.withAlphaComponent(0.32).cgColor
+        shades[1].fillColor = tint.withAlphaComponent(0.82).cgColor
+        shades[2].fillColor = NSColor(srgbRed: 0.64, green: 0.80, blue: 0.91, alpha: 0.30).cgColor
+        for i in 0..<3 { grit[i].fillColor = shades[i].fillColor }
+        alphaValue = opacity
+        flakes[0].fillColor = tint.withAlphaComponent(0.54).cgColor
+        flakes[1].fillColor = tint.withAlphaComponent(0.90).cgColor
+        CATransaction.commit()
+    }
+    func reset() {
+        field = SnowField()
+        geometry = .zero
+        elapsedBank = 1
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        ([bank] + shades + grit + flakes).forEach { $0.path = nil }
+        CATransaction.commit()
+    }
+    func step(_ dt: Double, settings: SnowSettings, pointer:CGPoint? = nil, prior:CGPoint? = nil) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        if geometry != bounds.size {
+            geometry = bounds.size
+            field.layout(geometry)
+            (flakes+grit).forEach { $0.frame = bounds }
+            let driftFrame = CGRect(x: 0, y: 0, width: bounds.width, height: min(bounds.height, CGFloat(SnowField.rows) * SnowField.cell + 2))
+            ([bank] + shades).forEach { $0.frame = driftFrame }
+            elapsedBank = 1
+        }
+        field.tick(dt, settings: settings, pointer:pointer, prior:prior)
+        if !field.airborne.isEmpty {
+            let dust = (0..<3).map { _ in CGMutablePath() }
+            for g in field.airborne {
+                dust[Int(g.shade)-1].addEllipse(in:CGRect(x:g.x-1.45,y:g.y-1.45,width:2.9,height:2.9))
+            }
+            for i in 0..<3 { grit[i].path = dust[i] }
+        } else { for layer in grit where layer.path != nil { layer.path = nil } }
+        let falling = [CGMutablePath(), CGMutablePath()]
+        let size = CGFloat(settings.values[2])
+        for f in field.flakes {
+            let r = f.radius * size
+            guard f.y - r < bounds.height else { continue }
+            falling[f.radius > 1.25 ? 1 : 0].addEllipse(in: CGRect(x: f.x-r, y: f.y-r, width: 2*r, height: 2*r))
+        }
+        for i in 0..<2 { flakes[i].path = falling[i] }
+
+        elapsedBank += dt
+        guard pointer != nil || elapsedBank >= 1.0 / 12 else { return }
+        elapsedBank = 0
+        guard settings.values[4] >= Double(SnowField.cell) else {
+            if bank.path != nil { bank.path = nil; shades.forEach { $0.path = nil } }
+            return
+        }
+        let drift = CGMutablePath()
+        let texture = (0..<3).map { _ in CGMutablePath() }
+        let c = SnowField.cell
+        var x = 0
+        while x < field.heights.count {
+            let h = field.heights[x], start = x
+            x += 1
+            while x < field.heights.count && field.heights[x] == h { x += 1 }
+            if h > 0 { drift.addRect(CGRect(x: CGFloat(start)*c, y: 0, width: CGFloat(x-start)*c, height: CGFloat(h)*c)) }
+        }
+        for i in field.heights.indices {
+            let h = field.heights[i]
+            guard h > 0 else { continue }
+            for y in max(0, h-3)..<h {
+                let shade = Int(field.shade(i,y))-1
+                guard texture.indices.contains(shade) else { continue }
+                texture[shade].addRect(CGRect(x: CGFloat(i)*c+0.18, y: CGFloat(y)*c+0.2, width: c-0.32, height: c-0.34))
+            }
+        }
+        bank.path = drift
+        for i in 0..<3 { shades[i].path = texture[i] }
+    }
+}
+
+
+// The saver, the live desktop, the workshop and PNG exports all mount these views.
+// The desktop has a transparent backdrop. Saver and preview supply a night sky.
+final class HolidayStage: NSView {
+    let night: HolidayNight
+    let snow: SnowCanvas
+    let lights: Lights
+    private(set) var look = Look()
+    private(set) var snowSettings = SnowSettings()
+    let desktop: Bool
+    private var phase = 0.0
+    private var sinceLight = 1.0
+    init(frame: NSRect, desktop: Bool = false) {
+        let bounds = NSRect(origin:.zero,size:frame.size)
+        self.desktop = desktop
+        night = HolidayNight(frame:bounds)
+        snow = SnowCanvas(frame:bounds)
+        lights = Lights(frame:bounds)
+        super.init(frame:frame)
+        wantsLayer = true
+        if !desktop { addSubview(night) }
+        lights.wantsLayer = true
+        addSubview(snow)
+        addSubview(lights)
+        for view in subviews { view.autoresizingMask = [.width,.height] }
+    }
+    required init?(coder:NSCoder) { fatalError("not used") }
+    func apply(_ next: Look, animated: Bool = false) {
+        look = next
+        if !desktop { night.look = next }
+        snow.look = next
+        snowSettings = next.snow
+        snow.isHidden = !next.flag("snowfall")
+        lights.configure(next, animateEdges:animated)
+        lights.isHidden = !desktop && (!next.flag("lightsPowered") || next.int("lightsEdgeMask") == 0)
+        sinceLight = 1
+    }
+    func reset() {
+        phase = 0
+        sinceLight = 1
+        snow.reset()
+        lights.phase = 0
+    }
+    func frame(_ dt: Double, pointer: CGPoint? = nil, prior: CGPoint? = nil) {
+        if !snow.isHidden { snow.step(dt,settings:snowSettings,pointer:pointer,prior:prior) }
+        sinceLight += dt
+        phase += dt * look.number("twinkleSpeed")
+        if !lights.isHidden && sinceLight >= 0.030 && (sinceLight >= 1 || (!lights.paused && lights.intensity > 0)) {
+            lights.phase = phase
+            lights.redrawBorder()
+            sinceLight = 0
+        }
+    }
+}

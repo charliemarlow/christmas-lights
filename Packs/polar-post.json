@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "polar-post",
+  "name": "Polar Post",
+  "note": "Cool ice lanterns alternate above a quiet, windswept sea.",
+  "settings": {
+    "lightsTheme": "Elicit",
+    "bulbPalette": [
+      "#7AFBDF",
+      "#B3FADF",
+      "#72C7FF",
+      "#CEFF86"
+    ],
+    "bulbPath": [
+      [
+        -1.4,
+        -2.6
+      ],
+      [
+        -4.4,
+        -1.7,
+        -3.65,
+        1.2
+      ],
+      [
+        -3,
+        3.9,
+        0,
+        5.7
+      ],
+      [
+        3,
+        3.9,
+        3.65,
+        1.2
+      ],
+      [
+        4.4,
+        -1.7,
+        1.4,
+        -2.6
+      ]
+    ],
+    "bulbSize": 1.7,
+    "bulbSpacing": 32,
+    "glowOpacity": 0.58,
+    "glowRadius": 13,
+    "cordSag": 3,
+    "cordColor": "",
+    "lightsEdgeMask": 11,
+    "twinkleMode": "Duet",
+    "twinkleIntensity": 0.85,
+    "twinkleSpeed": 0.65,
+    "steady": false,
+    "snowfall": true,
+    "snowWind": -38,
+    "snowDensity": 2.3,
+    "snowFlakeSize": 1.1,
+    "snowColor": "",
+    "skyTop": "#041023",
+    "skyBottom": "#11535C",
+    "starCount": 144
+  }
+}

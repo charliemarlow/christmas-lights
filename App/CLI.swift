@@ -1,0 +1,243 @@
+import AppKit
+import Foundation
+
+struct CLI {
+    static let version = HolidayResources.bundle.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "dev"
+    static let commands = [
+        "inspect", "schema [pack]", "get KEY", "set KEY VALUE [KEY VALUE ...]", "validate FILE",
+        "export [NEW_FILE]", "import FILE --if-match REV", "reset --if-match REV", "history", "rollback [ID] --if-match REV",
+        "preset list", "preset save ID", "preset show ID", "preset apply ID --if-match REV", "preset remove ID",
+        "pack list", "pack validate FILE", "pack install FILE", "pack show ID", "pack apply ID", "pack remove ID",
+        "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
+        "album list", "album card VERSION NEW.png"
+    ]
+    let store: WorkshopStore
+    var args: [String]
+    var expected: String?
+    var dry = false
+    init(_ args: [String], store: WorkshopStore = WorkshopStore()) {
+        self.args = args
+        self.store = store
+    }
+
+    static func main(_ arguments: [String]) -> Never {
+        do {
+            var cli = CLI(arguments)
+            if arguments.isEmpty || ["help","-h","--help"].contains(arguments[0]) || arguments.contains("--help") {
+                var topic = arguments.filter { !["help","-h","--help","--json"].contains($0) }.joined(separator: " ")
+                if topic == "lights" { topic = "" }
+                let matches = commands.filter { topic.isEmpty || $0.hasPrefix(topic) }
+                guard !matches.isEmpty else { throw LightError("usage","No help topic \(topic). Try lights help.") }
+                if arguments.contains("--json") { try emit(["ok":true,"version":version,"commands":matches,"flags":["--dry-run","--if-match REV","--json"]]) }
+                else {
+                    print("Christmas Lights \(version)   ✶   local workshop\n")
+                    matches.forEach { print("  lights " + $0) }
+                    print("""
+
+                    Reads and edits return JSON. Errors go to stderr with a nonzero exit.
+                    Use --dry-run with settings mutations. Use --if-match REV to guard
+                    an edit against stale state. Replacements and rollback require it.
+                    Get REV from inspect. Preview writes one new PNG and changes nothing.
+                    Pass strings literally, booleans as true or false and arrays as JSON.
+                    Use CHRISTMAS_LIGHTS_HOME=/absolute/folder for isolated settings.
+                    """)
+                }
+                exit(0)
+            }
+            if arguments == ["--version"] || arguments == ["version"] {
+                try emit(["ok":true,"version":version]); exit(0)
+            }
+            try cli.checkEnvironment()
+            let result = try cli.run()
+            try emit(result)
+            exit(0)
+        } catch {
+            let problem = (error as? LightError) ?? LightError("io", error.localizedDescription)
+            FileHandle.standardError.write(Data((jsonString(problem.json) + "\n").utf8))
+            exit(problem.code == "conflict" || problem.code == "busy" ? 3 : 2)
+        }
+    }
+    private static func emit(_ object: Object) throws {
+        var bytes = try jsonData(object)
+        bytes.append(10)
+        FileHandle.standardOutput.write(bytes)
+    }
+    func checkEnvironment() throws {
+        if ProcessInfo.processInfo.environment["CHRISTMAS_LIGHTS_HOME"] != nil && !store.fixture {
+            throw LightError("home","Use an absolute isolated directory for CHRISTMAS_LIGHTS_HOME.")
+        }
+    }
+    func usage(_ msg: String = "Check lights help for command syntax.") -> LightError { LightError("usage",msg) }
+    mutating func option(_ name: String) throws -> String? {
+        guard let i = args.firstIndex(of:name) else { return nil }
+        guard i+1 < args.count else { throw usage("Missing value for \(name).") }
+        let value = args[i+1]
+        args.removeSubrange(i...i+1)
+        return value
+    }
+    mutating func flag(_ name: String) -> Bool {
+        guard let i = args.firstIndex(of:name) else { return false }
+        args.remove(at:i)
+        return true
+    }
+    mutating func next() throws -> String {
+        guard !args.isEmpty else { throw usage("Missing argument. Check lights help.") }
+        return args.removeFirst()
+    }
+    mutating func only() throws -> String {
+        let one = try next()
+        try finished()
+        return one
+    }
+    func finished() throws {
+        guard args.isEmpty else { throw usage("Unexpected argument \(args[0]).") }
+    }
+    mutating func patch() throws -> Object {
+        var edit: Object = [:]
+        while !args.isEmpty {
+            let pair = try next().split(separator:"=",maxSplits:1,omittingEmptySubsequences:false)
+            let key = String(pair[0])
+            guard let spec = Catalog.byKey[key] else { throw LightError("unknown_key","Unknown setting \(key). See lights schema.",key) }
+            guard edit[key] == nil else { throw LightError("duplicate_key","Duplicate setting \(key).",key) }
+            let text = try pair.count == 2 ? String(pair[1]) : next()
+            edit[key] = try spec.parse(text)
+        }
+        return edit
+    }
+    func apply(_ values: Object, replacing: Bool = false) throws -> Object {
+        let now = try store.read()
+        if replacing && !dry && expected == nil { throw LightError("revision_required","Run inspect, then use --if-match with that revision.") }
+        if let expected, expected != now.revision { throw LightError("conflict","Settings changed. Inspect again.") }
+        let desired = Look(replacing ? values : now.look.values.merging(values) { _,b in b })
+        let keys = desired.values.keys.sorted().filter { jsonString(desired.values[$0]!) != jsonString(now.look.values[$0]!) }
+        var result: Object = ["ok":true,"changed":keys,"dryRun":dry,"revision":now.revision]
+        if dry { result["settings"] = desired.values }
+        else {
+            let written = try store.save(values,replacing:replacing,expected:now.revision)
+            result["revision"] = written.revision
+        }
+        return result
+    }
+    func file(_ path: String) -> URL { URL(fileURLWithPath:path).standardizedFileURL }
+    mutating func run() throws -> Object {
+        _ = flag("--json")
+        let command = try next()
+        if ["set","import","reset","rollback"].contains(command) || (["preset","pack"].contains(command) && args.first == "apply") {
+            dry = flag("--dry-run")
+            expected = try option("--if-match")
+        }
+        switch command {
+        case "inspect":
+            try finished()
+            let state = try store.read()
+            return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
+                    "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
+                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album"]]
+        case "schema":
+            let forPack = args == ["pack"]
+            if !forPack { try finished() }
+            return Catalog.schema(pack:forPack)
+        case "get":
+            let key = try only(), current = try store.read()
+            guard let value = current.look.values[key] else { throw LightError("unknown_key","Unknown setting \(key).",key) }
+            return ["ok":true,"key":key,"value":value,"revision":current.revision]
+        case "set":
+            guard !args.isEmpty else { throw usage("Supply one or more KEY VALUE pairs.") }
+            return try apply(patch())
+        case "validate","import":
+            let data = try Documents.settings(Documents.load(file(only())))
+            if command == "validate" { return ["ok":true,"format":1,"keys":data.keys.sorted()] }
+            return try apply(data,replacing:true)
+        case "export":
+            let current = try store.read()
+            if args.isEmpty { return current.look.document }
+            let path = try only()
+            try Documents.create(current.look.document,file(path))
+            return ["ok":true,"file":path,"revision":current.revision]
+        case "reset":
+            try finished()
+            return try apply([:],replacing:true)
+        case "history":
+            try finished()
+            return ["ok":true,"history":Array(try store.historyIDs().reversed()),"revision":try store.read().revision]
+        case "rollback":
+            let id = try args.isEmpty ? store.historyIDs().last : only()
+            guard let id else { throw LightError("empty_history","No snapshots yet.") }
+            return try apply(store.preset(id,history:true),replacing:true)
+        case "preset":
+            let op = try next()
+            if op == "list" { try finished(); return ["ok":true,"presets":try store.names(in:store.presets)] }
+            let id = try only()
+            switch op {
+            case "show": return ["ok":true,"id":id,"settings":try store.preset(id)]
+            case "save": try store.savePreset(id)
+            case "apply": return try apply(store.preset(id),replacing:true)
+            case "remove": try store.remove(id,isPack:false)
+            default: throw usage()
+            }
+            return ["ok":true,"id":id]
+        case "pack":
+            let op = try next()
+            if op == "list" {
+                try finished()
+                let list: [Object] = try store.packIDs().map { id in
+                    do {
+                        var details = try store.pack(id).summary
+                        details["builtIn"] = store.builtin(id)
+                        return details
+                    } catch { return ["id":id,"error":String(describing:error)] }
+                }
+                return ["ok":true,"packs":list]
+            }
+            let value = try only()
+            switch op {
+            case "validate","install":
+                let pack = try Pack(Documents.load(file(value)))
+                if op == "install" { try store.install(pack) }
+                return ["ok":true,"pack":pack.summary,"installed":op == "install"]
+            case "show": return try store.pack(value).document
+            case "apply": return try apply(store.pack(value).settings)
+            case "remove": try store.remove(value,isPack:true); return ["ok":true,"id":value]
+            default: throw usage()
+            }
+        case "preview":
+            let out = try onlyPath()
+            let packID = try option("--pack"), path = try option("--file"), preset = try option("--preset")
+            guard [packID,path,preset].compactMap({$0}).count <= 1 else { throw usage("Choose one preview source.") }
+            let state = try store.read()
+            var look = state.look
+            if let packID { look = Look(look.values.merging(try store.pack(packID).settings) { _, new in new }) }
+            if let preset { look = Look(try store.preset(preset)) }
+            if let path {
+                let doc = try Documents.load(file(path))
+                if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
+                else { look = Look(try Documents.settings(doc)) }
+            }
+            guard let t = Double(try option("--at") ?? "3"), t.isFinite, (0...120).contains(t),
+                  let w = Int(try option("--width") ?? "880"), (260...1920).contains(w),
+                  let h = Int(try option("--height") ?? "456"), (160...1080).contains(h),
+                  let scale = Int(try option("--scale") ?? "2"), (1...2).contains(scale) else {
+                throw usage("Use 0–120 seconds, 260–1920 × 160–1080 points and scale 1 or 2.")
+            }
+            look = Look(look.values.merging(try patch()) { _, new in new })
+            try Studio.render(look:look,width:w,height:h,time:t,scale:scale,to:out)
+            return ["ok":true,"file":out.path,"width":w*scale,"height":h*scale,"time":t,"revision":state.revision]
+        case "album":
+            switch try next() {
+            case "list": try finished(); return ["ok":true,"cards":Album.entries.map(\.json)]
+            case "card":
+                let version = try next(), url = try onlyPath()
+                try finished()
+                try Album.render(version:version,to:url)
+                return ["ok":true,"file":url.path,"version":version]
+            default: throw usage()
+            }
+        default: throw usage("Unknown command \(command). Use lights help.")
+        }
+    }
+    mutating func onlyPath() throws -> URL {
+        let url = file(try next())
+        guard url.pathExtension.lowercased() == "png" else { throw usage("Use a new file ending in .png.") }
+        return url
+    }
+}

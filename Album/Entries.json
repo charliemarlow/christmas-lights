@@ -1,0 +1,17 @@
+[
+  {
+    "version": "1.6",
+    "date": "18 December 2026",
+    "title": "Snow day, on demand",
+    "note": "Start your Mac’s selected screen saver from the Christmas Lights menu. Each edge has its own switch, and every bulb cools at its own pace.",
+    "caption": "The original strand under a clear winter sky."
+  },
+  {
+    "version": "2.0",
+    "date": "19 December 2026",
+    "title": "A workshop for the tree",
+    "note": "Trace a new glass bulb, compose a palette and see it glow before you hang it. The workshop, local CLI and undo history share the same settings.",
+    "caption": "Sugared stars, rose glass and a peppermint tide. Made with the Peppermint Sky pack.",
+    "pack": "peppermint-sky"
+  }
+]

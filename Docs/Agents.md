@@ -1,0 +1,47 @@
+# Local agent guide
+
+Start with the installed program. The CLI uses local files and needs neither a checkout nor an account. It cannot change login, sleep, lock or screen saver selection. If the user asks for an appearance change, keep those settings untouched.
+
+## Install and discover
+
+Use an archive from a source you trust, verify its checksum and read the included installer before running it. The source tree has `Scripts/install.sh`. The macOS archive has `install.sh` next to the two bundles. Use `--saver` to include the passive companion. The installer doesn’t launch anything. There is no need for root privileges.
+
+```bash
+lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
+"$lights" help --json
+"$lights" inspect
+"$lights" schema
+"$lights" pack list
+"$lights" get snowWind
+```
+
+## Edit without surprises
+
+1. Read `inspect` immediately before an edit. Keep the opaque revision locally. Don’t send the user’s settings or machine paths to a service.
+2. Build the smallest patch. Use pairs of keys and values or `key=value`. Strings are plain arguments. Arrays are JSON. Numbers and booleans are strict.
+3. Check `--dry-run`. For a picture, render a new PNG locally. Preview and validation leave live settings unchanged.
+4. Apply with `--if-match` using the revision you read. Check the returned change list, then read back the relevant keys. Exit code 3 means a competing edit. Read again and reconsider the patch. Exit 2 means validation, usage or I/O failed. The JSON error on stderr includes a stable code, message and field when available.
+5. To undo, read the current revision and use `rollback`. The newest 20 prior snapshots are kept in the local profile. An undo creates its own snapshot.
+
+```bash
+rev=$("$lights" inspect | /usr/bin/plutil -extract revision raw -o - -)
+"$lights" set snowWind -21 bulbSpacing 32 --dry-run
+"$lights" preview "$TMPDIR/winter-01.png" --at 4 snowWind -21 bulbSpacing 32
+"$lights" set snowWind -21 bulbSpacing 32 --if-match "$rev"
+"$lights" get snowWind
+"$lights" history
+```
+
+Run `lights help preset` for named snapshots. `import FILE`, `reset`, `preset apply ID` and `rollback [ID]` replace the whole profile and require the current revision. Missing fields in an imported document take their defaults. Use `export` with a new filename for a portable, resolved settings document. Exports refuse to overwrite existing files.
+
+## Live updates and isolation
+
+`~/Library/Application Support/Christmas Lights/settings.json` contains `{"format":1,"settings":{…}}`. Edit the file atomically. The app polls about every 0.7 seconds and the running saver about every 1.5 seconds when its host permits access. Until a settings file exists, the app reads the prior menu app’s preferences. It leaves those preferences in place. A malformed edit leaves the running scene unchanged and blocks new writes until fixed.
+
+The store takes a short advisory lock among its writers, compares the revision just before replacement, writes atomically and retains history. External editors do not honor the lock. Keep edits small and use revisions. A competing external write in the final filesystem swap window remains possible.
+
+For tests, point `CHRISTMAS_LIGHTS_HOME` to an unused absolute folder in the test process environment. This disables legacy preferences and isolates packs, presets, history and card receipts. Never point a test at the live profile.
+
+## Local packs
+
+Follow [the format guide](Packs.md). Arbitrary commands, network hooks and membership in a marketplace are outside this pack format. An agent with permission to run local commands can already use the CLI. A remote-only assistant needs a separately configured, authorized bridge.

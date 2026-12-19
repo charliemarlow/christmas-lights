@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "id": "ice-ribbon",
+  "name": "Ice Ribbon",
+  "note": "A low, crystalline strand with a single traveling glint.",
+  "settings": {
+    "lightsTheme": "Elicit",
+    "twinkleMode": "Chase",
+    "twinkleSpeed": 0.8,
+    "twinkleIntensity": 0.6,
+    "bulbPath": [
+      [
+        0,
+        -3
+      ],
+      [
+        -4.4,
+        0
+      ],
+      [
+        0,
+        5.8
+      ],
+      [
+        4.4,
+        0
+      ]
+    ],
+    "bulbSize": 1.6,
+    "bulbSpacing": 28,
+    "glowRadius": 14,
+    "bulbPalette": [
+      "#A5FFF0",
+      "#98CAFF",
+      "#A8C6EE"
+    ],
+    "lightsEdgeMask": 5,
+    "snowfall": true,
+    "snowDensity": 2,
+    "snowWind": -16
+  }
+}

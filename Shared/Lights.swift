@@ -29,253 +29,6 @@ enum LightsTheme: String, CaseIterable {
     }
 }
 
-enum SnowTool: String, CaseIterable {
-    case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp"
-}
-struct SnowSettings {
-    static let sliders: [(String,String,ClosedRange<Double>,Double)] = [
-        ("Flurry density","snowDensity",0.25...3,1),
-        ("Fall speed","snowFallSpeed",0.35...2.5,1),
-        ("Flake size","snowFlakeSize",0.55...2.2,1),
-        ("Wind","snowWind",(-95)...95,0),
-        ("Drift depth","snowDriftDepth",0...120,64),
-        ("Tool size","snowToolSize",18...115,52)
-    ]
-    var values = SnowSettings.sliders.map { row -> Double in
-        guard let v = UserDefaults.standard.object(forKey:row.1) as? Double, v.isFinite else { return row.3 }
-        return min(row.2.upperBound,max(row.2.lowerBound,v))
-    }
-    var tool = SnowTool(rawValue:UserDefaults.standard.string(forKey:"snowTool") ?? "") ?? .shovel
-    var holdShift = UserDefaults.standard.object(forKey:"snowHoldShift") as? Bool ?? true
-    func caption(_ n:Int) -> String {
-        let title = Self.sliders[n].0, value = values[n]
-        if n == 3 { return value.rounded() == 0 ? "Wind: calm" : "Wind: \(Int(abs(value).rounded())) \(value < 0 ? "←" : "→")" }
-        if n == 4 && value < 2 { return "Drift depth: off" }
-        if n >= 4 { return "\(title): \(Int(value.rounded())) pt" }
-        return "\(title): \(Int((value*100).rounded()))%"
-    }
-}
-
-struct SnowField {
-    struct Flake { var x:CGFloat, y:CGFloat, speed:CGFloat, radius:CGFloat, phase:CGFloat, drift:CGFloat }
-    struct Grain { var x:CGFloat, y:CGFloat, vx:CGFloat, vy:CGFloat, shade:UInt8, life:CGFloat }
-    static let cell:CGFloat = 2.5
-    static let rows = 48
-    private(set) var size = CGSize.zero
-    private(set) var flakes = [Flake]()
-    private(set) var airborne = [Grain]()
-    private(set) var heights = [Int]()
-    private var cells = [UInt8]()
-    private var state:UInt64 = 0x192b28e58a195b7
-    private var time:CGFloat = 0
-    private var parity = false
-    private var toolCredit:CGFloat = 0
-    var mass: Int { heights.reduce(0,+) + airborne.count }
-    func shade(_ x:Int,_ y:Int) -> UInt8 { cells[x*Self.rows+y] }
-    func height(_ x:Int) -> CGFloat { CGFloat(heights[x])*Self.cell }
-    func column(_ x:CGFloat) -> Int { min(heights.count-1,max(0,Int(x/Self.cell))) }
-    private mutating func random() -> CGFloat {
-        state = state &* 2862933555777941757 &+ 3037000493
-        return CGFloat((state >> 40) & 0xFFFFFF) / 16777216
-    }
-    private mutating func flake(seed:Bool) -> Flake {
-        let x = random()*size.width, y = seed ? random()*size.height : size.height+random()*32
-        let depth = random()
-        return Flake(x:x,y:y,speed:47+depth*95,radius:0.52+depth*1.42,phase:random()*6.28,drift:random()*25-12.5)
-    }
-    mutating func layout(_ next:CGSize) {
-        guard next != size, next.width > 0, next.height > 0 else { return }
-        size = next
-        let n = max(1,Int(ceil(size.width/Self.cell)))
-        heights = Array(repeating:0,count:n)
-        cells = Array(repeating:0,count:n*Self.rows)
-        airborne.removeAll(); flakes.removeAll()
-    }
-    @discardableResult mutating func add(_ grain:UInt8, to x:Int, cap:Int) -> Bool {
-        let y = heights[x]
-        guard y < min(Self.rows,cap) else { return false }
-        cells[x*Self.rows+y] = grain
-        heights[x] += 1
-        return true
-    }
-    private mutating func pop(_ x:Int) -> UInt8 {
-        heights[x] -= 1
-        let i = x*Self.rows+heights[x], grain = cells[i]
-        cells[i] = 0
-        return grain
-    }
-    mutating func settle() {
-        guard heights.count > 1 else { return }
-        parity.toggle()
-        // One top grain moves sideways and down per pair; sweeping both directions avoids a leftward bias.
-        for j in stride(from:parity ? 0 : 1,to:heights.count-1,by:2) {
-            let right = j+1
-            let dx = heights[j]-heights[right]
-            let leftHigher = dx > 0
-            let from = leftHigher ? j : right, to = leftHigher ? right : j
-            if abs(dx) >= 3 || (abs(dx) == 2 && shade(from,heights[from]-1) == 1) {
-                let g = pop(from)
-                _ = add(g,to:to,cap:Self.rows)
-            }
-        }
-        // Melt cells only when explicitly using the heat lamp or clearing snow.
-    }
-    mutating func clear() {
-        heights = Array(repeating:0,count:heights.count)
-        cells = Array(repeating:0,count:cells.count)
-        airborne.removeAll()
-    }
-    mutating func work(_ tool:SnowTool, at p:CGPoint, from prior:CGPoint?, radius:CGFloat, dt:CGFloat) {
-        guard tool != .off, !heights.isEmpty else { return }
-        let a = prior ?? p
-        guard min(a.y,p.y) < CGFloat(Self.rows)*Self.cell+radius, max(a.y,p.y) >= -radius else { return }
-        let d = CGPoint(x:p.x-a.x,y:p.y-a.y), denominator = d.x*d.x+d.y*d.y
-        let side:CGFloat = abs(d.x)>0.35 ? (d.x < 0 ? -1 : 1) : (p.x < size.width/2 ? -1 : 1)
-        let lo = column(min(a.x,p.x)-radius), hi = column(max(a.x,p.x)+radius)
-        let speed:CGFloat = tool == .blower ? 880 : tool == .melt ? 650 : tool == .broom ? 530 : 760
-        toolCredit = min(80,toolCredit+dt*speed)
-        let candidates = (lo...hi).filter { x in
-            guard heights[x] > 0 else { return false }
-            let cx = (CGFloat(x)+0.5)*Self.cell, cy = height(x)
-            let t = denominator > 0 ? min(1,max(0,((cx-a.x)*d.x+(cy-a.y)*d.y)/denominator)) : 1
-            return hypot(cx-a.x-t*d.x,cy-a.y-t*d.y) < radius
-        }
-        guard !candidates.isEmpty else { return }
-        let start = Int(random()*CGFloat(candidates.count))
-        var used = 0
-        for j in 0..<min(Int(toolCredit),candidates.count*(tool == .shovel ? 3 : 2)) {
-            let x = candidates[(j+start)%candidates.count]
-            guard heights[x] > 0, airborne.count < 1800 || tool == .melt else { continue }
-            let y = height(x), g = pop(x)
-            used += 1
-            if tool == .melt { continue }
-            let h = random()
-            let vx:CGFloat, vy:CGFloat
-            switch tool {
-            case .blower: vx = side*(165+245*h); vy = 46+180*random()
-            case .shovel: vx = side*(55+135*h); vy = 100+100*random()
-            case .broom: vx = side*(72+100*h); vy = 16+29*random()
-            default: continue
-            }
-            airborne.append(Grain(x:(CGFloat(x)+0.5)*Self.cell,y:y+1,vx:vx,vy:vy,shade:g,life:3))
-        }
-        toolCredit -= CGFloat(used)
-    }
-    mutating func tick(_ seconds:Double, settings:SnowSettings, pointer:CGPoint?, prior:CGPoint?) {
-        guard !heights.isEmpty else { return }
-        let dt = CGFloat(min(0.065,max(0,seconds)))
-        time += dt
-        let desired = min(530,max(7,Int(CGFloat(settings.values[0])*min(190,max(24,size.width*size.height/13000)))))
-        while flakes.count < desired { let f = flake(seed:true); flakes.append(f) }
-        if flakes.count > desired { flakes.removeLast(flakes.count-desired) }
-        let cap = Int(settings.values[4]/Double(Self.cell))
-        let wind = CGFloat(settings.values[3])
-        for i in flakes.indices {
-            var f = flakes[i]
-            f.x += (wind+f.drift+sin(time*0.9+f.phase)*17)*dt
-            f.y -= f.speed*CGFloat(settings.values[1])*dt
-            f.x = (f.x.truncatingRemainder(dividingBy:size.width)+size.width).truncatingRemainder(dividingBy:size.width)
-            let x = column(f.x)
-            if f.y <= height(x) {
-                if cap > 0 {
-                    let g = UInt8(1+Int(random()*3))
-                    _ = add(g,to:x,cap:cap)
-                }
-                f = flake(seed:false)
-            }
-            flakes[i] = f
-        }
-        if let p = pointer { work(settings.tool,at:p,from:prior,radius:CGFloat(settings.values[5]),dt:dt) }
-        var write = 0
-        for i in airborne.indices {
-            var g = airborne[i]
-            let oldY = g.y
-            g.life -= dt; g.vx *= max(0,1-0.24*dt)
-            g.vy -= 420*dt; g.x += (g.vx+wind*0.25)*dt; g.y += g.vy*dt
-            guard g.x >= 0 && g.x < size.width && g.life > 0 else { continue }
-            let x = column(g.x)
-            if g.y <= height(x) && (g.vy <= 0 || oldY <= height(x)-Self.cell) {
-                if !add(g.shade,to:x,cap:max(cap,heights[x]+1)) {
-                    let side = g.vx >= 0 ? 1 : -1
-                    let adjacent = x+side
-                    if heights.indices.contains(adjacent), add(g.shade,to:adjacent,cap:Self.rows) { continue }
-                    if heights.indices.contains(adjacent) {
-                        g.y = height(adjacent)+1
-                        g.x = (CGFloat(adjacent)+0.5)*Self.cell
-                        g.vy = 8
-                    } else { continue }
-                } else { continue }
-            }
-            airborne[write] = g; write += 1
-        }
-        if write < airborne.count { airborne.removeLast(airborne.count-write) }
-        settle(); settle()
-    }
-}
-
-final class SnowCanvas: NSView {
-    var theme: LightsTheme = .classic
-    private var field = SnowField()
-    private let dust = CAShapeLayer(), flakes = CAShapeLayer(), bank = CAShapeLayer()
-    private let shadeLayers = (0..<3).map { _ in CAShapeLayer() }
-    override init(frame:NSRect) {
-        super.init(frame:frame)
-        wantsLayer = true
-        ([bank]+shadeLayers+[dust,flakes]).forEach { layer?.addSublayer($0) }
-    }
-    required init?(coder:NSCoder) { fatalError("not used") }
-    func clearSnow() { field.clear() }
-    func paintSnow(in context: CGContext) {
-        for shape in [bank] + shadeLayers + [dust, flakes] {
-            guard let path = shape.path, let color = shape.fillColor else { continue }
-            context.setFillColor(color)
-            context.addPath(path)
-            context.fillPath()
-        }
-    }
-    func step(_ seconds:Double, settings:SnowSettings, pointer:CGPoint?, prior:CGPoint?) {
-        field.layout(bounds.size)
-        field.tick(seconds,settings:settings,pointer:pointer,prior:prior)
-        let distant = CGMutablePath(), near = CGMutablePath(), drift = CGMutablePath()
-        let shades = (0..<3).map { _ in CGMutablePath() }
-        for f in field.flakes {
-            let r = f.radius*CGFloat(settings.values[2]), target = f.radius > 1.25 ? near : distant
-            target.addEllipse(in:CGRect(x:f.x-r,y:f.y-r,width:2*r,height:2*r))
-        }
-        for g in field.airborne {
-            shades[Int(g.shade)-1].addEllipse(in:CGRect(x:g.x-1.45,y:g.y-1.45,width:2.9,height:2.9))
-        }
-        let c = SnowField.cell
-        var x = 0
-        while x < field.heights.count {
-            let h = field.heights[x]
-            let start = x
-            x += 1
-            while x < field.heights.count && field.heights[x] == h { x += 1 }
-            if h > 0 {
-                drift.addRect(CGRect(x:CGFloat(start)*c,y:0,width:CGFloat(x-start)*c,height:CGFloat(h)*c))
-            }
-        }
-        for i in field.heights.indices {
-            let h = field.heights[i]
-            guard h > 0 else { continue }
-            for y in max(0,h-3)..<h {
-                let shade = Int(field.shade(i,y))-1
-                shades[shade].addRect(CGRect(x:CGFloat(i)*c+0.18,y:CGFloat(y)*c+0.2,width:c-0.32,height:c-0.34))
-            }
-        }
-        CATransaction.begin(); CATransaction.setDisableActions(true)
-        for child in [bank,dust,flakes]+shadeLayers { child.frame = bounds }
-        let tint = theme.snow
-        bank.fillColor = tint.withAlphaComponent(0.76).cgColor; bank.path = drift
-        let shadesInk = [NSColor.white.withAlphaComponent(0.32),tint.withAlphaComponent(0.82),NSColor(srgbRed:0.64,green:0.80,blue:0.91,alpha:0.30)]
-        for i in 0..<3 { shadeLayers[i].fillColor = shadesInk[i].cgColor; shadeLayers[i].path = shades[i] }
-        dust.fillColor = tint.withAlphaComponent(0.54).cgColor; dust.path = distant
-        flakes.fillColor = tint.withAlphaComponent(0.90).cgColor; flakes.path = near
-        CATransaction.commit()
-    }
-}
-
 enum BulbShape: String, CaseIterable {
     case mini = "Mini incandescent", c7 = "C7 strawberry", globe = "G40 globe"
 
@@ -387,46 +140,6 @@ struct EdgeMotion {
     }
 }
 
-enum CandyLever {
-    static func icon(on:Bool) -> NSImage {
-        let image = NSImage(size:NSSize(width:30,height:20),flipped:false) { _ in
-            guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            let ivory = NSColor(srgbRed:1,green:0.96,blue:0.88,alpha:1)
-            let red = NSColor(srgbRed:0.87,green:0.09,blue:0.16,alpha:1)
-            let darkRed = NSColor(srgbRed:0.48,green:0.04,blue:0.10,alpha:1)
-            func fill(_ rect:CGRect, _ radius:CGFloat, _ color:NSColor) {
-                c.setFillColor(color.cgColor)
-                c.addPath(CGPath(roundedRect:rect,cornerWidth:radius,cornerHeight:radius,transform:nil))
-                c.fillPath()
-            }
-            fill(CGRect(x:1.5,y:2,width:27,height:7.5),3,darkRed)
-            fill(CGRect(x:2,y:3.1,width:26,height:7.5),3,ivory)
-            fill(CGRect(x:10.6,y:5.7,width:8.8,height:3.6),1.7,darkRed)
-            c.saveGState()
-            c.translateBy(x:15,y:7.4)
-            c.rotate(by:on ? -0.48 : 0.58)
-            let lever = CGRect(x:-2.3,y:0,width:4.6,height:10.7)
-            let leverPath = CGPath(roundedRect:lever,cornerWidth:2.1,cornerHeight:2.1,transform:nil)
-            c.addPath(leverPath); c.clip()
-            c.setFillColor(ivory.cgColor); c.fill(lever)
-            c.setStrokeColor(red.cgColor); c.setLineWidth(2.0)
-            for y:CGFloat in [0.8,4.5,8.2,11.9] {
-                c.move(to:CGPoint(x:-3,y:y-1.4))
-                c.addLine(to:CGPoint(x:3,y:y+1.2))
-            }
-            c.strokePath()
-            c.setStrokeColor(darkRed.withAlphaComponent(0.48).cgColor); c.setLineWidth(0.65)
-            c.addPath(leverPath); c.strokePath()
-            c.restoreGState()
-            let status = on ? NSColor(srgbRed:0.12,green:0.65,blue:0.30,alpha:1) : NSColor(srgbRed:0.83,green:0.14,blue:0.20,alpha:1)
-            fill(CGRect(x:on ? 22.8 : 4.6,y:5.2,width:2.9,height:2.9),1.45,status)
-            return true
-        }
-        image.isTemplate = false
-        return image
-    }
-}
-
 struct CordPhysics {
     struct Node {
         var base: CGPoint
@@ -438,6 +151,8 @@ struct CordPhysics {
     }
     static let defaultHold = 3.0
     var hold = Self.defaultHold
+    var spring: CGFloat = 1
+    var tensionScale: CGFloat = 38
     var bounds = CGRect.zero
     var nodes = [Node]()
     var starts = [Int]()
@@ -525,9 +240,9 @@ struct CordPhysics {
             for i in nodes.indices {
                 let x = offsets[i]
                 let pushing = targets[i] > x
-                let k:CGFloat = pushing ? 615 : 280
-                let friction:CGFloat = pushing ? 43 : 25
-                let tension = 38 * (offsets[(i+count-1)%count]+offsets[(i+1)%count]-2*x)
+                let k:CGFloat = (pushing ? 615 : 280) * spring
+                let friction:CGFloat = (pushing ? 43 : 25) * sqrt(spring)
+                let tension = tensionScale * (offsets[(i+count-1)%count]+offsets[(i+1)%count]-2*x)
                 nodes[i].velocity += (k*(targets[i]-x)-friction*nodes[i].velocity+tension)*dt
                 nodes[i].offset += nodes[i].velocity*dt
                 if targets[i] == 0 && abs(nodes[i].offset) < 0.012 && abs(nodes[i].velocity) < 0.10 {
@@ -553,6 +268,26 @@ struct CordPhysics {
 
 final class Lights: NSView {
     private var cord = CordPhysics()
+    private var look = Look()
+    private var cachedGlass: CGPath?
+    private var cachedColors = [NSColor]()
+    var borderDepth: CGFloat { max(44, ceil(13 + look.number("cordSag") + (6 + look.number("glowRadius")) * bulbSize)) }
+    func configure(_ next: Look, animateEdges: Bool = false) {
+        look = next
+        cachedGlass = next.glass
+        cachedColors = next.palette
+        theme = next.theme
+        shape = next.shape
+        bulbSize = next.number("bulbSize")
+        intensity = next.number("twinkleIntensity")
+        paused = next.flag("steady")
+        eraserRadius = next.number("eraserRadius")
+        eraserDelay = next.number("eraserDelay")
+        cord.spring = next.number("cordBounce")
+        cord.tensionScale = next.number("cordTension")
+        setEdges(next.int("lightsEdgeMask"),animated:animateEdges)
+        needsDisplay = true
+    }
     private var edgeMask = ScreenEdge.allMask
     private var edgeMotion = EdgeMotion()
     func setEdges(_ mask:Int, animated:Bool) {
@@ -567,14 +302,14 @@ final class Lights: NSView {
         set { cord.hold = newValue }
     }
     private var borderStrips: [NSRect] {
-        let w = bounds.width, h = bounds.height
-        let strips = [NSRect(x:0,y:h-44,width:w,height:44),NSRect(x:w-44,y:0,width:44,height:h),
-                      NSRect(x:0,y:0,width:w,height:44),NSRect(x:0,y:0,width:44,height:h)]
+        let w = bounds.width, h = bounds.height, depth = borderDepth
+        let strips = [NSRect(x:0,y:h-depth,width:w,height:depth),NSRect(x:w-depth,y:0,width:depth,height:h),
+                      NSRect(x:0,y:0,width:w,height:depth),NSRect(x:0,y:0,width:depth,height:h)]
         return strips
     }
     func redrawBorder() { borderStrips.forEach { setNeedsDisplay($0) } }
     func resetEraser() {
-        cord = CordPhysics(hold:cord.hold)
+        cord = CordPhysics(hold:cord.hold,spring:cord.spring,tensionScale:cord.tensionScale)
         redrawBorder()
     }
     func updateEraser(global:CGPoint, previous:CGPoint?, frame:NSRect, now:Double) -> Bool {
@@ -584,7 +319,7 @@ final class Lights: NSView {
         }
         cord.layout(bounds)
         return cord.tick(previous:previous.map(local),current:local(global),now:now,
-                         radius:eraserRadius,travel:33+12*bulbSize)
+                         radius:eraserRadius,travel:max(33+12*bulbSize,borderDepth))
     }
     var electricity: CGFloat = 1
     var switchSlide: CGFloat = 0
@@ -601,7 +336,7 @@ final class Lights: NSView {
 
     // Thermal response of a tiny filament: it heats quickly and cools more slowly.
     // Deterministic, staggered intervals keep neighboring bulbs from breathing in sync.
-    static func heat(time: Double, bulb: Int, side: Int) -> Double {
+    static func heat(time: Double, bulb: Int, side: Int, warm: Double = 0.075, cool: Double = 0.14) -> Double {
         let seed = bulb * 31 + side * 127
         let t = time + Double((seed * 67) % 441) / 73.0
         var remaining = t.truncatingRemainder(dividingBy: 43.0)
@@ -612,42 +347,48 @@ final class Lights: NSView {
                 let duration = 0.33 + Double(code % 14) * 0.036
                 let low = 0.20 + Double(code % 7) * 0.026
                 if remaining < duration {
-                    return low + (1 - low) * exp(-remaining / 0.14)
+                    return low + (1 - low) * exp(-remaining / cool)
                 }
-                let atSwitch = low + (1 - low) * exp(-duration / 0.14)
-                return 1 - (1 - atSwitch) * exp(-(remaining - duration) / 0.075)
+                let atSwitch = low + (1 - low) * exp(-duration / cool)
+                return 1 - (1 - atSwitch) * exp(-(remaining - duration) / warm)
             }
             remaining -= interval
         }
         return 1
     }
     var theme: LightsTheme = .classic { didSet { redrawBorder() } }
-    var clearsDrawingSurface = true
     override var isOpaque: Bool { false }
     override func draw(_ dirtyRect: NSRect) {
         guard let c = NSGraphicsContext.current?.cgContext, bounds.width > 100, bounds.height > 100 else { return }
-        if clearsDrawingSurface { c.clear(dirtyRect) }
-        let shifts = edgeMotion.shifts(global:switchSlide,travel:52+13*bulbSize)
-        let colors = theme.palette
+        c.clear(dirtyRect)
+        let shifts = edgeMotion.shifts(global:switchSlide,travel:max(52+13*bulbSize,borderDepth+5))
+        let colors = cachedColors.isEmpty ? theme.palette : cachedColors
+        let spacing = look.number("bulbSpacing"), sag = look.number("cordSag")
+        let wire = look.color("cordColor",theme.wire), wireWidth = look.number("cordWidth")
+        let socket = look.color("socketColor",.darkGray)
+        let glow = look.number("glowOpacity"), radius = look.number("glowRadius")
+        let brightness = look.number("bulbBrightness"), mode = look.string("twinkleMode")
+        let warm = look.number("filamentHeat"), cool = look.number("filamentCool")
+        let reach = max(radius,8) * bulbSize + 2
         let left: CGFloat = 10, right = bounds.width - 10, bottom: CGFloat = 9, top = bounds.height - 9
         let corners = [CGPoint(x:left,y:top), CGPoint(x:right,y:top), CGPoint(x:right,y:bottom), CGPoint(x:left,y:bottom)]
         for side in 0..<4 where !edgeMotion.powers[side].stowed {
             let a = corners[side], b = corners[(side+1)%4]
             let dx = b.x-a.x, dy = b.y-a.y
             let length = hypot(dx,dy)
-            let n = max(3, Int(length/37))
+            let n = max(3, Int(length/spacing))
             let nx: CGFloat = side == 1 ? -1 : side == 3 ? 1 : 0
             let ny: CGFloat = side == 0 ? -1 : side == 2 ? 1 : 0
             func pos(_ t: CGFloat) -> CGPoint {
                 let f = max(0,min(1,t))
-                let sway = sin(f * CGFloat(n) * .pi) * 2
+                let sway = sin(f * CGFloat(n) * .pi) * sag
                 let d = cord.displacement(side:side,fraction:f)
                 let slide = EdgeMotion.offset(side:side,fraction:f,length:length,shifts:shifts)
                 return CGPoint(x:a.x + dx*f + nx*sway + d.dx + slide.dx,
                                y:a.y + dy*f + ny*sway + d.dy + slide.dy)
             }
-            c.setLineWidth(1)
-            c.setStrokeColor(theme.wire.cgColor)
+            c.setLineWidth(max(0.01,wireWidth))
+            c.setStrokeColor(wireWidth > 0 ? wire.cgColor : NSColor.clear.cgColor)
             c.move(to:pos(0))
             for j in 1...(n*8) { c.addLine(to:pos(CGFloat(j)/CGFloat(n*8))) }
             c.strokePath()
@@ -663,10 +404,17 @@ final class Lights: NSView {
                 let ix = nx*cos(tilt)-ny*sin(tilt), iy = nx*sin(tilt)+ny*cos(tilt)
                 let color = colors[(j+side)%colors.count]
                 let bx = pt.x + ix*5*bulbSize, by = pt.y + iy*5*bulbSize
-                guard dirtyRect.intersects(CGRect(x:bx-23,y:by-23,width:46,height:46)) else { continue }
-                let rawHeat = Self.heat(time: phase, bulb: j, side: side)
+                guard dirtyRect.intersects(CGRect(x:bx-reach,y:by-reach,width:reach*2,height:reach*2)) else { continue }
+                let rawHeat: Double
+                switch mode {
+                case "Chase": rawHeat = 0.36 + 0.64 * pow((1 + cos(phase * 3 - Double(j+side) * 0.71)) * 0.5,3)
+                case "Tide": rawHeat = 0.62 + 0.38 * sin(phase * 1.7 + Double(side) * 0.7 + f * 4.3)
+                case "Duet": rawHeat = 0.65 + 0.35 * cos(phase * 2.1 + Double((j+side)%2) * .pi)
+                case "Sparkle": rawHeat = 0.52 + 0.48 * pow(max(0,cos(phase * (1.9 + 0.21 * Double(j%7)) + Double(j*37+side))),12)
+                default: rawHeat = Self.heat(time:phase,bulb:j,side:side,warm:warm,cool:cool)
+                }
                 let heat = Double(edgeElectricity) * (paused ? 1.0 : 1 - intensity * (1 - rawHeat))
-                let emission = CGFloat(pow(heat, 2.15))
+                let emission = min(1, CGFloat(pow(heat, 2.15)) * brightness)
                 c.saveGState()
                 c.translateBy(x:bx,y:by)
                 c.rotate(by:atan2(-ix, iy))
@@ -675,7 +423,7 @@ final class Lights: NSView {
                 // Retain the original saturated bulb color at full power.
                 // Dim the colored glass and emitted glow, without a black rim.
                 func glass(_ lightMix: CGFloat) -> CGColor {
-                    let power = 0.15 + 0.33 * edgeElectricity + 0.52 * CGFloat(heat)
+                    let power = 0.15 + (0.33 * edgeElectricity + 0.52 * CGFloat(heat)) * min(1,brightness)
                     func channel(_ hue: CGFloat) -> CGFloat {
                         let base = hue * power
                         return base + (1 - base) * lightMix
@@ -685,18 +433,18 @@ final class Lights: NSView {
                 }
 
                 // Only the light spills over the background; the socket and glass are solid.
-                let bloom = 0.43 * emission
+                let bloom = min(1,glow * emission * max(1,brightness))
                 if let glow = gradient([color.withAlphaComponent(bloom).cgColor,
                                         color.withAlphaComponent(bloom * 0.70).cgColor,
                                         color.withAlphaComponent(bloom * 0.22).cgColor,
                                         color.withAlphaComponent(0).cgColor], glowStops) {
                     c.drawRadialGradient(glow, startCenter: .zero, startRadius: 1,
-                                          endCenter: .zero, endRadius: 5 + 5 * emission, options: [])
+                                          endCenter: .zero, endRadius: radius * (0.5 + 0.5 * emission), options: [])
                 }
-                c.setFillColor(NSColor(srgbRed:0.13,green:0.21,blue:0.14,alpha:1).cgColor)
+                c.setFillColor(socket.cgColor)
                 c.fill(CGRect(x:-1.55,y:-5.6,width:3.1,height:3.6))
 
-                let shell = shape.path()
+                let shell = cachedGlass ?? shape.path()
                 c.saveGState()
                 c.addPath(shell)
                 c.clip()

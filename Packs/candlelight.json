@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "candlelight",
+  "name": "Candlelight",
+  "note": "A quiet garland of hand-blown honey drops with the original warm filament timing.",
+  "settings": {
+    "lightsTheme": "Classic",
+    "bulbPalette": [
+      "#FFB85E",
+      "#FFE5A4",
+      "#FF9860"
+    ],
+    "bulbPath": [
+      [
+        -1.2,
+        -2.5
+      ],
+      [
+        -4.8,
+        -2.7,
+        -5.2,
+        2.4,
+        0,
+        5.8
+      ],
+      [
+        5.2,
+        2.4,
+        4.8,
+        -2.7,
+        1.2,
+        -2.5
+      ]
+    ],
+    "bulbSize": 1.65,
+    "bulbSpacing": 41,
+    "glowOpacity": 0.76,
+    "glowRadius": 17,
+    "cordSag": 8,
+    "cordColor": "#4F4D2F",
+    "twinkleMode": "Filament",
+    "twinkleIntensity": 0.72,
+    "twinkleSpeed": 0.56,
+    "steady": false,
+    "snowfall": false,
+    "skyTop": "#171323",
+    "skyBottom": "#37242D",
+    "starCount": 40
+  }
+}

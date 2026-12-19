@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "the-longest-night",
+  "name": "The Longest Night",
+  "note": "Low-light reading, with the bottom edge free and no moving bulbs.",
+  "settings": {
+    "bulbBrightness": 0.48,
+    "twinkleMode": "Filament",
+    "steady": true,
+    "lightsEdgeMask": 11,
+    "cordWidth": 0.5,
+    "lightsTheme": "Classic",
+    "bulbPath": [],
+    "bulbPalette": [
+      "#FFD98A",
+      "#FFA970"
+    ],
+    "bulbShape": "G40 globe",
+    "bulbSize": 1.2,
+    "bulbSpacing": 60,
+    "glowRadius": 12,
+    "glowOpacity": 0.43,
+    "snowfall": false
+  }
+}

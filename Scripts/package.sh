@@ -1,0 +1,43 @@
+#!/bin/bash
+# Build first. Snapshot only reviewed git files and explicit deliverables.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+git diff --quiet HEAD -- || { echo 'Commit the tested source before packaging.' >&2; exit 1; }
+out="$PWD/build/release"
+app="$out/Christmas Lights.app"
+saver="$out/Christmas Lights.saver"
+cli="$app/Contents/MacOS/lights"
+version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")"
+test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' App/Info.plist)"
+test "$version" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$saver/Contents/Info.plist")"
+for target in "$app" "$saver" "$out/Measure Snow"; do codesign --verify --strict "$target"; done
+for f in App/*.swift Shared/*.swift; do cmp "$f" "$app/Contents/Resources/Source/$f"; done
+for f in Saver/*.swift Shared/*.swift; do cmp "$f" "$saver/Contents/Resources/Source/$f"; done
+dist="$PWD/dist/$version"
+mkdir -p "$dist"
+tmp="$(mktemp -d "$PWD/build/package.XXXXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+name="Christmas-Lights-$version"
+folder="$tmp/$name"
+mkdir -p "$folder/Diagnostics"
+cp -R "$app" "$saver" "$folder/"
+cp "$out/Measure Snow" Diagnostics/README.txt "$folder/Diagnostics"
+cp Scripts/install.sh README.md CHANGELOG.md PROGRESS.md "$folder/"
+cp -R Examples Docs Cards Packs "$folder/"
+if [[ -d Agents ]]; then cp -R Agents "$folder/"; fi
+git rev-parse HEAD > "$folder/COMMIT"
+export CHRISTMAS_LIGHTS_HOME="$tmp/fixture"
+"$cli" album card "$version" "$tmp/$name-Card.png"
+"$cli" schema > "$folder/Docs/settings.schema.json"
+"$cli" schema pack > "$folder/Docs/pack.schema.json"
+(cd "$tmp" && /usr/bin/zip -Xqry "$name-macOS.zip" "$name")
+git archive --format=zip --prefix="$name-source/" --output="$tmp/$name-source.zip" HEAD
+mkdir "$tmp/verify"
+/usr/bin/unzip -q "$tmp/$name-macOS.zip" -d "$tmp/verify"
+"$tmp/verify/$name/install.sh" --prefix "$tmp/try" --saver
+cmp <("$tmp/try/.local/bin/lights" album list) <("$cli" album list)
+"$tmp/try/.local/bin/lights" preview "$tmp/try/installed.png" --pack peppermint-sky --scale 1 >/dev/null
+python3 Tests/privacy.py "$tmp/$name-source.zip" "$tmp/$name-macOS.zip"
+for f in "$tmp/$name-"*; do cp "$f" "$dist/"; done
+(cd "$dist" && shasum -a 256 "$name-"* > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+printf 'Verified archives in %s\n' "$dist"

@@ -1,23 +1,21 @@
 # Workshop log
 
-Each new release gets a card, source tag, test record and installable archive. The repository is private. Never commit personal preferences, machine-specific logs or signing material.
+## Verified builds
 
-## 2026-12-19 · Recovery
+| Release | Status | Details |
+| --- | --- | --- |
+| [2.0](CHANGELOG.md) · 19 Dec | Universal build and disposable install verified | 42 settings, Workshop, CLI, bounded packs, album, 59.2 displayed preview fps |
+| [Recovery](https://github.com/jessmartin/christmas-lights/tree/recovered-1.6) · 19 Dec | Universal app 1.6 (17), saver 1.2 (3) | Rebuilt installed source, original tests passed, 59.9 displayed preview fps |
 
-- Recovered the installed universal app 1.6 (17), saver 1.2 (3), their embedded sources, icon, preview thumbnail and Cadence.m.
-- Copied the original bundles and preferences into a separate, private rollback directory. Confirmed byte-for-byte file equality and strict signature verification for the copies.
-- No changes to system idle, sleep, lock or login items. Test the actual saver only in its own nonactivating preview window.
+The original app, saver, diagnostics and preferences were backed up privately outside Git. Both recovered bundle signatures passed. The full-screen lock host has not been started. [Test record](Docs/Tests.md) · [Cards](CHANGELOG.md)
 
 ## Next up
 
-1. Build the recovered universal targets and run the original tests.
-2. Add one settings engine for agents, app and saver. Ship safe previews, packs, a native workshop and an illustrated album.
-3. Bring the snow to life. Check pointer tools, drifting and real frame delivery.
-4. Add a village, simulated fire, sound opt-in, surprise flights and new pack recipes.
-5. Finish distribution and verify a local agent integration.
+1. Turn the drift into terrain with settling, wind, trees and riders. Add safe tool-shaped cursors and real motion checks.
+2. Light a village and build a stokeable hearth with optional fire sound. Add a visitor to the night sky.
+3. Add an agent integration and check each platform’s actual deployment options.
+4. Re-run install, visual and cadence checks for each release. Keep the Mac’s existing system settings intact.
 
-### Baseline verified · Dec 19
+## Sharing gates
 
-- Swift 6.2.3 on arm64 macOS 15.7.7. Built both architectures from installed source using Scripts/build.sh. Ad-hoc signatures verified. The Intel slices were built, not executed.
-- Original self-test passed including 16 edge masks, cord motion, thermal timing, drift and all four working snow tools. The actual Start Screen Saver control was exercised with the engine launch intercepted.
-- Rebuilt Cadence.m loaded the rebuilt 1.2 module in its own 980 × 610 preview window. Five-second sample gave 60.0 display callbacks/s and 59.9 distinct presented frames/s (300 samples, p95 24.4 ms, one gap ≥30 ms). Never launched the lock-screen host.
+The repository is private. The builds are ad-hoc signed. Public distribution, licensing and any Developer ID credentials belong to the owner. No marketplace submission or public publication has been made.

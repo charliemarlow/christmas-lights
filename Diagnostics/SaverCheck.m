@@ -1,0 +1,77 @@
+#import <AppKit/AppKit.h>
+#import <ScreenSaver/ScreenSaver.h>
+#import <QuartzCore/QuartzCore.h>
+
+// Load the *installed fixture bundle*. Observe the native view tree and real paths.
+// The window stays offscreen. For delivered FPS run the separate Cadence program.
+static void require(BOOL pass, NSString *message) {
+    if (!pass) { fprintf(stderr,"FAIL %s\n",message.UTF8String); exit(1); }
+}
+static void run(NSString *cli,NSArray *args) {
+    NSTask *task=[NSTask new];
+    task.executableURL=[NSURL fileURLWithPath:cli];
+    task.arguments=args;
+    task.standardOutput=[NSFileHandle fileHandleWithNullDevice];
+    NSError *error=nil;
+    require([task launchAndReturnError:&error],error.localizedDescription?:@"Cannot launch lights");
+    [task waitUntilExit];
+    require(task.terminationStatus==0,@"CLI failed while saver was running");
+}
+static NSView *findView(NSView *parent,NSString *name) {
+    if([NSStringFromClass(parent.class) hasSuffix:name])return parent;
+    for(NSView *child in parent.subviews){
+        NSView *found=findView(child,name);
+        if(found)return found;
+    }
+    return nil;
+}
+static void spin(double seconds) {
+    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+}
+static NSInteger paths(NSView *view) {
+    NSInteger count=0;
+    for(CALayer *layer in view.layer.sublayers)
+        if([layer isKindOfClass:CAShapeLayer.class] && ((CAShapeLayer*)layer).path && !CGPathIsEmpty(((CAShapeLayer*)layer).path))count++;
+    return count;
+}
+int main(int argc,char **argv) {
+  @autoreleasepool {
+    NSString *root=NSProcessInfo.processInfo.environment[@"CHRISTMAS_LIGHTS_HOME"];
+    require(argc==3 && root.isAbsolutePath && ![NSFileManager.defaultManager fileExistsAtPath:root],@"Need CLI, saver and unused absolute fixture");
+    NSString *cli=@(argv[1]);
+    run(cli,@[@"pack",@"apply",@"peppermint-sky"]);
+    [NSApplication sharedApplication];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    NSBundle *bundle=[NSBundle bundleWithPath:@(argv[2])];
+    NSError *error=nil;
+    require([bundle loadAndReturnError:&error],error.localizedDescription?:@"Cannot load saver");
+    NSRect rect=NSMakeRect(0,0,720,380);
+    NSPanel *panel=[[NSPanel alloc] initWithContentRect:rect styleMask:NSWindowStyleMaskBorderless|NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
+    panel.ignoresMouseEvents=YES;
+    ScreenSaverView *saver=[[bundle.principalClass alloc] initWithFrame:rect isPreview:YES];
+    panel.contentView=saver;
+    [saver startAnimation];
+    spin(0.45);
+    NSView *snow=findView(saver,@"SnowCanvas"), *lights=findView(saver,@".Lights"), *sky=findView(saver,@"HolidayNight");
+    require(snow && lights && sky && !snow.hidden && !lights.hidden,@"Fixture pack was not applied to the saver");
+    require(paths(snow)>=2,@"No flake paths in loaded saver");
+    CAGradientLayer *gradient=(CAGradientLayer*)sky.layer.sublayers.firstObject;
+    require([gradient isKindOfClass:CAGradientLayer.class],@"Missing sky gradient");
+    NSArray *colors=[gradient.colors copy];
+    run(cli,@[@"set",@"snowfall",@"false",@"lightsEdgeMask",@"0",@"skyTop",@"#283878"]);
+    spin(1.8);
+    require(snow.hidden && lights.hidden && ![colors isEqual:gradient.colors],@"Saver failed to reload CLI settings");
+    run(cli,@[@"set",@"snowfall",@"true",@"lightsEdgeMask",@"9",@"snowTool",@"Shovel",@"snowHoldShift",@"false"]);
+    [saver stopAnimation];
+    [saver startAnimation];
+    spin(0.3);
+    require(!snow.hidden && !lights.hidden && paths(snow)>=2,@"Restart did not reconstruct the scene");
+    [saver setFrameSize:NSMakeSize(500,300)];
+    spin(0.25);
+    require(snow.bounds.size.width==500 && paths(snow)>=2,@"Saver failed resize");
+    require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
+    [saver stopAnimation];
+    printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");
+  }
+  return 0;
+}

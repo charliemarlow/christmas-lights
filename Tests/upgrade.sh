@@ -50,6 +50,33 @@ fi
 ./Scripts/install.sh --prefix "$home" --saver
 cmp "$prefs" "$scratch/expected.json"
 "$home/.local/bin/lights" --version
+# Start with a newer, hand-formatted profile. Exercise the older app via
+# the restored shortcut, then return to this build and recover the exact file.
+if [[ -x "$old/$app/Contents/MacOS/lights" ]]; then
+  cli="$home/.local/bin/lights"
+  release="$("$old/$app/Contents/MacOS/lights" --version | python3 -c 'import sys,json; print(json.load(sys.stdin)["version"])')"
+  "$cli" pack apply winter-gale >/dev/null
+  "$cli" set snowWind 38 snowTool Plow >/dev/null
+  printf '\n \n' >> "$prefs"
+  cp "$prefs" "$scratch/latest.json"
+  revision() {
+    "$cli" inspect | python3 -c 'import sys,json; print(json.load(sys.stdin)["revision"])'
+  }
+  action="$("$cli" compatibility prepare "$release" --if-match "$(revision)" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("backup","none"))')"
+  cp "$prefs" "$scratch/compatible.json"
+  ./Scripts/install.sh --prefix "$home" --restore "${backups[0]}" --saver
+  cmp "$prefs" "$scratch/compatible.json"
+  diff -rq "$old/$app" "$home/Applications/$app"
+  diff -rq "$old/$saver" "$home/Library/Screen Savers/$saver"
+  "$cli" get snowWind | python3 -c 'import sys,json; assert json.load(sys.stdin)["value"]==38'
+  "$cli" preview "$scratch/older.png" --width 536 --height 264 --at 5.4 --scale 1 >/dev/null
+  ./Scripts/install.sh --prefix "$home" --saver
+  if [[ "$action" != none ]]; then
+    "$cli" compatibility restore "$action" --if-match "$(revision)" >/dev/null
+  fi
+  cmp "$prefs" "$scratch/latest.json"
+  echo "PASS $release real app + saver rollback, earlier preview, reinstall and newer profile byte recovery"
+fi
 # The shortcut is optional. A real, unrelated file must stay untouched.
 other="$scratch/Occupied"
 mkdir -p "$other/.local/bin"

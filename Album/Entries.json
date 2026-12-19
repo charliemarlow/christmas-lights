@@ -77,5 +77,13 @@
     "note": "The spruces have caught the night’s snowfall. Watch a gust sweep the ridge, or press Shake trees in the Workshop to start a small, local blizzard.",
     "caption": "Six-armed flakes and a gust of loose powder on the Winter Gale run.",
     "pack": "winter-gale"
+  },
+  {
+    "version": "2.9",
+    "date": "19 December 2026",
+    "title": "The Keepsake Box",
+    "note": "Save a favorite look and lay it beside another in the Workshop. Keep the two pictures together, send a pack, or see which details an older version can show.",
+    "caption": "North Pole today and with the controls from 2.1, both drawn by the current app.",
+    "pack": "north-pole"
   }
 ]

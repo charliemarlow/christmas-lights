@@ -1,5 +1,7 @@
 # Local agent guide
 
+For older versions, [compare before a rollback](Keepsakes.md). `lights compatibility proof 2.1 pair.png --pack north-pole` makes the same two pictures as the Keepsake Box. The read-only `lights_compatibility` MCP tool returns a PNG and omitted appearance controls.
+
 Start with the installed program. The CLI uses local files and needs neither a checkout nor an account. It cannot change login, sleep, lock or screen saver selection. If the user asks for an appearance change, keep those settings untouched.
 
 ## Install and discover

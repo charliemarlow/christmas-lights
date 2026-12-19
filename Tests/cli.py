@@ -419,6 +419,83 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     paper("pack","remove","my-kite")
     print("PASS native paper authoring, %d invalid designs, compact files, revision and rollback"%len(bad_cases))
 
+    vault=root/"Keepsake testing"
+    def vault_run(*args,**options):
+        return run(*args,home=vault,**options)
+    def bridge(*args,**options):
+        return vault_run("compatibility",*args,**options)
+    assert vault_run("help","compatibility","--json")["commands"]
+    catalog=bridge("list")
+    assert [v["keyCount"] for v in catalog["versions"]][:10]==[42,67,86,114,115,115,115,115,124,124]
+    assert set(catalog["versions"][-1]["keys"])==set(vault_run("inspect")["settings"])
+    assert not catalog["backups"]
+    bridge("inspect","1.6",error="unsupported_version")
+    bridge("export","2.0",vault/"settings.json",error="live_file")
+    bridge("inspect","2.0","--pack","carillon","--preset","dummy",error="usage")
+    bridge("prepare","2.7",error="revision_required")
+    assert not bridge("prepare","2.7","--dry-run")["changed"] and not vault.exists()
+    proof=root/"keepsake-print.png"
+    result=bridge("proof","2.0",proof,"--pack","midnight-mail")
+    assert "santa" in result["nonDefaultOmissions"] and not result["compatible"]
+    png(proof,1208,532)
+    bridge("proof","2.0",proof,"--pack","midnight-mail",error="cannot_create")
+    vault_run("pack","apply","winter-gale")
+    vault_run("set","snowTool","Snowmaker","fireSound","true","bulbSpacing","35")
+    vault_run("preset","save","evergreen")
+    copy=root/"old.json"
+    report=bridge("export","2.0",copy,"--preset","evergreen")
+    assert report["substitutions"]=={"snowTool":"None"} and report["kept"]==42
+    assert bridge("inspect","2.0","--file",copy)["compatible"] is True
+    bridge("export","2.0",copy,error="cannot_create")
+    vfile=vault/"settings.json"
+    custom=b"\n    "+vfile.read_bytes()+b"\n"
+    vfile.write_bytes(custom)
+    real=vault_run("inspect")
+    rev=real["revision"]
+    assert bridge("prepare","2.0","--dry-run")["changed"] and not bridge("list")["backups"]
+    assert bridge("inspect","2.0")["omitted"]==report["omitted"]
+    bridge("prepare","2.0","--if-match","wrong",error="conflict")
+    assert not bridge("list")["backups"] and vfile.read_bytes()==custom
+    saved=bridge("prepare","2.0","--if-match",rev)
+    assert saved["changed"] and vfile.read_bytes()==copy.read_bytes()
+    key=saved["backup"]
+    current=saved["revision"]
+    archive=vault/"Compatibility"/(key+".json")
+    assert archive.read_bytes()==custom and archive.stat().st_mode & 0o077==0
+    assert bridge("list")["backups"]==[key]
+    assert bridge("restore",key,"--dry-run")["restoresSound"]
+    bridge("restore",key,"--if-match",current,error="sound_confirmation")
+    bridge("restore",key,"--if-match",rev,"--allow-sound",error="conflict")
+    assert vfile.read_bytes()==copy.read_bytes()
+    archive.write_bytes(custom+b"\n")
+    bridge("restore",key,"--if-match",current,"--allow-sound",error="modified_backup")
+    archive.unlink()
+    archive.symlink_to(copy)
+    bridge("restore",key,"--if-match",current,"--allow-sound",error="unreadable")
+    archive.unlink()
+    archive.write_bytes(custom)
+    exact=bridge("restore",key,"--if-match",current,"--allow-sound")
+    assert exact["exact"] and vfile.read_bytes()==custom
+    assert not bridge("prepare","2.8","--if-match",rev)["changed"] and vfile.read_bytes()==custom
+    bridge("prepare","2.0","--if-match",rev)
+    edit=json.loads(vfile.read_bytes())
+    edit["settings"]["snowWind"]=-73
+    changed=json.dumps(edit).encode()
+    vfile.write_bytes(changed)
+    updated=vault_run("inspect")["revision"]
+    bridge("restore",key,"--if-match",updated,error="profile_changed")
+    merged=bridge("restore",key,"--dry-run","--keep-changes")
+    assert merged["keptEdits"]==["snowWind"] and vfile.read_bytes()==changed
+    actual=bridge("restore",key,"--keep-changes","--allow-sound","--if-match",updated)
+    assert actual["keptEdits"]==["snowWind"] and not actual["exact"]
+    assert vault_run("inspect")["settings"]==dict(real["settings"],snowWind=-73)
+    assert any(p.read_bytes()==changed for p in (vault/"History").glob("*.json"))
+    bridge("restore",key,"--keep-changes","--dry-run",error="profile_changed")
+    vfile.write_bytes(b'{"format":1,"settings":{"futureSetting":1}}')
+    bridge("prepare","2.0","--dry-run",error="unknown_key")
+    assert b"futureSetting" in vfile.read_bytes()
+    print("PASS projected versions, printed pair, private backup, invalid paths, concurrent and older edits, exact restore and sound opt-in")
+
     weather=root/"Winter weather"
     def frost(*args,**options): return run(*args,home=weather,**options)
     cold=frost("inspect")

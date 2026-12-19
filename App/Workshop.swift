@@ -9,6 +9,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    private(set) var keepsakeWindow:KeepsakeWindow?
+    let keepsakes=NSButton(title:"Keepsakes…",target:nil,action:nil)
     private(set) var glassWindow:GlassWindow?
     let glassButton=NSButton(title:"Glass studio…",target:nil,action:nil)
     private(set) var filmWindow:FilmWindow?
@@ -16,7 +18,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     private(set) var paperDesk:PaperDesk?
     let paperButton = NSButton(title:"Edit cutouts…",target:nil,action:nil)
     let shakeButton=NSButton(title:"Shake trees",target:nil,action:nil)
-    let tip=NSTextField(labelWithString:"Try changes here before applying them.")
+    let tip=NSTextField(labelWithString:"Try changes here.")
     let flyButton = NSButton(title:"Call Santa",target:nil,action:nil)
     let stokeButton = NSButton(title:"Stoke fire",target:nil,action:nil)
     let fields = NSPopUpButton()
@@ -100,7 +102,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         button(shakeButton,#selector(shakeTrees),15,88,149)
         shakeButton.toolTip="Drop the powder that has collected on the branches."
         note.font = .systemFont(ofSize:12,weight:.medium)
-        mount(note,20,94,296,20)
+        mount(note,20,94,142,20)
+        button(keepsakes,#selector(openKeepsakes),166,88,143)
         button(glassButton,#selector(designGlass),313,88,145)
         glassButton.toolTip="Draw a bulb, edit a palette and save your own local pack."
         button(filmButton,#selector(makeFilm),462,88,124)
@@ -140,7 +143,16 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
             }
         } catch { message(String(describing:error),error:true) }
     }
-    func stageGlass(_ settings:Object)throws {
+    @objc func openKeepsakes() {
+        do {
+            let box=try KeepsakeWindow(self)
+            keepsakeWindow=box
+            if let window,window.isVisible,let sheet=box.window {
+                window.beginSheet(sheet) { [weak self] _ in self?.keepsakeWindow=nil }
+            }
+        } catch { message(String(describing:error),error:true) }
+    }
+    func stageAppearance(_ settings:Object)throws {
         try Catalog.check(settings,pack:true)
         for (key,value) in settings {
             if jsonString(value)==jsonString(base.look.values[key]!) { draft.removeValue(forKey:key) }

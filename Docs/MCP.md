@@ -64,13 +64,14 @@ Keep this machine-specific configuration outside the source tree. To remove the 
 
 ## Tools and limits
 
-The default server exposes six read-only tools.
+The default server exposes seven read-only tools.
 
 | Tool | What it returns |
 | --- | --- |
 | `lights_inspect` | Current appearance, groups and revision with no settings filename |
 | `lights_schema` | Types, options, defaults and limits, optionally narrowed by group |
 | `lights_packs` | Up to 100 installed or bundled pack IDs, display names and setting keys |
+| `lights_compatibility` | Compare appearance controls for a target version with the current look or a pack plus overrides. Both photos use the current app. Lists omissions, clears the last ticket, and cannot prepare or restore a profile. |
 | `lights_filmstrip` | A [three-frame strip](Film.md) of the current look, installed pack or settings patch. Start at 0–20 seconds. Choose 1–8 whole seconds of motion. Clears previous tickets. |
 | `lights_preview` | A native 800 × 400 PNG and the exact changed settings. Optional installed pack, overrides and 0–20 seconds of simulation |
 | `lights_album` | Dated notes, a card by version or a numbered [index sheet](Album.md) as a PNG |

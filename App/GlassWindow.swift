@@ -339,7 +339,7 @@ final class GlassWindow:NSWindowController,NSWindowDelegate {
                   jsonString(workshop.pending.document)==jsonString(original.document) else {
                 throw LightError("conflict","The preview or settings changed. Save your drawing as a pack or reopen it.")
             }
-            try workshop.stageGlass(art.settings)
+            try workshop.stageAppearance(art.settings)
             discard()
         } catch { report(String(describing:error),true) }
     }

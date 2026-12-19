@@ -9,6 +9,18 @@ Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isol
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 
+## 2.9 · 19 December 2026
+
+On the Apple silicon Mac running macOS 15.7.7 the final universal build passed 419 CLI process checks, 344 MCP checks, 22 isolated native window captures and all 11 album cards. Both MCP SDKs exercised the version comparison, preview, apply and undo in four modes. The local Claude Code and Codex CLI registration checks, 3,510 authoring assertions and 48 paper pose comparisons passed.
+
+The native Keepsake Box saved a draft as a local preset, rejected a duplicate name and a changed preset, produced two different version pairs, exported a photograph and a shareable pack, installed that pack and passed stage, Apply and Undo. Checks covered power, sound, tool selection, brush size, force, push radius and delay. The fixture supplied output URLs to the real writers, leaving the system save dialog alone. The [guide example](Keepsakes.md) reproduced the released photograph. The MCP pair returned no ticket, invalidated prior tickets and excluded interaction settings.
+
+Nine verified earlier releases (2.0 through 2.8) opened and rendered the projected profiles through their own CLI links. The first draft of this test inadvertently launched the older 2.0 menu executable with a temporary profile. It timed out and exited. We checked the installed app and unchanged preference hashes, added a CLI-only guard and reran the matrix. Conversions through 2.7 restored hand-formatted originals byte for byte, including unsupported tools. A second pass retained a real change to wind from each older CLI. Version 2.8 needed no conversion. Other tests covered stale revisions, damaged and linked backups, consent before restoring enabled sound, invalid profiles and profile-free comparisons.
+
+The installer upgraded and restored the recovered pair, 2.0 and 2.8. Both 2.x cases also installed the newer profile, reverted the two bundles in an isolated home, rendered with the earlier version, reinstalled and recovered the newer bytes. The standalone 2.8 source archive rebuilt in a fresh directory with the same card, four schemas and a passing fixture suite.
+
+The Mac reported an already locked session. Distinct delivered preview rates were 16.9 fps (test snow), 16.3 (Fir Run), 18.8 (Hickory House), 17.0 (North Pole), 18.7 (The First Wish) and 17.6 (Winter Gale). Display-link callbacks ran at 60 Hz. On matching settings the 2.8 and 2.9 previews delivered 16.0 and 20.2 fps respectively. The separate North Pole comparison measured 16.3 fps. Repeat in an unlocked session. These tests never launch the full-screen lock host.
+
 ## 2.8 · 19 December 2026
 
 The universal build on an Apple silicon Mac with macOS 15.7.7 passed 379 CLI process checks, four simultaneous settings writers, four pack editors, 305 MCP checks, 16 distinct pack renders (15 bundled and one installed), ten album cards and 20 isolated window captures.

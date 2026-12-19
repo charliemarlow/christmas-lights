@@ -2,7 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![A shake of the spruces, captured from Christmas Lights](Cards/2.8.png)](CHANGELOG.md)
+[![The Keepsake Box, captured from Christmas Lights](Cards/2.9.png)](CHANGELOG.md)
+
+Open [**Keepsakes…**](Docs/Keepsakes.md) to save a draft, compare two looks or see what an earlier version can display.
 
 Open [**Powder Day**](Docs/Weather.md) in the Workshop, let the branches fill, then press **Shake trees**. Try **Winter Gale** to see the wind do the work.
 
@@ -14,6 +16,7 @@ Click the candy-cane switch in the menu bar to light the strand. Click the tree 
 
 | In the Workshop | What to try |
 | --- | --- |
+| [Keepsakes…](Docs/Keepsakes.md) | Save a draft, put two looks side by side and export a picture or an appearance pack. |
 | [Winter Gale](Docs/Weather.md) | Watch wind carry the snow away. In **Powder Day**, press **Shake trees** after a short wait. |
 | [Carillon](Docs/Glass.md) | Open **Glass studio**, reshape a bell, paint the strand and save a pack. |
 | [Postcard…](Docs/Film.md) | Pick Midnight Mail and [keep the sleigh ride](Docs/midnight-mail.png) as a silent loop. |
@@ -44,7 +47,7 @@ cd christmas-lights
 open "$HOME/Applications/Christmas Lights.app"
 ```
 
-Omit `--saver` to install only the app. For a reviewed binary archive, verify `shasum -a 256 -c SHA256SUMS` beside the three downloaded files, unzip the macOS archive and run its `./install.sh`. Quit an older copy first. The installer backs up existing recognized bundles and prints their location. Run the same installer with `--restore "/path/to/that/backup" --saver` to put both back. It leaves system idle, sleep, login and lock settings alone. The saver never starts during install.
+Omit `--saver` to install only the app. For a reviewed binary archive, verify `shasum -a 256 -c SHA256SUMS` beside the three downloaded files, unzip the macOS archive and run its `./install.sh`. Quit an older copy first. The installer backs up existing recognized bundles and prints their location. For an older release, [check profile compatibility](Docs/Keepsakes.md) first. Run the same installer with `--restore "/path/to/that/backup" --saver` to put both back. It leaves system idle, sleep, login and lock settings alone. The saver never starts during install.
 
 **Try it.** Select a snow tool and hold Shift while moving over settled snow. The overlay passes clicks through to the work underneath. Use **Pointer → Undo last edit** to bring back a previous look.
 

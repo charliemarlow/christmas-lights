@@ -1,5 +1,13 @@
 # Christmas album
 
+## 2.9 · 19 December 2026 · The Keepsake Box
+
+[![Two prints of North Pole on tartan](Cards/2.9.png)](Docs/Keepsakes.md)
+
+- The Workshop can save a preview as a local preset, compare two looks, and export the pair of photographs or an appearance pack. A changed preset needs another look before it can be staged.
+- Compare the current appearance with the settings supported by an earlier release using the [compatibility commands](Docs/Keepsakes.md) or read-only MCP tool. Both photographs use the current renderer.
+- Prepare a profile for an older app, preserve the exact original file and optionally carry older edits forward on return. Stale revisions, changed backup files and unexpected reactivation of fire sounds stop the operation.
+
 ## 2.8 · 19 December 2026 · A shake of the spruces
 
 [![Skiers heading down the Winter Gale run](Cards/2.8.png)](Docs/Weather.md)

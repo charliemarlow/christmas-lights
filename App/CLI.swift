@@ -13,6 +13,12 @@ struct CLI {
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
         "film NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS --fps FPS --width W --height H] [KEY VALUE ...]",
         "filmstrip NEW.png [--pack ID | --file FILE | --preset ID] [--at START --duration SECONDS] [KEY VALUE ...]",
+        "compatibility list",
+        "compatibility inspect VERSION [--preset ID | --pack ID | --file SETTINGS.json]",
+        "compatibility export VERSION NEW.json [--preset ID | --pack ID | --file SETTINGS.json]",
+        "compatibility proof VERSION NEW.png [--preset ID | --pack ID | --file SETTINGS.json]",
+        "compatibility prepare VERSION --if-match REV [--dry-run]",
+        "compatibility restore BACKUP --if-match REV [--keep-changes] [--allow-sound] [--dry-run]",
         "glass list", "glass new DESIGN ID NEW.json", "glass inspect [--pack ID | --file FILE | --shape DESIGN]",
         "glass proof NEW.png [--pack ID | --file FILE | --shape DESIGN]",
         "glass move FILE ROW PAIR X Y NEW.json", "glass split FILE ROW FRACTION NEW.json",
@@ -157,6 +163,7 @@ struct CLI {
             expected = try option("--if-match")
         }
         switch command {
+        case "compatibility": return try compatibilityCommand()
         case "glass": return try glass()
         case "plugin": return try plugin()
         case "doctor":
@@ -169,7 +176,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }

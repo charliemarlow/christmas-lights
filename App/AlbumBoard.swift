@@ -25,7 +25,7 @@ enum FamilyAlbum {
     }
     static let evergreen=NSColor.holiday("#103C35")!, parchment=NSColor.holiday("#FFF7E6")!
     static let gilt=NSColor.holiday("#DBB77E")!, cranberry=NSColor.holiday("#9C3731")!
-    private static func text(_ caption:String, _ font:NSFont,_ ink:NSColor,at p:CGPoint,w:CGFloat, tracking:CGFloat=0) {
+    static func text(_ caption:String, _ font:NSFont,_ ink:NSColor,at p:CGPoint,w:CGFloat, tracking:CGFloat=0) {
         let paragraph=NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineBreakMode = .byTruncatingTail
@@ -37,7 +37,7 @@ enum FamilyAlbum {
         (caption as NSString).draw(in:NSRect(x:p.x-w/2,y:p.y-(type.ascender-type.descender)/2,width:w,height:type.ascender-type.descender+3),
                                     withAttributes:[.font:type,.paragraphStyle:paragraph,.foregroundColor:ink,.kern:tracking])
     }
-    private static func sprig(_ c:CGContext,_ x:CGFloat,_ y:CGFloat, _ sign:CGFloat) {
+    static func sprig(_ c:CGContext,_ x:CGFloat,_ y:CGFloat, _ sign:CGFloat) {
         c.saveGState(); defer { c.restoreGState() }
         c.translateBy(x:x,y:y)
         c.scaleBy(x:sign,y:1)

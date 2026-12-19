@@ -15,6 +15,8 @@ while (( $# )); do
     --help|-h)
       printf '%s\n' 'Usage: install.sh [--saver] [--prefix /test/root] [--restore /backup/folder]' \
         'Installs into ~/Applications and links ~/.local/bin/lights if available.' \
+        'Before restoring older bundles, review lights compatibility inspect VERSION in the newer app.' \
+        'Restore leaves the profile alone. See Docs/Keepsakes.md for the recovery procedure.' \
         'Quit Christmas Lights before updating. The saver is optional and is never selected or started.'
       exit 0 ;;
     *) echo "Unknown flag: $1" >&2; exit 2 ;;

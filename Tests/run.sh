@@ -70,5 +70,9 @@ if [[ "$cadence" == yes ]]; then
   "$cli" pack apply hickory-house >/dev/null
   "$out/Measure Snow" "$saver" 6 | tee "$scratch/hearth.txt"
   grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/hearth.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/flight"
+  "$cli" pack apply north-pole >/dev/null
+  "$out/Measure Snow" "$saver" 8 | tee "$scratch/flight.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/flight.txt"
 fi
 echo "Results in $scratch"

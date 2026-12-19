@@ -67,6 +67,11 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     run("set", "bulbSpacing", "-100", error="invalid_value")
     run("set", "lightsEdgeMask", "1.5", error="invalid_value")
     run("set", "snowWind", "1e999", error="invalid_json|invalid_value")
+    for k, v in [("villageCount","25"),("villageScale","0"),("villageSpan","-1"),
+                 ("villageWalls",'["#xxxbad"]'),("carolers","44"),("santaInterval","9"),
+                 ("santaTeam","7"),("santaDirection","up"),("santaTrail","100000"),
+                 ("santaDuration","3"),("santaAltitude","-1"),("footprints","2")]:
+        run("set", k, v, error="invalid_value")
     run("set", "snowColor", "#ffee", error="invalid_value")
     run("set", "bulbPalette", '["ff22ff"]', error="invalid_value")
     run("set", "bulbPath", '[[0,0],[1,1],[9,4]]', error="invalid_value")
@@ -161,6 +166,11 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     assert all(p["id"] != "ice-ribbon" for p in run("pack", "list")["packs"])
     print("PASS pack lifecycle, bounded geometry, symlink rejection, custom glass and %d distinct rendered packs" % len(ids))
 
+    run("pack","apply","north-pole")
+    bundled = run("inspect")["settings"]
+    assert all(bundled[k] for k in ("hearth","village","santa","forest","terrain"))
+    run("pack","apply","candlelight")
+    assert not any(run("inspect")["settings"][k] for k in ("hearth","village","santa","forest","terrain"))
     rev = run("inspect")["revision"]
     def racer(value):
         return sp.run([str(cli),"set","bulbSpacing",str(value),"--if-match",rev],capture_output=True,

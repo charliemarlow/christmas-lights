@@ -1,5 +1,14 @@
 # Christmas album
 
+## 2.3 · 19 December 2026 · Midnight on Bell Street
+
+[![Santa and three reindeer over Bell Street](Cards/2.3.png)](Packs/midnight-mail.json)
+
+- Build [Bell Street](Docs/BellStreet.md) with up to 24 cottages, a clock tower, chimney smoke and walkers who leave boot prints in the drifts. Try shoveling under a foundation.
+- Change the reindeer team, direction, flight timing, altitude, starlight and sleigh paint. The reins follow the team’s motion. Set the initial wait to zero for a surprise.
+- Try **North Pole** to put the whole scene together. Built-in packs switch off unrelated foreground layers, so changing back to Candlelight leaves a quiet strand.
+- Applying the sound switch now updates the audio graph immediately. The companion saver keeps the new scenes silent and passive.
+
 ## 2.2 · 19 December 2026 · A seat by the fire
 
 [![Hickory House, with glowing logs, a draped strand and four stockings](Cards/2.2.png)](Packs/hickory-house.json)

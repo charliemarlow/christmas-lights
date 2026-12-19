@@ -74,6 +74,12 @@
     "snowFlakeSize": 1.3,
     "skyTop": "#1C1227",
     "skyBottom": "#64283C",
-    "starCount": 108
+    "starCount": 108,
+    "terrain": false,
+    "forest": false,
+    "hearth": false,
+    "village": false,
+    "santa": false,
+    "riders": 0
   }
 }

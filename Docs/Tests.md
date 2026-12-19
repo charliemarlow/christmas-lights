@@ -5,9 +5,19 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene and a six-second Hickory House preview. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, a six-second Hickory House preview and eight seconds at North Pole. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
+
+## 2.3 · 19 December 2026
+
+The arm64 test Mac ran the optimized universal app and saver with temporary preferences. All 153 CLI process checks, four simultaneous editors, nine distinct renders (including the local pack), five cards and nine live panel captures passed. The 181 MCP checks included the combined scene and rejected out-of-range walker counts. Both official SDKs, a Claude Code handshake and Codex CLI registration passed with isolated configurations.
+
+The Workshop and desktop code exercised settling foundations, boot prints, flickering window lights, walkers, both travel directions, scheduled and immediate flybys, moving reins, starlight removal and a switch from North Pole to Candlelight. The loaded companion showed motion in both teams and walkers, resized cleanly and removed the scene on a CLI edit. The test runs the saver’s own view behind ordinary windows or in an invisible panel. It never starts the lock-screen host.
+
+`Tests/upgrade.sh` checked the recovered bundles and the 2.2 archive. The older CLI wrote the test settings and read them after the restore. The actual Mac had also received 2.2, matching the package with its live menu-bar process and unchanged preference checks.
+
+**Frame delivery needs a follow-up in an unlocked session.** The display link called back at 60 Hz, but the private preview yielded 17.7 distinct fps for test snow, 16.4 for Fir Run, 19.3 for Hickory House and 16.2 for North Pole. The session reported locked during this test. `./Tests/compare.sh /absolute/path/to/extracted/Christmas-Lights-2.2` repeated a common profile. Version 2.2 measured 17.3 and 2.3 measured 18.4 fps, with North Pole at 16.7. An earlier comparison saw 17.7 on both. These are observed capture rates. They do not establish full-screen performance or identify the cause of the lower readings.
 
 ## 2.2 · 19 December 2026
 

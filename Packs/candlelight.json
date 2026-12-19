@@ -45,6 +45,12 @@
     "snowfall": false,
     "skyTop": "#171323",
     "skyBottom": "#37242D",
-    "starCount": 40
+    "starCount": 40,
+    "terrain": false,
+    "forest": false,
+    "hearth": false,
+    "village": false,
+    "santa": false,
+    "riders": 0
   }
 }

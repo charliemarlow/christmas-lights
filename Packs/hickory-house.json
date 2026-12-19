@@ -66,6 +66,8 @@
     "fireCooling": 0.91,
     "fireColor": "#FF6718",
     "fireGlow": 1.1,
-    "fireSparks": 14
+    "fireSparks": 14,
+    "village": false,
+    "santa": false
   }
 }

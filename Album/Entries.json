@@ -29,5 +29,13 @@
     "note": "Hold Shift and stir the embers. Air carries sparks up the chimney and the garland glows. Try a new scene through the local agent bridge before you apply it.",
     "caption": "Hickory House. One last run before the cocoa is ready.",
     "pack": "hickory-house"
+  },
+  {
+    "version": "2.3",
+    "date": "19 December 2026",
+    "title": "Midnight on Bell Street",
+    "note": "The lamps are lit and tiny boots leave tracks on the snow. Watch the sky for a special delivery, or choose Call Santa in the Workshop.",
+    "caption": "Midnight Mail. Three reindeer and a sleigh full of parcels.",
+    "pack": "midnight-mail"
   }
 ]

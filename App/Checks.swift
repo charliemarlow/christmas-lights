@@ -200,5 +200,26 @@ enum AppChecks {
         if let root = workshop.window?.contentView {
             try capture(root,"hearth-workshop")
         }
+        try VillageChecks.run(controller:controller,workshop:workshop,store:store)
+        try SleighChecks.run(controller:controller,workshop:workshop,store:store)
+        if let root = workshop.window?.contentView {
+            workshop.choose("midnight-mail")
+            workshop.groups.selectItem(withTitle:"Sleigh")
+            workshop.refreshFields()
+            try require(!workshop.flyButton.isHidden && workshop.stokeButton.isHidden,"Scene actions did not update.")
+            workshop.stage.reset()
+            for _ in 0..<453 { autoreleasepool { workshop.stage.frame(1/60) } }
+            try capture(root,"midnight-workshop")
+            workshop.choose("north-pole")
+            try require(!workshop.flyButton.isHidden && !workshop.stokeButton.isHidden,"Missing combined scene actions.")
+            workshop.flyButton.performClick(nil)
+            workshop.stokeButton.performClick(nil)
+            try require(workshop.stage.sleigh.inFlight && !workshop.stage.hearth.isHidden,"Failed to animate both layers.")
+            for _ in 0..<337 { autoreleasepool { workshop.stage.frame(1/60) } }
+            try capture(root,"north-pole-workshop")
+            workshop.choose("candlelight")
+            try require(workshop.flyButton.isHidden && workshop.stokeButton.isHidden && workshop.stage.village.isHidden,"Stale scene actions.")
+            print("PASS combined hearth and sleigh controls and clean scene switching")
+        }
     }
 }

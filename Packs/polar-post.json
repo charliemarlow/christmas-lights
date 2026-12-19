@@ -59,6 +59,12 @@
     "snowColor": "",
     "skyTop": "#041023",
     "skyBottom": "#11535C",
-    "starCount": 144
+    "starCount": 144,
+    "terrain": false,
+    "forest": false,
+    "hearth": false,
+    "village": false,
+    "santa": false,
+    "riders": 0
   }
 }

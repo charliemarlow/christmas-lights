@@ -144,6 +144,11 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         tool("preview", {"seconds": 21}, "invalid_argument")
         preview = tool("preview", {"pack": "fir-run", "settings": {"riders": 3}}, image=True)
         verify("ticket" not in preview and preview["settings"]["riders"] == 3, "Read-only preview")
+        flight = tool("preview", {"pack": "north-pole", "seconds":7.5,
+                                  "settings":{"santaTeam":5, "villageCount":4}}, image=True)
+        verify(flight["settings"]["santaTeam"] == 5 and flight["settings"]["villageCount"] == 4,
+               "Combined scene preview")
+        tool("preview", {"settings":{"carolers": 19}}, "invalid_value")
         verify(invoke("inspect") == original, "Read-only server wrote settings")
         close()
     finally:

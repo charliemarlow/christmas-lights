@@ -18,11 +18,13 @@ done
 mkdir -p "$home/Applications" "$home/Library/Screen Savers" "$home/.local/bin"
 ditto "$old/$app" "$home/Applications/$app"
 ditto "$old/$saver" "$home/Library/Screen Savers/$saver"
+writer="$new/$app/Contents/MacOS/lights"
 if [[ -x "$home/Applications/$app/Contents/MacOS/lights" ]]; then
+  writer="$home/Applications/$app/Contents/MacOS/lights"
   ln -s "$home/Applications/$app/Contents/MacOS/lights" "$home/.local/bin/lights"
 fi
-prior="$("$new/$app/Contents/MacOS/lights" inspect | python3 -c 'import sys,json; print(json.load(sys.stdin)["revision"])')"
-"$new/$app/Contents/MacOS/lights" set --if-match "$prior" bulbSize 1.61 snowWind 11.5 >/dev/null
+prior="$("$writer" inspect | python3 -c 'import sys,json; print(json.load(sys.stdin)["revision"])')"
+"$writer" set --if-match "$prior" bulbSize 1.61 snowWind 11.5 >/dev/null
 prefs="$CHRISTMAS_LIGHTS_HOME/settings.json"
 cp "$prefs" "$scratch/expected.json"
 ./Scripts/install.sh --prefix "$home" --saver
@@ -39,6 +41,11 @@ diff -rq "$old/$saver" "$home/Library/Screen Savers/$saver"
 cmp "$prefs" "$scratch/expected.json"
 if [[ ! -x "$old/$app/Contents/MacOS/lights" ]]; then
   test ! -L "$home/.local/bin/lights"
+else
+  # Restore the prior reader as well as its bundle and settings.
+  "$home/.local/bin/lights" get snowWind | python3 -c 'import sys,json; assert json.load(sys.stdin)["value"]==11.5'
+  cmp <("$old/$app/Contents/MacOS/lights" --version) <("$home/.local/bin/lights" --version)
+  echo "PASS old CLI wrote the profile and can use it again after restore"
 fi
 ./Scripts/install.sh --prefix "$home" --saver
 cmp "$prefs" "$scratch/expected.json"

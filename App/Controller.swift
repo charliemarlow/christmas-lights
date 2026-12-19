@@ -298,12 +298,14 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
         refreshPowerControl()
     }
-    func consume(_ state:Snapshot) {
+    private func syncSound() {
         if sound.active || look.flag("fireSound") || sound.lastError != nil {
             let heat = stages.compactMap { $0.hearth.fire?.boost }.max() ?? 0
             sound.sync(look,powered:power.on,stir:heat)
             if let problem = sound.lastError { warning.stringValue = problem }
         }
+    }
+    func consume(_ state:Snapshot) {
         let wasStowed = power.stowed
         let old = look
         snapshot = state
@@ -311,11 +313,12 @@ final class Controller: NSObject, NSApplicationDelegate {
         power.on = look.flag("lightsPowered")
         for (panel, stage) in zip(panels,stages) {
             stage.apply(look,animated:!wasStowed)
-            stage.snow.alphaValue = (1-power.slide)*look.number("snowOpacity")
+            stage.fadeScenery(1-power.slide)
             if !eraserEnabled { stage.lights.resetEraser() }
             if wasStowed && power.on && !testMode { panel.orderFrontRegardless() }
             if old.number("snowDriftDepth") > 0 && look.number("snowDriftDepth") == 0 { stage.snow.clearSnow() }
         }
+        syncSound()
         if !look.flag("showCards") { dismissPostcard(nil) }
         previousPointer = nil
         lastSnowPointer = nil
@@ -368,11 +371,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         let elapsed = min(0.065,max(0,now-lastTick))
         lastTick = now
         if now-lastRead >= 0.7 { lastRead = now; reload() }
-        if sound.active || look.flag("fireSound") || sound.lastError != nil {
-            let heat = stages.compactMap { $0.hearth.fire?.boost }.max() ?? 0
-            sound.sync(look,powered:power.on,stir:heat)
-            if let problem = sound.lastError { warning.stringValue = problem }
-        }
+        syncSound()
         let wasStowed = power.stowed
         let changedPower = power.step(elapsed)
         if power.stowed {
@@ -403,8 +402,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if changedPower {
                 view.switchSlide = power.slide
                 view.electricity = power.warmth
-                stage.hearth.alphaValue = 1-power.slide
-                stage.snow.alphaValue = (1-power.slide) * look.number("snowOpacity")
+                stage.fadeScenery(1-power.slide)
             }
             stage.frame(elapsed,pointer:touch,prior:start)
             if erasing || changedPower || changedEdge { view.redrawBorder() }
@@ -428,7 +426,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             stage.apply(look)
             stage.lights.switchSlide = power.slide
             stage.lights.electricity = power.warmth
-            stage.snow.alphaValue = (1-power.slide)*look.number("snowOpacity")
+            stage.fadeScenery(1-power.slide)
             panel.contentView = stage
             panel.setFrame(frame,display:false)
             panels.append(panel); stages.append(stage)

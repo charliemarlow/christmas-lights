@@ -50,6 +50,9 @@
     "riderSpeed": 0.82,
     "trailSeconds": 4.3,
     "riderCarve": true,
-    "riderStyle": "Mixed"
+    "riderStyle": "Mixed",
+    "hearth": false,
+    "village": false,
+    "santa": false
   }
 }

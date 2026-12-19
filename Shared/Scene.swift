@@ -60,6 +60,7 @@ final class SnowCanvas: NSView {
     private var opacity = 1.0
     private let grit = [CAShapeLayer(),CAShapeLayer(),CAShapeLayer()]
     let hillside = Hillside()
+    let grove = NSView(frame:.zero)
     var model: SnowField { field }
     func clearSnow() { field.clear(); elapsedBank = 1 }
     private var field = SnowField()
@@ -73,7 +74,9 @@ final class SnowCanvas: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        layer?.addSublayer(hillside.background)
+        grove.frame = bounds
+        grove.wantsLayer = true
+        grove.layer?.addSublayer(hillside.background)
         ([bank] + shades).forEach { layer?.addSublayer($0) }
         layer?.addSublayer(hillside.foreground)
         (grit + flakes).forEach { layer?.addSublayer($0) }
@@ -170,6 +173,8 @@ final class SnowCanvas: NSView {
 // The desktop has a transparent backdrop. Saver and preview supply a night sky.
 final class HolidayStage: NSView {
     let hearth: HearthView
+    let village: VillageView
+    let sleigh: SleighView
     let night: HolidayNight
     let snow: SnowCanvas
     let lights: Lights
@@ -201,6 +206,8 @@ final class HolidayStage: NSView {
         let bounds = NSRect(origin:.zero,size:frame.size)
         self.desktop = desktop
         hearth = HearthView(frame:bounds)
+        village = VillageView(frame:bounds)
+        sleigh = SleighView(frame:bounds)
         night = HolidayNight(frame:bounds)
         snow = SnowCanvas(frame:bounds)
         lights = Lights(frame:bounds)
@@ -208,7 +215,16 @@ final class HolidayStage: NSView {
         wantsLayer = true
         if !desktop { addSubview(night) }
         lights.wantsLayer = true
+        addSubview(snow.grove)
+        addSubview(village)
+        #if SAVER
+        sleigh.live = true
+        #else
+        sleigh.live = desktop
+        #endif
+        addSubview(sleigh)
         addSubview(snow)
+        addSubview(village.street)
         addSubview(hearth)
         addSubview(lights)
         #if !SAVER
@@ -217,9 +233,19 @@ final class HolidayStage: NSView {
         for view in subviews { view.autoresizingMask = [.width,.height] }
     }
     required init?(coder:NSCoder) { fatalError("not used") }
+    func fadeScenery(_ opacity:CGFloat) {
+        village.alphaValue = opacity
+        village.street.alphaValue = opacity
+        sleigh.alphaValue = opacity
+        hearth.alphaValue = opacity
+        snow.alphaValue = opacity * look.number("snowOpacity")
+        snow.grove.alphaValue = snow.alphaValue
+    }
     func apply(_ next: Look, animated: Bool = false) {
         look = next
         hearth.apply(next)
+        village.apply(next)
+        sleigh.apply(next)
         if !desktop { night.look = next }
         snow.look = next
         snowSettings = next.snow
@@ -228,6 +254,8 @@ final class HolidayStage: NSView {
         snowSettings.holdShift = true
         #endif
         snow.isHidden = !next.flag("snowfall")
+        snow.grove.isHidden = snow.isHidden || !next.flag("forest") || !next.flag("terrain")
+        snow.grove.alphaValue = snow.alphaValue
         lights.configure(next, animateEdges:animated)
         lights.isHidden = !desktop && (!next.flag("lightsPowered") || next.int("lightsEdgeMask") == 0)
         sinceLight = 1
@@ -237,6 +265,8 @@ final class HolidayStage: NSView {
         sinceLight = 1
         snow.reset()
         hearth.reset()
+        village.reset()
+        sleigh.reset()
         lights.phase = 0
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
@@ -247,6 +277,10 @@ final class HolidayStage: NSView {
         indicate(pointer)
         #endif
         if !snow.isHidden { snow.step(dt,settings:snowSettings,pointer:pointer,prior:prior) }
+        village.step(dt) { x in
+            snow.isHidden || snow.model.heights.isEmpty ? 0 : snow.model.surface(x)
+        }
+        sleigh.step(dt)
         sinceLight += dt
         phase += dt * look.number("twinkleSpeed")
         if !lights.isHidden && sinceLight >= 0.030 && (sinceLight >= 1 || (!lights.paused && lights.intensity > 0)) {

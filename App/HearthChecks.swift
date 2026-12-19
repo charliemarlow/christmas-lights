@@ -114,6 +114,7 @@ enum HearthChecks {
         workshop.toggle.performClick(nil)
         try check(!controller.sound.active && workshop.stage.look.flag("fireSound"),"Preview played audio or ignored the checkbox.")
         workshop.apply.performClick(nil)
+        try check(controller.sound.active,"Apply did not sync the new audio setting.")
         for _ in 0..<14 { send(false,0) }
         let saved = try store.read()
         try check(saved.look.flag("fireSound") && controller.sound.active,"Applied sound didn't start offline graph.")

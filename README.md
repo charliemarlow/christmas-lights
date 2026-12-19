@@ -2,13 +2,15 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![A seat by the fire, rendered by Christmas Lights](Cards/2.2.png)](CHANGELOG.md)
+[![Midnight on Bell Street, captured from Christmas Lights](Cards/2.3.png)](CHANGELOG.md)
+
+Choose [Midnight Mail](Docs/BellStreet.md) and look up. Santa passes a village of candlelit houses and lantern walkers. **Call Santa** starts a flight in the preview. For the whole village, forest, hearth and sleigh together, choose **North Pole**.
 
 Choose **Hickory House** in the Workshop to light a corner [hearth](Docs/Hearth.md). Hold Shift to stir the coals. The optional fire sound is off until you choose it.
 
 Ask an agent for a preview through the [built-in local MCP server](Docs/MCP.md). The read-only tools return real pictures, the appearance schema and Christmas cards. Run `lights mcp config` to print an entry for your own machine.
 
-In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 86 settings have machine-readable types and limits.
+In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 114 settings have machine-readable types and limits.
 
 Click the candy-cane lever in the menu bar to turn the strand on or off. Click the tree for **Lights**, **Snow** and **Pointer**. Each edge tucks away on its own. The wire yields to the pointer, the filaments cool and warm at different rates, and the snow piles up grain by grain.
 

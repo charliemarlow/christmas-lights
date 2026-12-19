@@ -9,6 +9,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    let flyButton = NSButton(title:"Call Santa",target:nil,action:nil)
     let stokeButton = NSButton(title:"Stoke fire",target:nil,action:nil)
     let fields = NSPopUpButton()
     let value = NSTextField()
@@ -88,6 +89,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         let note = NSTextField(labelWithString:"Settings are local. Try any change here before applying it.")
         note.font = .systemFont(ofSize:12,weight:.medium)
         mount(note,20,94,560,20)
+        button(flyButton,#selector(fly),592,88,122)
         button(stokeButton,#selector(stoke),719,88,120)
         status.font = .systemFont(ofSize:12)
         mount(status,20,17,390,68)
@@ -113,6 +115,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification:Notification) {
         timer?.invalidate(); timer = nil; lastPointer = nil
     }
+    @objc func fly() { stage.sleigh.call() }
     @objc func stoke() { stage.hearth.stoke() }
     func animate() {
         guard let window, window.isVisible else { return }
@@ -247,6 +250,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func reflect() {
         let next = pending
+        flyButton.isHidden = !next.flag("santa")
         stokeButton.isHidden = !next.flag("hearth")
         stage.apply(next)
         stage.frame(0)

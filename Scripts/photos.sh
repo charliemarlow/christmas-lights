@@ -39,3 +39,4 @@ if [[ ! -e Album/2.9.png ]]; then
   cp -n "$work/2.9.png" Album/2.9.png
 fi
 shot 3.0 sugarplum-crossing 7.35
+shot 3.1 borealis 5.12

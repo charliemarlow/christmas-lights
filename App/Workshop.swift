@@ -19,6 +19,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let filmButton=NSButton(title:"Postcard…",target:nil,action:nil)
     private(set) var paperDesk:PaperDesk?
     let paperButton = NSButton(title:"Edit cutouts…",target:nil,action:nil)
+    let wishButton=NSButton(title:"Make a wish",target:nil,action:nil)
     let shakeButton=NSButton(title:"Shake trees",target:nil,action:nil)
     let tip=NSTextField(labelWithString:"Try changes here.")
     let flyButton = NSButton(title:"Call Santa",target:nil,action:nil)
@@ -103,6 +104,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         paperButton.toolTip = "Choose a character, edit its colors and scrub the timeline."
         hint.textColor = .secondaryLabelColor; hint.font = .systemFont(ofSize:12)
         mount(hint,384,117,454,55)
+        button(wishButton,#selector(makeAWish),15,88,149)
+        wishButton.toolTip="Send a shooting star across the preview."
         let note = tip
         button(shakeButton,#selector(shakeTrees),15,88,149)
         shakeButton.toolTip="Drop the powder that has collected on the branches."
@@ -195,6 +198,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         } else { draft["ornaments"]=actors }
         reflect()
     }
+    @objc func makeAWish() { stage.northern.wish() }
     @objc func shakeTrees() { stage.snow.hillside.boughs.jostle() }
     @objc func fly() { stage.sleigh.call() }
     @objc func stoke() { stage.hearth.stoke() }
@@ -290,6 +294,11 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         let look = pending
         let field = look.values[spec.key]!
         value.stringValue = (field as? String) ?? jsonString(field)
+        let wish=spec.group=="Northern lights" && stage.northern.enabled
+        let shake=look.flag("branchSnow") && look.flag("forest") && look.flag("snowfall") && look.number("snowDriftDepth")>=2.5
+        wishButton.isHidden = !wish
+        shakeButton.isHidden = wish || !shake
+        tip.isHidden = wish || shake
         value.setAccessibilityLabel(spec.label)
         slider.setAccessibilityLabel(spec.label)
         toggle.title = spec.label
@@ -332,8 +341,6 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func reflect() {
         let next = pending
-        tip.isHidden=next.flag("branchSnow") && next.flag("forest") && next.flag("snowfall") && next.number("snowDriftDepth")>=2.5
-        shakeButton.isHidden = !tip.isHidden
         flyButton.isHidden = !next.flag("santa")
         stokeButton.isHidden = !next.flag("hearth")
         stage.apply(next)

@@ -145,6 +145,12 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         entries = {r["id"]: r["layers"] for r in dictionary["packs"]}
         verify("glass" in entries["carillon"] and "village" not in entries["carillon"], "Layer discovery")
         verify(any(r["id"]=="paper" and r["canTurnOff"] for r in dictionary["layers"]), "Layer limits")
+        polar=tool("preview",{"layers":{"celestial":"borealis","village":"bell-street"},"seconds":1.8},image=True)
+        verify(polar["settings"]["moon"] and polar["settings"]["aurora"] and "skyOverlay" not in polar["settings"],"Borealis without private opacity")
+        tool("preview",{"settings":{"moonPhase":1.5}},"invalid_value")
+        tool("preview",{"settings":{"meteorRate":56}},"invalid_value")
+        tool("preview",{"settings":{"skyOverlay":0.3}},"restricted_setting")
+        tool("filmstrip",{"pack":"foxglove-moon","settings":{"moonPhase":0.33}},image=True)
         mixture = {"layers": {"glass":"carillon","weather":"winter-gale","sleigh":"midnight-mail"},
                    "settings":{"snowWind":14},"seconds":6}
         mix = tool("preview",mixture,image=True)

@@ -236,6 +236,7 @@ enum AppChecks {
             try WeatherChecks.run(workshop,store:store,capture:capture)
             try KeepsakeChecks.run(workshop,store:store,capture:capture)
             try MixerChecks.run(workshop,store:store,capture:capture)
+            try SkyChecks.run(workshop,store:store,capture:capture)
         }
     }
 }

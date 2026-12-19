@@ -43,7 +43,13 @@ struct Compatibility {
             "snowCrystal","snowStreaks","spindrift"
         ],
         "2.9":[],
-        "3.0":[]
+        "3.0":[],
+        "3.1":[
+            "aurora","auroraLow","auroraHigh","auroraCurtains","auroraFold",
+            "auroraAltitude","auroraHeight","auroraGlow","auroraSpeed","auroraSeed",
+            "moon","moonPhase","moonX","moonY","moonRadius",
+            "moonColor","meteorRate","meteorSpeed","meteorColor","skyOverlay"
+        ]
     ]
     static var releases:[String] {
         introduced.keys.sorted { $0.compare($1,options:.numeric) == .orderedAscending }

@@ -174,6 +174,7 @@ final class HolidayStage: NSView {
     let village: VillageView
     let sleigh: SleighView
     let theatre: PaperTheatre
+    let northern:NorthernSky
     let night: HolidayNight
     let snow: SnowCanvas
     let lights: Lights
@@ -210,11 +211,13 @@ final class HolidayStage: NSView {
         sleigh = SleighView(frame:bounds)
         theatre = PaperTheatre(frame:bounds)
         night = HolidayNight(frame:bounds)
+        northern = NorthernSky(frame:bounds,desktop:desktop)
         snow = SnowCanvas(frame:bounds)
         lights = Lights(frame:bounds)
         super.init(frame:frame)
         wantsLayer = true
         if !desktop { addSubview(night) }
+        addSubview(northern)
         lights.wantsLayer = true
         addSubview(snow.grove)
         addSubview(village)
@@ -236,6 +239,7 @@ final class HolidayStage: NSView {
     }
     required init?(coder:NSCoder) { fatalError("not used") }
     func fadeScenery(_ opacity:CGFloat) {
+        northern.fade(to:opacity)
         village.alphaValue = opacity
         village.street.alphaValue = opacity
         sleigh.alphaValue = opacity
@@ -246,6 +250,7 @@ final class HolidayStage: NSView {
     }
     func apply(_ next: Look, animated: Bool = false) {
         look = next
+        northern.apply(next)
         hearth.apply(next)
         village.apply(next)
         sleigh.apply(next)
@@ -268,6 +273,7 @@ final class HolidayStage: NSView {
         phase = 0
         sinceLight = 1
         snow.reset()
+        northern.reset()
         hearth.reset()
         village.reset()
         sleigh.reset()
@@ -275,6 +281,7 @@ final class HolidayStage: NSView {
         lights.phase = 0
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
+        northern.step(dt)
         hearth.step(dt,pointer:raw)
         let pointer: CGPoint? = hearth.poking ? nil : raw
         let prior: CGPoint? = hearth.containsFire(previous) ? nil : previous

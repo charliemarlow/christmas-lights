@@ -87,5 +87,9 @@ if [[ "$cadence" == yes ]]; then
   "$cli" pack apply sugarplum-crossing >/dev/null
   "$out/Measure Snow" "$saver" 8 | tee "$scratch/medley.txt"
   grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/medley.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/borealis"
+  "$cli" pack apply borealis >/dev/null
+  "$out/Measure Snow" "$saver" 8 | tee "$scratch/borealis.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/borealis.txt"
 fi
 echo "Results in $scratch"

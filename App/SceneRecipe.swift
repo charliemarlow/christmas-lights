@@ -27,7 +27,8 @@ struct SceneRecipe {
         Layer("hearth","Hearth & fire",["hearth":false]),
         Layer("village","Village",["village":false]),
         Layer("sleigh","Sleigh",["santa":false]),
-        Layer("paper","Paper theatre",["ornaments":[]])
+        Layer("paper","Paper theatre",["ornaments":[]]),
+        Layer("celestial","Moon & aurora",["aurora":false,"meteorRate":0,"moon":false])
     ]
     static let groups:[String:[String]] = {
         var keys=[String:[String]]()
@@ -39,6 +40,7 @@ struct SceneRecipe {
             case "Cord": name="lights"
             case "Animation": name="twinkle"
             case "Night sky": name="sky"
+            case "Northern lights": name="celestial"
             case "Snow","Winter weather","Snow physics":name="weather"
             case "Landscape":name="landscape"
             case "Ski patrol":name="riders"

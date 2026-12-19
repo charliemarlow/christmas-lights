@@ -181,7 +181,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes","mix/1"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes","mix/1","northern-lights"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }

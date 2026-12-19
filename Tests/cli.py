@@ -476,7 +476,7 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     archive.write_bytes(custom)
     exact=bridge("restore",key,"--if-match",current,"--allow-sound")
     assert exact["exact"] and vfile.read_bytes()==custom
-    assert not bridge("prepare","2.8","--if-match",rev)["changed"] and vfile.read_bytes()==custom
+    assert not bridge("prepare",catalog["versions"][-1]["version"],"--if-match",rev)["changed"] and vfile.read_bytes()==custom
     bridge("prepare","2.0","--if-match",rev)
     edit=json.loads(vfile.read_bytes())
     edit["settings"]["snowWind"]=-73
@@ -534,6 +534,66 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     for v in range(30, 53):
         run("set", "bulbSpacing", v)
     assert len(run("history")["history"]) == 20
+    # A northern sky is an optional overlay. Imported packs cannot turn it on.
+    clear=root/"sky"
+    def night(*a,**kw):
+        return run(*a,home=clear,**kw)
+    keys={k for k,item in settings.items() if item["x-group"]=="Northern lights"}
+    assert len(keys)==20 and "skyOverlay" in keys and "skyOverlay" not in allowed
+    baseline=night("inspect")
+    assert not any(baseline["settings"][k] for k in ("skyOverlay","aurora","moon","meteorRate"))
+    night("set","aurora","yes",error="invalid_json")
+    for key,value in [("aurora",1),("auroraCurtains",0),("auroraCurtains",5),("auroraLow","turquoise"),
+                      ("auroraAltitude",1),("auroraSpeed",-0.01),("auroraSeed",4.5),("auroraGlow",2),
+                      ("moonPhase",1.2),("moonRadius",1),("moonX",0),("meteorRate",40),("meteorSpeed",0),
+                      ("meteorColor","#X1234F"),("skyOverlay",0.46)]:
+        night("set",key,value,error="invalid_value")
+    forbidden=put(root/"overlay.json",dict(format=1,name="Overlay",id="sky-test",settings={"skyOverlay":0.1}))
+    night("pack","install",forbidden,error="restricted_setting")
+    night("mix","new","star",root/"forbidden.json","celestial=borealis","--set","skyOverlay",0.1,error="restricted_setting")
+    parts=night("mix","layers")["layers"]
+    assert set(next(r for r in parts if r["id"]=="celestial")["keys"])==keys-{"skyOverlay"}
+    invalid=root/"celestial-invalid.json"
+    night("mix","new","blank",invalid,"celestial=fir-run",error="empty_layer")
+    plan=root/"sky.json"
+    night("mix","new","dusk",plan,"sky=powder-day","celestial=borealis","glass=carillon","--set","moonPhase",0.5)
+    dusk=night("mix","inspect",plan)
+    assert dusk["settings"]["aurora"] and dusk["origins"]["moonPhase"]=="@override"
+    night("mix","preview",plan,root/"dusk.png")
+    assert png(root/"dusk.png",1208,532)
+    def isolated(file,sec,**overrides):
+        path=root/(file+".png")
+        look=dict(snowfall="false",lightsEdgeMask=0,**overrides)
+        pairs=[p for pair in look.items() for p in pair]
+        night("preview",path,"--width",534,"--height",278,"--at",sec,"--scale",1,*pairs)
+        return png(path,534,278)
+    phases=[isolated("moon-"+str(i),1,moon="true",moonPhase=phase) for i,phase in enumerate((0,0.15,0.25,0.50,0.75,0.85))]
+    assert len(set(phases))==len(phases)
+    a=isolated("aurora-a",0,aurora="true")
+    b=isolated("aurora-b",2,aurora="true")
+    assert a!=b and b==isolated("repeat",2,aurora="true")
+    assert a==isolated("frozen",2,aurora="true",auroraSpeed=0)
+    assert b!=isolated("other",2,aurora="true",auroraSeed=71)
+    clear_sky=isolated("empty",1)
+    assert clear_sky==isolated("no-glow",2,aurora="true",auroraGlow=0)
+    assert clear_sky==isolated("waiting",0.5,meteorRate=8)
+    assert clear_sky!=isolated("shooting",1.84,meteorRate=8)
+    assert clear_sky==isolated("gone",3,meteorRate=8)
+    night("film",root/"motion.png","--pack","borealis","--width",414,"--height",225,"--at",1,
+          "--duration",1,"--fps",8)
+    assert b"acTL" in (root/"motion.png").read_bytes()
+    assert baseline==night("inspect")
+    night("pack","apply","borealis")
+    assert night("get","aurora")["value"] and night("get","skyOverlay")["value"]==0
+    night("set","skyOverlay",0.18)
+    profile=night("inspect")
+    planned=night("compatibility","inspect","3.0")
+    assert {"skyOverlay","aurora","moon"}<=set(planned["nonDefaultOmissions"])
+    assert not planned["compatible"]
+    swapped=night("compatibility","prepare","3.0","--if-match",profile["revision"])
+    night("compatibility","restore",swapped["backup"],"--if-match",swapped["revision"])
+    assert night("inspect")==profile
+    print("PASS 20 sky controls, six phases, matching and advancing auroras, shooting stars, film, mixer and profile projection")
     version = run("--version")["version"]
     library = run("album", "list")
     cards = library["cards"]

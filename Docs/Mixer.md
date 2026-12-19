@@ -44,7 +44,7 @@ Use the printed folder to find the photos. The full [recipe](../Examples/sugarpl
 
 ## Format `mix/1`
 
-Every input is a regular local UTF-8 JSON file of at most 64 KiB. A recipe resolves one level of installed or bundled packs by ID. No scripts, external links, path imports, other recipes or executable code. Use `lights mix layers` to discover the exact membership of each layer and which packs contribute. In 3.0 the 11 layers cover 108 distinct settings.
+Every input is a regular local UTF-8 JSON file of at most 64 KiB. A recipe resolves one level of installed or bundled packs by ID. No scripts, external links, path imports, other recipes or executable code. Use `lights mix layers` to discover the exact membership of each layer and which packs contribute. In 3.1 the 12 layers cover 127 distinct settings.
 
 ```json
 {
@@ -76,6 +76,7 @@ The required fields are `format`, `id`, `name` and a nonempty `layers` map. IDs 
 | Village | `village` | Houses, smoke and walkers |
 | Sleigh | `sleigh` | Reindeer, timing and stardust |
 | Paper theatre | `paper` | Bounded paper cutouts and their animation |
+| Moon & aurora | `celestial` | [Moon, curtains and meteors](Sky.md). Desktop sky opacity is private. |
 
 A manually written recipe may omit `pins`. The app and `mix new` record every named pack’s revision in that map. A whitespace edit also changes a revision. No personal profile values are copied into the recipe from the preview. The stand-alone pack contains no source IDs or pin map.
 

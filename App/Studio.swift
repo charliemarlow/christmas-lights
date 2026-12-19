@@ -36,6 +36,7 @@ enum Studio {
 
     static func still(_ stage: HolidayStage, scale: Int = 2) throws -> CGImage {
         stage.layoutSubtreeIfNeeded()
+        stage.northern.paintIfNeeded()
         stage.displayIfNeeded()
         return try rawImage(width:Int(stage.bounds.width),height:Int(stage.bounds.height),scale:scale) { c in
             for view in stage.subviews where !view.isHidden {
@@ -81,6 +82,7 @@ final class Recording {
         host=NSPanel(contentRect:frame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
         stage=HolidayStage(frame:frame)
         host.contentView=stage
+        stage.northern.postponePaint=true
         stage.apply(look)
         stage.layoutSubtreeIfNeeded()
     }

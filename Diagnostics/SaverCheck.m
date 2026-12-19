@@ -191,6 +191,44 @@ int main(int argc,char **argv) {
     spin(0.32);
     require(fabs(mixed.position.x-originalX)>3 && [village hitTest:NSZeroPoint]==nil,@"Frozen or interactive mixed scene");
     printf("PASS passive Sugarplum Crossing, animated sleigh above the village, moving weather, no extra overlays\n");
+    run(cli,@[@"pack",@"apply",@"borealis"]);
+    run(cli,@[@"set",@"meteorRate",@"36",@"meteorSpeed",@"0.68"]);
+    spin(1.95);
+    NSView *northern=findView(saver,@"NorthernSky");
+    require(northern && !northern.hidden && northern.alphaValue==1 && [northern hitTest:NSZeroPoint]==nil,@"Interactive, invisible or translucent sky in the saver");
+    CALayer *curtain=nil,*moon=nil,*shower=nil;
+    for(CALayer *member in northern.layer.sublayers) {
+        if([member.name isEqualToString:@"Aurora curtains"])curtain=member;
+        if([member.name isEqualToString:@"Winter moon"])moon=member;
+        if([member.name isEqualToString:@"Meteor shower"])shower=member;
+    }
+    require(curtain.contents && moon.contents && shower && !findView(saver,@"NSButton"),@"The full passive scene failed to load");
+    id curtainImage=curtain.contents,moonImage=moon.contents;
+    spin(0.32);
+    require(curtainImage!=curtain.contents && moonImage==moon.contents,@"Moving rays lost or static moon repeatedly painted");
+    BOOL moved=NO;
+    for(int i=0;i<110 && !moved;i++) {
+        CALayer *stripe=shower.sublayers.firstObject;
+        if(stripe) {
+            CGPoint old=stripe.position;
+            spin(0.09);
+            moved=stripe.superlayer && fabs(old.x-stripe.position.x)>1;
+        } else spin(0.04);
+    }
+    require(moved,@"The passive meteor shower did not move");
+    run(cli,@[@"set",@"moonPhase",@"0.5",@"auroraSpeed",@"0",@"skyOverlay",@"0.2",@"meteorRate",@"0"]);
+    spin(1.85);
+    require(moon.contents && moon.contents!=moonImage && !shower.sublayers.count && northern.alphaValue==1,@"Phase, meteor cleanup or desktop-only opacity leaked");
+    curtainImage=curtain.contents;
+    spin(0.25);
+    require(curtainImage==curtain.contents,@"Paused aurora regenerated needlessly");
+    [saver setFrameSize:NSMakeSize(1010,450)];
+    spin(0.45);
+    require(curtain.contents!=curtainImage && curtain.bounds.size.width==1010,@"Aurora failed to resize");
+    run(cli,@[@"set",@"moon",@"false",@"aurora",@"false"]);
+    spin(1.85);
+    require(northern.hidden && !curtain.contents && !moon.contents && !shower.sublayers.count,@"Sky failed to release its layers");
+    printf("PASS real saver aurora movement, meteor travel, moon phase, no desktop opacity, pause, resize and cleanup\n");
     require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
     [saver stopAnimation];
     printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");

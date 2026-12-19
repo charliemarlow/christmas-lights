@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [3.0](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Scene mixer, 11 layers, 108 appearance keys, editable recipes, standalone packs and source-aware MCP previews |
+| [3.1](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Moving aurora, moon phases, shooting stars, 20 settings, two scenes, a twelfth mixer layer and a sky drawing benchmark |
+| [3.0](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Scene mixer, 11 layers, 108 appearance keys, editable recipes, standalone packs and source-aware MCP previews |
 | [2.9](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Native preset shelf, paired pictures, older settings export, exact profile recovery and a read-only MCP comparison |
 | [2.8](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Snow-loaded branches, ridge erosion, rotating crystals, nine controls and two new ski runs |
 | [2.7](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Native glass drawing, 10 outlines, 2 new packs, curve editing, magnified proofs and a second declarative plugin descriptor |
@@ -21,10 +22,10 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Paint moving northern lights, a moon and short meteor showers over the hills.
-2. Give the village a winter railway.
-3. Let agents compose original blink patterns from a bounded score.
-4. Retest the app, CLI, agent tools, install, rollback and passive saver each time.
+1. Give the village a winter railway with a working timetable and a snowy station.
+2. Make original blink patterns playable from a short, bounded score.
+3. Add a safer way for local agents to request one-time preview events.
+4. Keep checking native controls, CLI, MCP, rollback and visual delivery on each build.
 
 ## Sharing gates
 

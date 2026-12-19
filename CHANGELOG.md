@@ -1,5 +1,13 @@
 # Christmas album
 
+## 3.1 · 19 December 2026 · Make a wish
+
+[![A gold meteor, crescent moon and the last skier home](Cards/3.1.png)](Docs/Sky.md)
+
+- [Borealis](Packs/borealis.json) and [Foxglove Moon](Packs/foxglove-moon.json) bring rippling curtains, lunar phases and short meteor showers to the Workshop and saver. Use **Make a wish** to send a single star through the preview.
+- Mix the new **Moon & aurora** layer with a separate sky and any existing scene. Adjust 20 controls from the Workshop or CLI. Desktop sky opacity is a separate local opt-in that starts at zero.
+- Stills and [animated PNGs](Docs/wish.png) skip painting unseen intermediate curtains. The simulator continues to run between exported frames. A stationary curtain reuses its image.
+
 ## 3.0 · 19 December 2026 · Sugarplum Crossing
 
 [![Santa and a team of three soar over Sugarplum Crossing](Cards/3.0.png)](Docs/Mixer.md)

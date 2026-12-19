@@ -76,6 +76,8 @@ The default server exposes seven read-only tools.
 | `lights_preview` | A native 800 × 400 PNG and the exact changed settings. Optional installed pack, overrides and 0–20 seconds of simulation |
 | `lights_album` | Dated notes, a card by version or a numbered [index sheet](Album.md) as a PNG |
 
+For a [northern sky](Sky.md), try `{"layers":{"celestial":"borealis","village":"bell-street"},"seconds":1.8}`. Desktop sky opacity stays out of agent edits.
+
 For a mix, pass one `layers` object instead of `pack` to `lights_preview` or `lights_filmstrip`. Use `lights_packs` for compatible sources. For example, `{"layers":{"glass":"carillon","village":"bell-street","weather":"winter-gale"},"settings":{"snowWind":18},"seconds":5}` puts bells over blustery cottages. The response includes the revisions of the contributing sources. Removing or changing a source after preview invalidates the ticket, including single-pack previews.
 
 For deliberate writes, change the client’s arguments to `["mcp", "--allow-edits"]` and reconnect. Enable per-call confirmation in the client. A preview ticket binds the proposed edit to its settings revision and server process. The client remains responsible for confirming the user’s intent.

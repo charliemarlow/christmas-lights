@@ -46,6 +46,10 @@ for(const [name,Client,Transport,mode] of [
     const proof=await call("filmstrip",{pack:"first-wish",seconds:2,duration:4})
     assert.deepEqual(proof.times,[2,4,6])
     assert.equal(proof.ticket,undefined)
+    const sky=await call("preview",{layers:{celestial:"borealis"},settings:{moonPhase:0.8}})
+    assert(sky.settings.aurora && sky.settings.moon)
+    assert.equal(sky.settings.moonPhase,0.8)
+    assert(!("skyOverlay" in sky.settings))
     const menu=await call("packs")
     assert(menu.layers.some(r=>r.id==="glass" && r.keys.includes("bulbPath")))
     const layers={glass:"carillon",village:"bell-street",weather:"winter-gale"}

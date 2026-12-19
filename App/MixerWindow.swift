@@ -63,9 +63,9 @@ final class MixerWindow:NSWindowController,NSWindowDelegate {
             mount(picker,x,y,192,26)
             menus[layer.id]=picker
         }
-        action(example,#selector(exampleScene),619,98,186)
+        action(example,#selector(exampleScene),446,266,165)
         detail.font = .systemFont(ofSize:12,weight:.medium)
-        mount(detail,20,261,555,40)
+        mount(detail,20,261,418,40)
         action(refresh,#selector(reload),615,266,97)
         action(reset,#selector(clear),714,266,94)
         status.font = .systemFont(ofSize:12)

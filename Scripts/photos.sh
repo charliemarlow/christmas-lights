@@ -1,5 +1,6 @@
 #!/bin/bash
-# Reproduce a release photograph entirely from the real renderer, with isolated defaults.
+# Render only missing photographs. Historical cards keep their original frames.
+# For an exact historical renderer, build the corresponding release tag.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode="${1:-release}"
@@ -7,10 +8,14 @@ cli="build/$mode/Christmas Lights.app/Contents/MacOS/lights"
 work="$(mktemp -d "$PWD/build/album.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 export CHRISTMAS_LIGHTS_HOME="$work/settings"
-cp Saver/thumbnail.png "$work/1.6.png"
-"$cli" preview "$work/2.0.png" --pack peppermint-sky --width 604 --height 266 --at 27 --scale 2
-"$cli" preview "$work/2.1.png" --pack fir-run --width 604 --height 266 --at 5 --scale 2
-for file in "$work"/*.png; do
-  dest="Album/$(basename "$file")"
-  if [[ ! -e "$dest" ]]; then cp "$file" "$dest"; fi
-done
+if [[ ! -f Album/1.6.png ]]; then cp Saver/thumbnail.png Album/1.6.png; fi
+shot() {
+  local version="$1" pack="$2" seconds="$3"
+  shift 3
+  if [[ -e "Album/$version.png" ]]; then return 0; fi
+  "$cli" preview "$work/$version.png" --pack "$pack" --width 604 --height 266 --at "$seconds" --scale 2 "$@"
+  cp -n "$work/$version.png" "Album/$version.png"
+}
+shot 2.0 peppermint-sky 27
+shot 2.1 fir-run 5
+shot 2.2 hickory-house 6

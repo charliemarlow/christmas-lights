@@ -9,7 +9,7 @@ struct CLI {
         "preset list", "preset save ID", "preset show ID", "preset apply ID --if-match REV", "preset remove ID",
         "pack list", "pack validate FILE", "pack install FILE", "pack show ID", "pack apply ID", "pack remove ID",
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
-        "album list", "album card VERSION NEW.png"
+        "album list", "album card VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
     ]
     let store: WorkshopStore
     var args: [String]
@@ -22,6 +22,16 @@ struct CLI {
 
     static func main(_ arguments: [String]) -> Never {
         do {
+            if arguments == ["mcp","config"] || arguments == ["mcp","config","--allow-edits"] {
+                let url = HolidayResources.bundle.bundleURL.appendingPathComponent("Contents/MacOS/lights")
+                let command: Object = ["command":url.path, "args":arguments.count == 3 ? ["mcp","--allow-edits"] : ["mcp"]]
+                try emit(["mcpServers":["christmas-lights":command]])
+                exit(0)
+            }
+            if arguments == ["mcp"] || arguments == ["mcp","--allow-edits"] {
+                try LightsServer(edits:arguments.count == 2).serve()
+                exit(0)
+            }
             var cli = CLI(arguments)
             if arguments.isEmpty || ["help","-h","--help"].contains(arguments[0]) || arguments.contains("--help") {
                 var topic = arguments.filter { !["help","-h","--help","--json"].contains($0) }.joined(separator: " ")
@@ -40,6 +50,9 @@ struct CLI {
                     Get REV from inspect. Preview writes one new PNG and changes nothing.
                     Pass strings literally, booleans as true or false and arrays as JSON.
                     Use CHRISTMAS_LIGHTS_HOME=/absolute/folder for isolated settings.
+                    mcp serves local JSON-RPC on stdio. It is read-only by default.
+                    --allow-edits adds preview-bound apply and undo for appearance settings.
+                    mcp config prints a local mcpServers JSON entry without editing other apps.
                     """)
                 }
                 exit(0)
@@ -137,7 +150,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album"]]
+                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album","mcp","hearth"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }

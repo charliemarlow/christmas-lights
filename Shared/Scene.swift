@@ -169,6 +169,7 @@ final class SnowCanvas: NSView {
 // The saver, the live desktop, the workshop and PNG exports all mount these views.
 // The desktop has a transparent backdrop. Saver and preview supply a night sky.
 final class HolidayStage: NSView {
+    let hearth: HearthView
     let night: HolidayNight
     let snow: SnowCanvas
     let lights: Lights
@@ -199,6 +200,7 @@ final class HolidayStage: NSView {
     init(frame: NSRect, desktop: Bool = false) {
         let bounds = NSRect(origin:.zero,size:frame.size)
         self.desktop = desktop
+        hearth = HearthView(frame:bounds)
         night = HolidayNight(frame:bounds)
         snow = SnowCanvas(frame:bounds)
         lights = Lights(frame:bounds)
@@ -207,6 +209,7 @@ final class HolidayStage: NSView {
         if !desktop { addSubview(night) }
         lights.wantsLayer = true
         addSubview(snow)
+        addSubview(hearth)
         addSubview(lights)
         #if !SAVER
         layer?.addSublayer(tool.layer)
@@ -216,6 +219,7 @@ final class HolidayStage: NSView {
     required init?(coder:NSCoder) { fatalError("not used") }
     func apply(_ next: Look, animated: Bool = false) {
         look = next
+        hearth.apply(next)
         if !desktop { night.look = next }
         snow.look = next
         snowSettings = next.snow
@@ -232,9 +236,13 @@ final class HolidayStage: NSView {
         phase = 0
         sinceLight = 1
         snow.reset()
+        hearth.reset()
         lights.phase = 0
     }
-    func frame(_ dt: Double, pointer: CGPoint? = nil, prior: CGPoint? = nil) {
+    func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
+        hearth.step(dt,pointer:raw)
+        let pointer: CGPoint? = hearth.poking ? nil : raw
+        let prior: CGPoint? = hearth.containsFire(previous) ? nil : previous
         #if !SAVER
         indicate(pointer)
         #endif

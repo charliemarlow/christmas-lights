@@ -57,6 +57,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     init(store:WorkshopStore = WorkshopStore(), testing:Bool = false) {
         self.store = store
         self.testMode = testing
+        self.sound = CracklingFire(offline:testing)
         let initial = try? store.read()
         snapshot = initial ?? Snapshot(look:Look(),revision:"invalid",exists:false)
         power = StrandPower(on:snapshot.look.flag("lightsPowered"))
@@ -298,6 +299,11 @@ final class Controller: NSObject, NSApplicationDelegate {
         refreshPowerControl()
     }
     func consume(_ state:Snapshot) {
+        if sound.active || look.flag("fireSound") || sound.lastError != nil {
+            let heat = stages.compactMap { $0.hearth.fire?.boost }.max() ?? 0
+            sound.sync(look,powered:power.on,stir:heat)
+            if let problem = sound.lastError { warning.stringValue = problem }
+        }
         let wasStowed = power.stowed
         let old = look
         snapshot = state
@@ -340,6 +346,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         catch { warning.stringValue = String(describing:error) }
     }
 
+    let sound: CracklingFire
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength:62)
         item?.button?.imagePosition = .imageOnly
@@ -361,6 +368,11 @@ final class Controller: NSObject, NSApplicationDelegate {
         let elapsed = min(0.065,max(0,now-lastTick))
         lastTick = now
         if now-lastRead >= 0.7 { lastRead = now; reload() }
+        if sound.active || look.flag("fireSound") || sound.lastError != nil {
+            let heat = stages.compactMap { $0.hearth.fire?.boost }.max() ?? 0
+            sound.sync(look,powered:power.on,stir:heat)
+            if let problem = sound.lastError { warning.stringValue = problem }
+        }
         let wasStowed = power.stowed
         let changedPower = power.step(elapsed)
         if power.stowed {
@@ -381,7 +393,9 @@ final class Controller: NSObject, NSApplicationDelegate {
         for (panel,stage) in zip(panels,stages) {
             let frame = panel.frame
             func local(_ p:CGPoint) -> CGPoint { CGPoint(x:p.x-frame.minX,y:p.y-frame.minY) }
-            let touch = toolActive && frame.contains(cursor) ? local(cursor) : nil
+            let overFire = frame.contains(cursor) && stage.hearth.containsFire(local(cursor))
+            let active = overFire ? power.on && shift : toolActive
+            let touch = active && frame.contains(cursor) ? local(cursor) : nil
             let start = lastSnowPointer.flatMap { frame.contains($0) ? local($0) : nil }
             let view = stage.lights
             let changedEdge = view.stepEdges(elapsed)
@@ -389,6 +403,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if changedPower {
                 view.switchSlide = power.slide
                 view.electricity = power.warmth
+                stage.hearth.alphaValue = 1-power.slide
                 stage.snow.alphaValue = (1-power.slide) * look.number("snowOpacity")
             }
             stage.frame(elapsed,pointer:touch,prior:start)

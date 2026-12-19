@@ -196,5 +196,9 @@ enum AppChecks {
         try require(!panel.isVisible && !host.isVisible,"Hidden tests raised windows.")
         print("PASS illustrated card, dismissal, restart, upgrade, album pagination and Try this scene")
         try LandscapeChecks.run(controller:controller,workshop:workshop,store:store)
+        try HearthChecks.run(controller:controller,workshop:workshop,store:store)
+        if let root = workshop.window?.contentView {
+            try capture(root,"hearth-workshop")
+        }
     }
 }

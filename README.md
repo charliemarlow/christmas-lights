@@ -2,9 +2,13 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![First tracks at Fir Run, captured from the renderer](Cards/2.1.png)](CHANGELOG.md)
+[![A seat by the fire, rendered by Christmas Lights](Cards/2.2.png)](CHANGELOG.md)
 
-In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 67 settings have machine-readable types and limits.
+Choose **Hickory House** in the Workshop to light a corner [hearth](Docs/Hearth.md). Hold Shift to stir the coals. The optional fire sound is off until you choose it.
+
+Ask an agent for a preview through the [built-in local MCP server](Docs/MCP.md). The read-only tools return real pictures, the appearance schema and Christmas cards. Run `lights mcp config` to print an entry for your own machine.
+
+In **Workshop**, select [Fir Run](Docs/FirRun.md) to grow a snow-covered forest, watch skiers and sledders cut new paths, and try the plow and snowmaker. All 86 settings have machine-readable types and limits.
 
 Click the candy-cane lever in the menu bar to turn the strand on or off. Click the tree for **Lights**, **Snow** and **Pointer**. Each edge tucks away on its own. The wire yields to the pointer, the filaments cool and warm at different rates, and the snow piles up grain by grain.
 
@@ -41,6 +45,7 @@ The installer offers `~/.local/bin/lights` without changing your shell configura
 lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
 "$lights" help
 "$lights" doctor
+"$lights" mcp config
 "$lights" pack list
 "$lights" preview "$TMPDIR/peppermint.png" --pack peppermint-sky --at 16
 "$lights" preset save before-the-party

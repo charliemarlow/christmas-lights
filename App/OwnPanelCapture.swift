@@ -13,9 +13,11 @@ enum OwnPanelCapture {
         panel.styleMask.insert(.nonactivatingPanel)
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
-        panel.level = .floating
+        let behind = ProcessInfo.processInfo.environment["CHRISTMAS_LIGHTS_TEST_BEHIND"] != nil
+        panel.level = behind ? NSWindow.Level(rawValue:NSWindow.Level.normal.rawValue-1) : .floating
         panel.center()
-        panel.orderFrontRegardless()
+        if behind { panel.order(.below,relativeTo:0) }
+        else { panel.orderFrontRegardless() }
         defer {
             panel.orderOut(nil)
             panel.ignoresMouseEvents = wasIgnoring

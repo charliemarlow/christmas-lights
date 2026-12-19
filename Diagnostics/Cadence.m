@@ -92,10 +92,11 @@ int main(int argc, char**argv) {
     [panel setTitle:@"Christmas Lights • Frame Test"];
     panel.hidesOnDeactivate=NO;
     panel.ignoresMouseEvents=YES;
-    panel.level=NSFloatingWindowLevel;
+    BOOL behind=getenv("CHRISTMAS_LIGHTS_TEST_BEHIND")!=NULL;
+    panel.level=behind ? NSNormalWindowLevel-1 : NSFloatingWindowLevel;
     ScreenSaverView *v=[[cls alloc] initWithFrame:NSMakeRect(0,0,width,height) isPreview:YES];
     panel.contentView=v;
-    [panel orderFrontRegardless];
+    if(behind) [panel orderWindow:NSWindowBelow relativeTo:0]; else [panel orderFrontRegardless];
     __block SCStream *stream=nil;
     Probe *probe=[Probe new];
     [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.35]];
@@ -105,7 +106,7 @@ int main(int argc, char**argv) {
           completionHandler:^(SCShareableContent *shareable, NSError *error) {
             if(error) fprintf(stderr,"Could not enumerate test window: %s\n",error.localizedDescription.UTF8String);
             BOOL found=NO;
-            for (SCWindow *win in shareable.windows) if (win.windowID==ownID) {
+            for (SCWindow *win in shareable.windows) if (win.windowID==ownID && win.owningApplication.processID==NSProcessInfo.processInfo.processIdentifier) {
                 found=YES;
                 SCContentFilter *f=[[SCContentFilter alloc] initWithDesktopIndependentWindow:win];
                 SCStreamConfiguration *c=[SCStreamConfiguration new];

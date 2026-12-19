@@ -5,9 +5,19 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene and a six-second Hickory House preview. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
+
+## 2.2 · 19 December 2026
+
+On arm64 macOS 15.7.7, the optimized universal build passed 126 CLI subprocess checks plus four concurrent editors, six distinct pack renders, four card exports, seven live panel captures, the native controls, album and original regressions. The fixture installer upgraded the recovered app and saver, restored their exact files, reinstalled and handled both an occupied shortcut and an app-only installation.
+
+Hickory House burned steadily at 30 and 60 updates per second. Stirring raised mean firelight from 0.567 to 0.716. The Workshop poker and desktop Shift interaction worked with snow disabled. The real sound checkbox controlled the saved preference, powered audio graph and offline PCM output. Disabling it returned the mixer to silence. Speaker playback was intentionally omitted. The loaded saver showed a moving fire with no interactive poker or sound.
+
+The installed command passed 170 MCP checks over stdio. The official TypeScript SDK 1.32.3 and client 2.6.0 tested tool listings, inspection, PNGs, applying an edit and undo. The latter ran with initialization, discovery and automatic negotiation. Disposable client homes confirmed a Claude Code 2.1.92 handshake and Codex CLI 0.166.0 registration and argument retrieval. We did not drive a model conversation, the ChatGPT desktop UI, or Grok. Personal client configurations stayed untouched.
+
+The [frame probe](../Diagnostics/Cadence.m) sampled its own preview behind ordinary windows. It delivered 58.5 distinct snow frames per second with the test settings, 58.0 at Fir Run and 58.4 at Hickory House. These figures describe preview windows only. The full-screen system host remained closed.
 
 ## 2.1 · 19 December 2026
 

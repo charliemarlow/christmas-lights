@@ -9,6 +9,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    let stokeButton = NSButton(title:"Stoke fire",target:nil,action:nil)
     let fields = NSPopUpButton()
     let value = NSTextField()
     let slider = NSSlider(value:0,minValue:0,maxValue:1,target:nil,action:nil)
@@ -86,7 +87,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         mount(hint,384,117,454,55)
         let note = NSTextField(labelWithString:"Settings are local. Try any change here before applying it.")
         note.font = .systemFont(ofSize:12,weight:.medium)
-        mount(note,20,94,815,20)
+        mount(note,20,94,560,20)
+        button(stokeButton,#selector(stoke),719,88,120)
         status.font = .systemFont(ofSize:12)
         mount(status,20,17,390,68)
         button(undo,#selector(undoEdit),413,26,127)
@@ -111,11 +113,13 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification:Notification) {
         timer?.invalidate(); timer = nil; lastPointer = nil
     }
+    @objc func stoke() { stage.hearth.stoke() }
     func animate() {
         guard let window, window.isVisible else { return }
         let now = ProcessInfo.processInfo.systemUptime
         let cursor = stage.convert(window.mouseLocationOutsideOfEventStream,from:nil)
-        let active = !stage.snowSettings.holdShift || NSEvent.modifierFlags.contains(.shift)
+        let needShift = stage.hearth.containsFire(cursor) || stage.snowSettings.holdShift
+        let active = !needShift || NSEvent.modifierFlags.contains(.shift)
         let point = window.isKeyWindow && stage.bounds.contains(cursor) && active ? cursor : nil
         stage.frame(min(0.065,now-lastTick),pointer:point,prior:lastPointer)
         lastPointer = point
@@ -243,6 +247,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func reflect() {
         let next = pending
+        stokeButton.isHidden = !next.flag("hearth")
         stage.apply(next)
         stage.frame(0)
         refreshField()

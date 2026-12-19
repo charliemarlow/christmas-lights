@@ -1,5 +1,14 @@
 # Christmas album
 
+## 2.2 · 19 December 2026 · A seat by the fire
+
+[![Hickory House, with glowing logs, a draped strand and four stockings](Cards/2.2.png)](Packs/hickory-house.json)
+
+- Stoke a [corner hearth](Docs/Hearth.md) with Shift or the Workshop button. Heat rises and cools, sparks fly and light spills onto the bricks.
+- Choose the corner, fuel, draft, flame color, stockings, garland and mantel lights. An optional synthesized crackle responds to stirring. It starts off. All previews and the saver stay silent.
+- Connect an agent to the [built-in MCP server](Docs/MCP.md) over local pipes. Browse the album, inspect the appearance and render PNG previews. Optional writes use a five-minute ticket for a particular edit, revision and process.
+- Copy a ready-to-merge JSON entry with `lights mcp config`. The app never changes another client’s configuration.
+
 ## 2.1 · 19 December 2026 · First tracks at Fir Run
 
 [![First tracks at Fir Run](Cards/2.1.png)](Packs/fir-run.json)

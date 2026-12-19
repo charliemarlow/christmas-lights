@@ -16,8 +16,9 @@ cadence=no
 for flag in "$@"; do
   case "$flag" in
     --visible-fixtures) ui+=(--visible-fixtures) ;;
+    --behind) export CHRISTMAS_LIGHTS_TEST_BEHIND=1 ;;
     --cadence) cadence=yes ;;
-    *) echo 'Use --visible-fixtures or --cadence' >&2; exit 2;;
+    *) echo 'Use --visible-fixtures, --cadence or --behind' >&2; exit 2;;
   esac
 done
 ./Scripts/install.sh --prefix "$prefix" --saver
@@ -44,6 +45,7 @@ PY
 "$program" --test-screen-saver-button
 CHRISTMAS_LIGHTS_HOME="$scratch/ui" "$program" --check-workshop ${ui[@]+"${ui[@]}"}
 python3 Tests/cli.py "$prefix/.local/bin/lights"
+python3 Tests/mcp.py "$prefix/.local/bin/lights"
 xcrun clang -O -fobjc-arc Diagnostics/SaverCheck.m -framework AppKit -framework ScreenSaver -framework QuartzCore -o "$scratch/SaverCheck"
 CHRISTMAS_LIGHTS_HOME="$scratch/saver" "$scratch/SaverCheck" "$cli" "$saver"
 "$cli" set snowWind -11 snowfall true snowDensity 2.5 > /dev/null
@@ -64,5 +66,9 @@ if [[ "$cadence" == yes ]]; then
   "$cli" pack apply fir-run >/dev/null
   "$out/Measure Snow" "$saver" 8 | tee "$scratch/fir-run.txt"
   grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/fir-run.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/hearth"
+  "$cli" pack apply hickory-house >/dev/null
+  "$out/Measure Snow" "$saver" 6 | tee "$scratch/hearth.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/hearth.txt"
 fi
 echo "Results in $scratch"

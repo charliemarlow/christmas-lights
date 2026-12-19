@@ -4,6 +4,8 @@ Start with the installed program. The CLI uses local files and needs neither a c
 
 ## Install and discover
 
+For an MCP client, see [the local setup guide](MCP.md). Get a machine-specific JSON snippet from `lights mcp config` and use read-only mode first. For CLI support questions, `lights doctor` reports local bundle and settings health without dumping the settings.
+
 Use an archive from a source you trust, verify its checksum and read the included installer before running it. The source tree has `Scripts/install.sh`. The macOS archive has `install.sh` next to the two bundles. Use `--saver` to include the passive companion. The installer doesn’t launch anything. There is no need for root privileges.
 
 ```bash

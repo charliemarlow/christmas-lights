@@ -53,6 +53,7 @@
     "riderStyle": "Mixed",
     "hearth": false,
     "village": false,
-    "santa": false
+    "santa": false,
+    "ornaments": []
   }
 }

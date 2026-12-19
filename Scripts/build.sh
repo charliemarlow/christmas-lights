@@ -13,6 +13,22 @@ elif [[ "$#" != 0 ]]; then
   echo 'Usage: Scripts/build.sh [--fast]' >&2
   exit 2
 fi
+if [[ "$#" == 0 ]]; then
+  python3 - <<'PY_CARD'
+from pathlib import Path
+import json, plistlib
+album=Path("Album")
+entries=json.loads((album/"Entries.json").read_bytes())
+v=plistlib.loads(Path("App/Info.plist").read_bytes())["CFBundleShortVersionString"]
+if not entries or entries[-1]["version"]!=v:
+    raise SystemExit("Add the release to Album/Entries.json before a universal build.")
+for item in entries:
+    if not (album/(item["version"]+".png")).is_file():
+        raise SystemExit("Missing album photo. Build --fast, run Scripts/photos.sh dev, then build again.")
+    if "pack" in item and not Path("Packs",item["pack"]+".json").is_file():
+        raise SystemExit("Missing album pack for "+item["version"])
+PY_CARD
+fi
 mkdir -p "$out"
 tmp="$(mktemp -d "$out/stage.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
@@ -24,6 +40,8 @@ cp App/AppIcon.icns "$app/Resources/"
 cp App/*.swift "$app/Resources/Source/App/"
 cp Shared/*.swift "$app/Resources/Source/Shared/"
 cp -R Album Packs "$app/Resources/"
+mkdir -p "$app/Resources/Examples"
+cp Examples/kite.json "$app/Resources/Examples/"
 ln -s ChristmasLights "$app/MacOS/lights"
 cp Saver/Info.plist "$saver/"
 cp Saver/thumbnail.png "$saver/Resources/"

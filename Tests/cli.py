@@ -166,6 +166,135 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     assert all(p["id"] != "ice-ribbon" for p in run("pack", "list")["packs"])
     print("PASS pack lifecycle, bounded geometry, symlink rejection, custom glass and %d distinct rendered packs" % len(ids))
 
+    # All plugin operations use a temporary pack directory and the signed app.
+    plugin_home = root / "Paper Workshop"
+    def paper(*args, **kw):
+        return run(*args, home=plugin_home, **kw)
+    entry = paper("plugin","list")["plugins"][0]
+    assert entry["id"] == "paper/1" and entry["permissions"] == []
+    assert paper("plugin","schema","paper/1")["maxItems"] == 8
+    assert "ornaments" in allowed
+    paper("plugin","schema","paper/2",error="unknown_plugin")
+    paper("plugin","new","paper/1","../lost",root/"lost.json",error="invalid_id")
+    template = root / "my-kite.json"
+    assert paper("plugin","new","paper/1","my-kite",template)["pack"]["id"]=="my-kite"
+    paper("plugin","new","paper/1","my-kite",template,error="cannot_create")
+    example = json.loads(template.read_text())
+    paper("pack","validate",template)
+    paper("pack","install",template)
+    assert paper("pack","show","my-kite")==example
+    sample = paper("plugin","sample",template,"--at","6")["poses"][0]
+    assert abs(sample["x"]-0.5)<1e-8 and abs(sample["phase"]-0.5)<1e-8
+    paper("plugin","sample",template,"--at","-1",error="usage")
+    paper("plugin","sample",template,"--at","inf",error="usage")
+    paper("plugin","sample",ext,error="no_plugin")
+    assert paper("pack","apply","my-kite","--dry-run")["changed"] == ["ornaments"]
+    assert not (plugin_home/"settings.json").exists()
+    initial = paper("inspect")
+    changed = paper("pack","apply","my-kite","--if-match",initial["revision"])
+    assert paper("get","ornaments")["value"]==example["settings"]["ornaments"]
+    paper("set","ornaments",'[{"plugin":"paper/1","plu\\u0067in":"paper/1"}]',error="duplicate_key")
+    bad_cases = []
+    one = example["settings"]["ornaments"][0]
+    layer = one["layers"][0]
+    for bad in [
+        {"plugin":"paper/0"}, {"name":"\n"}, {"duration":3}, {"seconds":1.999},
+        {"anchor":"mouse"}, {"interpolation":"function"}, {"copies":1.5},
+        {"size":145}, {"size":False}, {"script":"ignored"}, {"image":"file:///ignored"},
+        {"layers":[]}, {"layers":[dict(layer,fill="#FFFF")]},
+        {"layers":[dict(layer,src="https://invalid.example")]},
+        {"layers":[dict(layer,path=[[1,2],[0,0],[1,0]])]},
+        {"layers":[dict(layer,path=[[0,0]]*33)]},
+        {"layers":[dict(layer,path=[[0,0,1,1],[0,0],[1,0]])]},
+        {"layers":[dict(layer,path=[[0,0],[1,1,1],[1,0]])]},
+        {"layers":[layer]*13}, {"frames":[]}, {"frames":[[0,0,0,1,0,1]]},
+        {"frames":[[0,0,0,1,0,1],[0,1,1,1,0,1],[1,1,1,1,0,1]]},
+        {"frames":[[0,0,0,1,0,1],[1,1,1,True,0,1]]},
+        {"frames":[[0,0,0,1,0,1],[1,1,1,1,1081,1]]},
+        {"frames":[[0,0,0,1,0,1],[0.99,1,1,1,0,1]]}
+    ]:
+        bad_cases.append([dict(one,**bad)])
+    bad_cases += [[one, one], [dict(one,name=str(i)) for i in range(9)],
+                  [dict(one,name=str(i),copies=12) for i in range(5)],
+                  [dict(one,name=str(i),layers=[dict(layer,path=[[0,0]]*32)]*7) for i in range(2)]]
+    for i,bad in enumerate(bad_cases):
+        f = put(root/"bad-paper.json",dict(example,id="bad-art",settings={"ornaments":bad}))
+        error = paper("pack","install",f,error="invalid_plugin")
+        assert error["error"]["field"]=="ornaments" and not (plugin_home/"Packs/bad-art.json").exists(), i
+    assert changed["revision"]==paper("inspect")["revision"]
+    # A legitimate 384-segment drawing exceeds the pretty-printed budget.
+    # It should round-trip, retain a stable revision and undo successfully.
+    line = [[0.05,0.95]] + [[0.123456789,0.123456789,-0.09999999,-0.1234568,0.03,0.77999]] * 31
+    dense = [dict(one,layers=[dict(layer,path=line)] * 12)]
+    example2 = dict(example,id="dense",settings={"ornaments":dense})
+    assert len(json.dumps(example2,indent=4)) > 65536
+    fill_path = put(root/"dense.json",example2)
+    paper("pack","install",fill_path)
+    action = paper("pack","apply","dense","--if-match",changed["revision"])
+    data = (plugin_home/"settings.json").read_bytes()
+    assert len(data)<=65536 and action["revision"]==hashlib.sha256(data).hexdigest()
+    paper("preset","save","dense")
+    assert paper("preset","show","dense")["settings"]["ornaments"]==dense
+    saved = root/"large-export.json"
+    paper("export",saved)
+    assert len(saved.read_bytes())<=65536 and json.loads(saved.read_bytes())["settings"]["ornaments"]==dense
+    paper("rollback","--if-match",action["revision"])
+    assert paper("get","ornaments")["value"] == [one]
+    paper("pack","remove","dense")
+    # File revisions belong to a pack. Settings have a separate revision.
+    persisted = plugin_home/"Packs/my-kite.json"
+    original = persisted.read_bytes()
+    info = paper("pack","inspect","my-kite")
+    v0 = info["revision"]
+    assert v0 == hashlib.sha256(original).hexdigest() and info["history"]==[] and not info["builtIn"]
+    ex = root / "copy of my kite.json"
+    assert paper("pack","export","my-kite",ex)["revision"] == v0
+    assert ex.read_bytes()==original
+    paper("pack","export","my-kite",ex,error="cannot_create")
+    paper("pack","replace",ROOT/"Packs/first-wish.json","--if-match",v0,error="builtin")
+    paper("pack","replace",template,error="revision_required")
+    paper("pack","restore","my-kite","../escape","--if-match",v0,error="no_snapshot")
+    fresh = dict(example,name="Painted Kite")
+    replacement = put(root/"kite-update.json",fresh)
+    prior_settings = paper("inspect")
+    proposed = paper("pack","replace",replacement,"--dry-run")
+    assert proposed["changed"] and proposed["revision"]==v0
+    assert persisted.read_bytes()==original
+    edited = b"\n"+original+b"\n"
+    persisted.write_bytes(edited)
+    paper("pack","replace",replacement,"--if-match",v0,error="conflict")
+    assert persisted.read_bytes()==edited
+    v1 = paper("pack","inspect","my-kite")["revision"]
+    action1=paper("pack","replace",replacement,"--if-match",v1)
+    v2=action1["revision"]
+    assert persisted.read_bytes()==replacement.read_bytes()
+    assert v2==proposed["proposedRevision"] and paper("inspect")==prior_settings
+    paper("pack","apply","my-kite","--pack-revision",v1,error="conflict")
+    paper("pack","apply","my-kite","--pack-revision",v2,"--if-match",prior_settings["revision"],"--dry-run")
+    snapshot = action1["snapshot"]
+    assert paper("pack","inspect","my-kite")["history"]==[snapshot]
+    paper("pack","restore","my-kite",snapshot,error="revision_required")
+    paper("pack","restore","my-kite",snapshot,"--if-match",v1,error="conflict")
+    assert paper("pack","restore","my-kite",snapshot,"--dry-run")["proposedRevision"]==v1
+    assert paper("pack","restore","my-kite",snapshot,"--if-match",v2)["revision"]==v1
+    assert persisted.read_bytes()==edited
+    paths = [put(root/("design-"+str(i)+".json"),dict(example,name="Scene "+str(i))) for i in range(4)]
+    def update_pack(path):
+        return sp.run([str(cli),"pack","replace",str(path),"--if-match",v1],capture_output=True,
+                      env=dict(os.environ,CHRISTMAS_LIGHTS_HOME=str(plugin_home)), timeout=15).returncode
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        pack_codes=list(pool.map(update_pack,paths))
+    assert pack_codes.count(0)==1 and pack_codes.count(3)==3, pack_codes
+    version=paper("pack","inspect","my-kite")["revision"]
+    for i in range(8):
+        result=paper("pack","replace",paths[i%4],"--if-match",version)
+        version=result["revision"]
+    assert len(paper("pack","inspect","my-kite")["history"])==6
+    assert paper("inspect")==prior_settings
+    print("PASS guarded pack update and exact raw restore, six snapshots, four racing editors and no profile changes")
+    paper("pack","remove","my-kite")
+    print("PASS native paper authoring, %d invalid designs, compact files, revision and rollback"%len(bad_cases))
+
     run("pack","apply","north-pole")
     bundled = run("inspect")["settings"]
     assert all(bundled[k] for k in ("hearth","village","santa","forest","terrain"))
@@ -190,4 +319,4 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
         png(target,1360,1008)
     run("album", "card", "99", root/"no.png", error="no_card")
     print("PASS concurrent writers, 20-snapshot bound and %d rendered cards" % len(cards))
-    print("PASS %d CLI subprocess checks + 4 concurrent editors • %d settings" % (calls,len(settings)))
+    print("PASS %d CLI subprocess checks + 4 concurrent setting editors + 4 pack editors • %d settings" % (calls,len(settings)))

@@ -2,7 +2,7 @@
 # Build first. Snapshot only reviewed git files and explicit deliverables.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-git diff --quiet HEAD -- || { echo 'Commit the tested source before packaging.' >&2; exit 1; }
+git diff --quiet HEAD -- && [[ -z "$(git ls-files --others --exclude-standard -- App Shared Saver Album Packs Scripts Diagnostics Agents Cards Docs Examples Tests)" ]] || { echo 'Commit the tested source before packaging.' >&2; exit 1; }
 out="$PWD/build/release"
 app="$out/Christmas Lights.app"
 saver="$out/Christmas Lights.saver"
@@ -22,14 +22,22 @@ folder="$tmp/$name"
 mkdir -p "$folder/Diagnostics"
 cp -R "$app" "$saver" "$folder/"
 cp "$out/Measure Snow" Diagnostics/README.txt "$folder/Diagnostics"
-cp Scripts/install.sh README.md CHANGELOG.md PROGRESS.md "$folder/"
-cp -R Examples Docs Cards Packs "$folder/"
-if [[ -d Agents ]]; then cp -R Agents "$folder/"; fi
+git archive --format=tar HEAD Scripts/install.sh README.md CHANGELOG.md PROGRESS.md Examples Docs Cards Packs Agents | /usr/bin/tar -xf - -C "$folder"
+mv "$folder/Scripts/install.sh" "$folder/install.sh"
+rmdir "$folder/Scripts"
 git rev-parse HEAD > "$folder/COMMIT"
 export CHRISTMAS_LIGHTS_HOME="$tmp/fixture"
 "$cli" album card "$version" "$tmp/$name-Card.png"
 "$cli" schema > "$folder/Docs/settings.schema.json"
 "$cli" schema pack > "$folder/Docs/pack.schema.json"
+"$cli" plugin schema paper/1 > "$folder/Docs/paper-v1.schema.json"
+cmp "$folder/Cards/$version.png" "$tmp/$name-Card.png"
+for data in Album Packs; do
+  mkdir -p "$tmp/tracked"
+  git archive --format=tar HEAD "$data" | /usr/bin/tar -xf - -C "$tmp/tracked"
+  diff -rq "$tmp/tracked/$data" "$app/Contents/Resources/$data"
+done
+cmp "$folder/Examples/kite.json" "$app/Contents/Resources/Examples/kite.json"
 (cd "$tmp" && /usr/bin/zip -Xqry "$name-macOS.zip" "$name")
 git archive --format=zip --prefix="$name-source/" --output="$tmp/$name-source.zip" HEAD
 mkdir "$tmp/verify"

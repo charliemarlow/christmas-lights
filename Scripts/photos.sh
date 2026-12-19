@@ -20,3 +20,4 @@ shot 2.0 peppermint-sky 27
 shot 2.1 fir-run 5
 shot 2.2 hickory-house 6
 shot 2.3 midnight-mail 7.5
+shot 2.4 first-wish 4

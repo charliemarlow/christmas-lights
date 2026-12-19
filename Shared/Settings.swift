@@ -42,6 +42,7 @@ enum Kind {
     case color
     case palette
     case shape
+    case ornaments
 }
 
 struct Knob {
@@ -76,6 +77,8 @@ struct Knob {
         case .palette:
             s["type"] = "array"; s["maxItems"] = 24
             s["items"] = ["type": "string", "pattern": Self.colorRule]
+        case .ornaments:
+            s.merge(PaperOrnament.schema) { _, r in r }
         case .shape:
             let coordinate: Object = ["type": "number", "minimum": -6, "maximum": 6]
             func segment(_ n: Int) -> Object {
@@ -111,6 +114,8 @@ struct Knob {
             guard let s = value as? String, s.isEmpty || validColor(s) else { throw fail("#RRGGBB or an empty string to follow the theme") }
         case .palette:
             guard let s = value as? [String], s.count <= 24, s.allSatisfy(validColor) else { throw fail("a list of up to 24 #RRGGBB colors") }
+        case .ornaments:
+            _ = try PaperOrnament.decode(value)
         case .shape:
             guard let parts = value as? [[Any]], parts.isEmpty || (3...64).contains(parts.count) else {
                 throw fail("an empty list or 3–64 path segments")
@@ -127,6 +132,13 @@ struct Knob {
     func parse(_ text: String) throws -> Any {
         let result: Any
         switch kind {
+        case .ornaments:
+            let wrapped = Data(("{\"ornaments\":" + text + "}").utf8)
+            let doc = try Documents.parse(wrapped)
+            guard doc.count == 1, let field = doc["ornaments"] else {
+                throw LightError("invalid_json","Enter one array of ornaments.",key)
+            }
+            result = field
         case .color, .option:
             if text.first == "\"", let s = try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed) as? String {
                 result = s
@@ -251,6 +263,7 @@ enum Catalog {
         Knob("santaTrail", "Sleigh", "Starlight trail", .integer(0,90), 35),
         Knob("santaPaint", "Sleigh", "Sleigh lacquer", .color, "#B92438"),
         Knob("santaStars", "Sleigh", "Trail tint", .color, "#FFE493"),
+        Knob("ornaments", "Paper theatre", "Animated cutouts", .ornaments, [Object](), "Use a paper/1 pack or paste a validated array. Use [] to clear."),
         Knob("showCards", "Workshop", "New release cards", .toggle, true, pack: false),
         Knob("cardSeconds", "Workshop", "Card duration", .number(5,90), 32.0, "Dismiss after this many seconds.", pack: false)
     ] + SnowSettings.sliders.map { label, key, range, initial in

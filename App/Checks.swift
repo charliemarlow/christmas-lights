@@ -202,6 +202,16 @@ enum AppChecks {
         }
         try VillageChecks.run(controller:controller,workshop:workshop,store:store)
         try SleighChecks.run(controller:controller,workshop:workshop,store:store)
+        try PaperChecks.run(controller:controller,workshop:workshop,store:store)
+        if let root = workshop.window?.contentView {
+            workshop.choose("red-visitor")
+            workshop.groups.selectItem(withTitle:"Paper theatre")
+            workshop.refreshFields()
+            workshop.stage.reset()
+            for _ in 0..<270 { autoreleasepool { workshop.stage.frame(1/60) } }
+            try capture(root,"paper-workshop")
+            try PaperChecks.edit(workshop,store:store,capture:capture)
+        }
         if let root = workshop.window?.contentView {
             workshop.choose("midnight-mail")
             workshop.groups.selectItem(withTitle:"Sleigh")

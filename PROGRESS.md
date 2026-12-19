@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [2.3](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | 114 settings, animated village, boot prints, sleigh flights and North Pole |
+| [2.4](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | 115 controls, native Paper theatre editor, declarative animation, agent authoring tools and pack recovery |
+| [2.3](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 114 settings, animated village, boot prints, sleigh flights and North Pole |
 | [2.2](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Hearth, 86 settings, silent-by-default fire, native local MCP |
 | [2.1](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 67 settings, Fir Run, six tool images, physics, installation report |
 | [2.0](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 42 settings, Workshop, CLI, bounded packs, album, 59.2 displayed preview fps |
@@ -14,10 +15,10 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Animate hand-drawn paper ornaments from validated local packs and provide an authoring example.
-2. Give the Christmas album a browsing index and a way to share a moving picture.
-3. Make it easier to preserve and restore a look across different app versions.
-4. Repeat native UI, CLI, installation, rollback, saver and frame checks for each release.
+1. Turn the album into a browsable collection with an illustrated index and card exports.
+2. Render moving Christmas pictures locally using the live simulation.
+3. Give custom bulbs a visual editor and improve recovery across app versions.
+4. Retest native UI, command tools, installation, rollback, saver and frame delivery at each release.
 
 ## Sharing gates
 

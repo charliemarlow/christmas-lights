@@ -98,9 +98,20 @@ enum Documents {
             throw LightError("unsafe_directory", "Use a real directory for \(path.lastPathComponent).")
         }
     }
+    // Keep small documents pleasant to hand-edit. Whitespace in a large
+    // drawing must not put a valid plugin over the on-disk document limit.
+    static func encoded(_ doc: Object) throws -> Data {
+        let pretty = try jsonData(doc)
+        if pretty.count <= maxBytes { return pretty }
+        let compact = try jsonData(doc,pretty:false)
+        guard compact.count <= maxBytes else { throw LightError("too_large","Maximum file size is 64 KiB.") }
+        return compact
+    }
     static func create(_ doc: Object, _ file: URL) throws {
-        let data = try jsonData(doc)
-        guard data.count <= maxBytes else { throw LightError("too_large", "Maximum file size is 64 KiB.") }
+        try createBytes(encoded(doc),file)
+    }
+    static func createBytes(_ data: Data, _ file: URL) throws {
+        guard data.count <= maxBytes else { throw LightError("too_large","Maximum file size is 64 KiB.") }
         let fd = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw LightError("cannot_create", "Cannot create \(file.lastPathComponent). Choose an unused, writable location.") }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc:true)
@@ -212,12 +223,11 @@ final class WorkshopStore {
             let old = try read()
             if let expected, expected != old.revision { throw LightError("conflict", "Settings changed. Inspect again before applying this edit.") }
             let next = Look(replacing ? values : old.look.values.merging(values) { _, v in v })
-            let bytes = try jsonData(next.document)
-            guard bytes.count <= Documents.maxBytes else { throw LightError("too_large", "Resolved settings exceed 64 KiB.") }
+            let bytes = try Documents.encoded(next.document)
             if (old.look.values as NSDictionary).isEqual(to:next.values), old.exists { return old }
             try Documents.privateFolder(history)
             let staged = root.appendingPathComponent(".\(UUID().uuidString).json")
-            try Documents.create(next.document, staged)
+            try Documents.createBytes(bytes, staged)
             defer { try? Documents.manager.removeItem(at:staged) }
             let undo = history.appendingPathComponent("\(Int(Date().timeIntervalSince1970 * 1_000_000))-\(UUID().uuidString.lowercased().prefix(8)).json")
             guard try read().revision == old.revision else { throw LightError("conflict","Settings changed while preparing your edit. Retry.") }

@@ -51,6 +51,7 @@
     "hearth": false,
     "village": false,
     "santa": false,
-    "riders": 0
+    "riders": 0,
+    "ornaments": []
   }
 }

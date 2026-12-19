@@ -5,9 +5,21 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, a six-second Hickory House preview and eight seconds at North Pole. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, six seconds at Hickory House, eight seconds at North Pole and six seconds at The First Wish. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
+
+## 2.4 · 19 December 2026
+
+On arm64 macOS 15.7.7, the universal build passed 247 CLI subprocess checks, four competing settings writers, four pack writers, 192 native MCP checks, 12 distinct pack renders (including the local example), six album cards and 11 isolated captures. Commands ran through the installer’s actual shortcut inside a temporary home. The signed app hosted the native controls. The companion was loaded as a real ScreenSaverView.
+
+The new editor test exercised the time slider, size, duration, copy count, selected paint layer, color well, snow anchor and easing. It used the production writer directly for the chosen temporary file, avoiding a system save dialog. It reinstalled that pack, tested Apply and rejected a stale edit. An installed pack update preserved the exact original bytes, capped recovery at six snapshots and left the active look alone. Bad plugin payloads, a 384-segment design, compact exports and history restoration all ran against the actual CLI.
+
+The [optional authoring tests](Paper.md) made 3,510 checks including 34 invalid examples. The native CLI rejected another set of 29 invalid documents. Swift agreed with the JavaScript library on 48 sampled poses. The generated First Wish data matched the bundled file byte for byte. Both introductory command sequences ran with temporary profiles.
+
+The companion animated the actual sprites, reloaded a second plugin by CLI and released the old layers. The original bundles and the 2.3 archive both passed update and rollback tests. The installed 2.3 menu app and saver were also checked separately on the original Mac.
+
+The five background previews captured 17.4 distinct fps for test snow, 16.2 for Fir Run, 19.4 for Hickory House, 17.8 for North Pole and 18.8 for The First Wish. The Mac reported an already locked session. The display link ticked at 60 Hz. An unlocked visual retest is still needed. The lock-screen host was never invoked by these tests.
 
 ## 2.3 · 19 December 2026
 

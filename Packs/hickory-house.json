@@ -68,6 +68,7 @@
     "fireGlow": 1.1,
     "fireSparks": 14,
     "village": false,
-    "santa": false
+    "santa": false,
+    "ornaments": []
   }
 }

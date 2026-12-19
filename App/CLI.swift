@@ -7,8 +7,11 @@ struct CLI {
         "inspect", "doctor [--prefix ABSOLUTE_HOME]", "schema [pack]", "get KEY", "set KEY VALUE [KEY VALUE ...]", "validate FILE",
         "export [NEW_FILE]", "import FILE --if-match REV", "reset --if-match REV", "history", "rollback [ID] --if-match REV",
         "preset list", "preset save ID", "preset show ID", "preset apply ID --if-match REV", "preset remove ID",
-        "pack list", "pack validate FILE", "pack install FILE", "pack show ID", "pack apply ID", "pack remove ID",
+        "pack list", "pack validate FILE", "pack install FILE", "pack show ID", "pack apply ID [--pack-revision PACK_REV]", "pack remove ID",
+        "pack inspect ID", "pack export ID NEW.json", "pack replace FILE --if-match PACK_REV [--dry-run]",
+        "pack restore ID SNAPSHOT --if-match PACK_REV [--dry-run]",
         "preview NEW.png [--pack ID | --file FILE | --preset ID] [--at SECONDS] [--width W --height H --scale 1|2] [KEY VALUE ...]",
+        "plugin list", "plugin schema paper/1", "plugin new paper/1 ID NEW.json", "plugin sample FILE [--at SECONDS]",
         "album list", "album card VERSION NEW.png", "mcp [--allow-edits]", "mcp config [--allow-edits]"
     ]
     let store: WorkshopStore
@@ -50,6 +53,8 @@ struct CLI {
                     Get REV from inspect. Preview writes one new PNG and changes nothing.
                     Pass strings literally, booleans as true or false and arrays as JSON.
                     Use CHRISTMAS_LIGHTS_HOME=/absolute/folder for isolated settings.
+                    Pack replacement and restore use the PACK_REV from pack inspect.
+                    They change installed data only. Applying a look is a separate step.
                     mcp serves local JSON-RPC on stdio. It is read-only by default.
                     --allow-edits adds preview-bound apply and undo for appearance settings.
                     mcp config prints a local mcpServers JSON entry without editing other apps.
@@ -124,7 +129,10 @@ struct CLI {
         let desired = Look(replacing ? values : now.look.values.merging(values) { _,b in b })
         let keys = desired.values.keys.sorted().filter { jsonString(desired.values[$0]!) != jsonString(now.look.values[$0]!) }
         var result: Object = ["ok":true,"changed":keys,"dryRun":dry,"revision":now.revision]
-        if dry { result["settings"] = desired.values }
+        if dry {
+            _ = try Documents.encoded(desired.document)
+            result["settings"] = desired.values
+        }
         else {
             let written = try store.save(values,replacing:replacing,expected:now.revision)
             result["revision"] = written.revision
@@ -140,6 +148,7 @@ struct CLI {
             expected = try option("--if-match")
         }
         switch command {
+        case "plugin": return try plugin()
         case "doctor":
             let path = try option("--prefix") ?? FileManager.default.homeDirectoryForCurrentUser.path
             try finished()
@@ -150,7 +159,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album","mcp","hearth","village","sleigh"]]
+                    "settings":state.look.values,"format":1,"features":["preview","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }
@@ -207,14 +216,42 @@ struct CLI {
                 }
                 return ["ok":true,"packs":list]
             }
+            if op == "replace" || op == "restore" {
+                let dryRun=flag("--dry-run")
+                let revision=try option("--if-match")
+                let target:PackFile
+                if op=="replace" {
+                    let path=try only()
+                    target=try PackFile(file(path))
+                } else {
+                    let id=try next()
+                    let name=try only()
+                    target=try store.snapshot(id,name)
+                }
+                return try store.replacePack(target,expected:revision,dry:dryRun)
+            }
+            if op == "export" {
+                let id=try next()
+                let path=try only()
+                let item=try store.packFile(id)
+                try Documents.createBytes(item.data,file(path))
+                return ["ok":true,"id":id,"revision":item.revision,"file":path]
+            }
+            let packRevision = op=="apply" ? try option("--pack-revision") : nil
             let value = try only()
             switch op {
+            case "inspect": return try store.packInfo(value)
             case "validate","install":
                 let pack = try Pack(Documents.load(file(value)))
                 if op == "install" { try store.install(pack) }
                 return ["ok":true,"pack":pack.summary,"installed":op == "install"]
             case "show": return try store.pack(value).document
-            case "apply": return try apply(store.pack(value).settings)
+            case "apply":
+                let file=try store.packFile(value)
+                if let packRevision, file.revision != packRevision {
+                    throw LightError("conflict","Pack changed since preview. Inspect it again.")
+                }
+                return try apply(file.item.settings)
             case "remove": try store.remove(value,isPack:true); return ["ok":true,"id":value]
             default: throw usage()
             }

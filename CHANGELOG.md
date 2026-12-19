@@ -1,5 +1,15 @@
 # Christmas album
 
+## 2.4 · 19 December 2026 · A cardinal’s wish
+
+[![Rowan, a crescent moon and a falling star above the snow](Cards/2.4.png)](Packs/first-wish.json)
+
+- Paint each layer, add copies, choose a loop time and scrub the timeline in the [Paper theatre editor](Docs/Paper.md). Export just your cutouts as a new local pack.
+- Try **The red visitor**, **Honey Moon** and **The First Wish**. The desktop, Workshop, CLI and passive saver use the same bounded drawing engine.
+- Generate a starter with `lights plugin new paper/1 my-kite NEW.json`. Inspect the schema or sample a pose. The optional [authoring library](Agents/paper.mjs) and [example program](Agents/first-wish.mjs) generate data. The app never executes them.
+- Inspect, export, replace or restore [local packs](Docs/Packs.md). File revisions include whitespace changes and the last six versions stay available. Applying a scene is a separate decision.
+- Keep valid large drawings editable by using compact JSON when pretty printing would exceed the 64 KiB file limit.
+
 ## 2.3 · 19 December 2026 · Midnight on Bell Street
 
 [![Santa and three reindeer over Bell Street](Cards/2.3.png)](Packs/midnight-mail.json)

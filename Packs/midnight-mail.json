@@ -75,6 +75,7 @@
     "santaAltitude": 0.73,
     "santaPaint": "#BF1E3D",
     "santaTrail": 39,
-    "santaStars": "#FFE196"
+    "santaStars": "#FFE196",
+    "ornaments": []
   }
 }

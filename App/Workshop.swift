@@ -9,6 +9,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    private(set) var paperDesk:PaperDesk?
+    let paperButton = NSButton(title:"Edit cutouts…",target:nil,action:nil)
     let flyButton = NSButton(title:"Call Santa",target:nil,action:nil)
     let stokeButton = NSButton(title:"Stoke fire",target:nil,action:nil)
     let fields = NSPopUpButton()
@@ -84,6 +86,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         popup(choices,"Choices",#selector(optionSelected),16,139,356)
         slider.target = self; slider.action = #selector(adjusted); slider.isContinuous = true
         mount(slider,20,139,350,26)
+        button(paperButton,#selector(editPaper),15,136,175)
+        paperButton.toolTip = "Choose a character, edit its colors and scrub the timeline."
         hint.textColor = .secondaryLabelColor; hint.font = .systemFont(ofSize:12)
         mount(hint,384,117,454,55)
         let note = NSTextField(labelWithString:"Settings are local. Try any change here before applying it.")
@@ -114,6 +118,20 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func windowWillClose(_ notification:Notification) {
         timer?.invalidate(); timer = nil; lastPointer = nil
+    }
+    @objc func editPaper() {
+        let desk=PaperDesk(self)
+        paperDesk=desk
+        if let window, window.isVisible, let panel=desk.window {
+            window.beginSheet(panel)
+        }
+    }
+    func stagePaper(_ actors:[Object]) throws {
+        try Catalog.check(["ornaments":actors])
+        if jsonString(actors) == jsonString(base.look.values["ornaments"]!) {
+            draft.removeValue(forKey:"ornaments")
+        } else { draft["ornaments"]=actors }
+        reflect()
     }
     @objc func fly() { stage.sleigh.call() }
     @objc func stoke() { stage.hearth.stoke() }
@@ -213,6 +231,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         slider.setAccessibilityLabel(spec.label)
         toggle.title = spec.label
         toggle.isHidden = true; slider.isHidden = true; choices.isHidden = true
+        paperButton.isHidden = spec.key != "ornaments"
         hint.stringValue = spec.key + (spec.hint.isEmpty ? "" : "\n" + spec.hint)
         func range(_ lo:Double,_ hi:Double) {
             slider.minValue = lo; slider.maxValue = hi
@@ -228,7 +247,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
             choices.removeAllItems(); choices.addItems(withTitles:options)
             choices.selectItem(withTitle:look.string(spec.key)); choices.isHidden = false
         case .color: value.placeholderString = "Theme color or #RRGGBB"
-        case .shape,.palette: value.placeholderString = "JSON array"
+        case .shape,.palette,.ornaments: value.placeholderString = "JSON array"
         }
     }
     @objc func submitValue() {

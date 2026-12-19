@@ -175,6 +175,7 @@ final class HolidayStage: NSView {
     let hearth: HearthView
     let village: VillageView
     let sleigh: SleighView
+    let theatre: PaperTheatre
     let night: HolidayNight
     let snow: SnowCanvas
     let lights: Lights
@@ -208,6 +209,7 @@ final class HolidayStage: NSView {
         hearth = HearthView(frame:bounds)
         village = VillageView(frame:bounds)
         sleigh = SleighView(frame:bounds)
+        theatre = PaperTheatre(frame:bounds)
         night = HolidayNight(frame:bounds)
         snow = SnowCanvas(frame:bounds)
         lights = Lights(frame:bounds)
@@ -225,6 +227,7 @@ final class HolidayStage: NSView {
         addSubview(sleigh)
         addSubview(snow)
         addSubview(village.street)
+        addSubview(theatre)
         addSubview(hearth)
         addSubview(lights)
         #if !SAVER
@@ -237,6 +240,7 @@ final class HolidayStage: NSView {
         village.alphaValue = opacity
         village.street.alphaValue = opacity
         sleigh.alphaValue = opacity
+        theatre.alphaValue = opacity
         hearth.alphaValue = opacity
         snow.alphaValue = opacity * look.number("snowOpacity")
         snow.grove.alphaValue = snow.alphaValue
@@ -246,6 +250,7 @@ final class HolidayStage: NSView {
         hearth.apply(next)
         village.apply(next)
         sleigh.apply(next)
+        theatre.apply(next)
         if !desktop { night.look = next }
         snow.look = next
         snowSettings = next.snow
@@ -267,6 +272,7 @@ final class HolidayStage: NSView {
         hearth.reset()
         village.reset()
         sleigh.reset()
+        theatre.reset()
         lights.phase = 0
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
@@ -281,6 +287,9 @@ final class HolidayStage: NSView {
             snow.isHidden || snow.model.heights.isEmpty ? 0 : snow.model.surface(x)
         }
         sleigh.step(dt)
+        theatre.step(dt) { x in
+            snow.isHidden || snow.model.heights.isEmpty ? 0 : snow.model.surface(x)
+        }
         sinceLight += dt
         phase += dt * look.number("twinkleSpeed")
         if !lights.isHidden && sinceLight >= 0.030 && (sinceLight >= 1 || (!lights.paused && lights.intensity > 0)) {

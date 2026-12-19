@@ -65,6 +65,7 @@
     "streetLamps": true,
     "carolers": 4,
     "villageLights": true,
-    "santa": false
+    "santa": false,
+    "ornaments": []
   }
 }

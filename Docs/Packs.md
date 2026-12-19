@@ -53,6 +53,41 @@ The outline closes automatically. A path takes 3–64 segments including the ini
 - Packs contain data. The loader has no scripting language, remote asset downloader, file references, subprocess hooks or executable extensions. It disallows keys marked `x-pack: false` in `lights schema`, including the desktop power switch and Shift requirement. The app’s own settings and presets have more authority. Review those before importing.
 - The three built-ins are stored in [Packs](../Packs). [Examples](../Examples) contains extra recipes that exercise local installation.
 
+## A pack can move
+
+[Paper theatre](Paper.md) adds a drawing engine called `paper/1` inside a format 1 pack. Ask `lights plugin list` what this build supports. You can create a starter from the installed app with `lights plugin new paper/1 your-id NEW.json`. The design editor and CLI produce the same local data format.
+
+## Update your own pack
+
+A pack revision describes the exact bytes of one installed file. A settings revision describes the desktop. Inspect both when you want to apply an edited design. This example uses an isolated profile and Bash. It never changes your normal packs or desktop.
+
+```bash
+(
+  set -eu
+  lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
+  dir="$(mktemp -d)"
+  export CHRISTMAS_LIGHTS_HOME="$dir/profile"
+  getfield() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+  "$lights" plugin new paper/1 my-kite "$dir/kite.json"
+  "$lights" pack install "$dir/kite.json"
+  "$lights" pack export my-kite "$dir/copy.json"
+  old=$("$lights" pack inspect my-kite | getfield revision)
+  sed 's/#E73349/#104CB1/g' "$dir/copy.json" > "$dir/blue.json"
+  "$lights" preview "$dir/proof.png" --file "$dir/blue.json" --at 6
+  "$lights" pack replace "$dir/blue.json" --dry-run --if-match "$old"
+  save=$("$lights" pack replace "$dir/blue.json" --if-match "$old")
+  updated=$(echo "$save" | getfield revision)
+  undo=$(echo "$save" | getfield snapshot)
+  state=$("$lights" inspect | getfield revision)
+  "$lights" pack apply my-kite --pack-revision "$updated" --if-match "$state" --dry-run
+  "$lights" pack restore my-kite "$undo" --if-match "$updated"
+  "$lights" pack export my-kite "$dir/restored.json"
+  cmp "$dir/copy.json" "$dir/restored.json"
+)
+```
+
+Replacement and restore accept user packs only. They keep the last six prior versions per ID in the local **Pack History** folder. `pack inspect ID` lists snapshots, newest first. The first writer to use a current revision wins. Even a whitespace change invalidates a revision. For an active look, review the settings diff and run the guarded `pack apply` without `--dry-run` only when ready. Installing, editing or removing a pack leaves the desktop unchanged.
+
 ## Design notes
 
 Both native targets compile [Shared](../Shared). The settings catalog defines validation, CLI schema and the native control type for each knob. Add a bounded field there, consume it in the renderer, add a recipe and test both the desktop and saver. Keep the saver passive and silent. Keep personal files and screenshots out of the source tree. Render album photographs with the bundled CLI.

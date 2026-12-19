@@ -91,6 +91,7 @@
     "fireColor": "#FF6718",
     "fireGlow": 1.1,
     "fireSparks": 14,
-    "villageRoof": "#4D314B"
+    "villageRoof": "#4D314B",
+    "ornaments": []
   }
 }

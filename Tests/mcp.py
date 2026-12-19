@@ -149,6 +149,9 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         verify(flight["settings"]["santaTeam"] == 5 and flight["settings"]["villageCount"] == 4,
                "Combined scene preview")
         tool("preview", {"settings":{"carolers": 19}}, "invalid_value")
+        paper = tool("preview", {"pack":"red-visitor","seconds":4.5}, image=True)
+        verify(paper["settings"]["ornaments"][0]["plugin"]=="paper/1","Cardinal plugin")
+        tool("preview", {"settings":{"ornaments":[{"plugin":"paper/2"}]}}, "invalid_plugin")
         verify(invoke("inspect") == original, "Read-only server wrote settings")
         close()
     finally:

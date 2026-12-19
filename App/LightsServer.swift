@@ -115,6 +115,7 @@ final class LightsServer {
             }
             let delta = patch.filter { jsonString($0.value) != jsonString(state.look.values[$0.key]!) }
             let look = Look(state.look.values.merging(delta) { _, new in new })
+            _ = try Documents.encoded(look.document)
             let bytes = try withPrivatePNG {
                 try Studio.render(look:look,width:800,height:400,time:seconds,scale:1,to:$0)
             }

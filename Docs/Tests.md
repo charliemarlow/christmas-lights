@@ -9,6 +9,18 @@ Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isol
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
 
+## 2.8 · 19 December 2026
+
+The universal build on an Apple silicon Mac with macOS 15.7.7 passed 379 CLI process checks, four simultaneous settings writers, four pack editors, 305 MCP checks, 16 distinct pack renders (15 bundled and one installed), ten album cards and 20 isolated window captures.
+
+The Workshop caught 83 flakes, shook 83 free and exercised the heat lamp, blower, capacity and enable controls. In Winter Gale, 119 catches and 83 releases accompanied 596 lifted grains. A separate test filled all 1,800 airborne slots and queued 48 deposits. Opening 11 slots released exactly 11 grains. The remaining 37 came free when slots reopened. A strong westward wind lifted 916 grains without changing combined ground and airborne mass at takeoff. The real, invisible companion preview showed loaded branches and moving crystal paths, rebuilt after resizing and cleared all three weather effects on switching to Fir Run.
+
+The [weather tutorial](Weather.md) recreated the two published PNGs byte for byte and generated a three-frame contact sheet without writing settings. The standalone 2.7 source archive rebuilt and passed the fixture suite with identical card bytes and four schemas.
+
+Every one of the 13 packs bundled in 2.7 reproduced byte-identical frames in 2.8 at 536 × 264 after 5.4 seconds from isolated defaults. The upgrade, exact rollback and reinstall checks passed from both the recovered 1.6 pair and 2.7. Both MCP SDKs passed in four modes. Local Claude Code and Codex CLI registration, 3,510 paper authoring checks and 48 cross-language pose comparisons passed.
+
+The Mac reported an already locked session. Distinct delivered preview rates were 17.7 fps (test snow), 16.5 (Fir Run), 18.7 (Hickory House), 15.8 (North Pole), 19.3 (The First Wish) and 18.7 (Winter Gale). Display-link callbacks ran at 60 Hz. Identical settings gave 16.7 fps in 2.7 and 19.1 in 2.8. Repeat in an unlocked session. These tests never launch the full-screen lock host.
+
 ## 2.7 · 19 December 2026
 
 On the Apple silicon test Mac with macOS 15.7.7 the universal app passed 344 CLI process checks, four simultaneous setting writers, four pack editors, 290 MCP checks, 14 distinct pack renders, nine album cards and 17 isolated native window captures.

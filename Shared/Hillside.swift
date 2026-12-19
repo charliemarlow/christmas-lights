@@ -9,6 +9,7 @@ final class Hillside {
         let x, size, phase: CGFloat
         var growth: CGFloat
     }
+    let boughs=Boughs()
     let background = CALayer(), foreground = CALayer()
     private let snowRim = CAShapeLayer(), shadow = CAShapeLayer()
     private let cold = CAGradientLayer(), edge = CAShapeLayer()
@@ -56,6 +57,7 @@ final class Hillside {
         foreground.addSublayer(spray)
     }
     func reset() {
+        boughs.reset()
         background.sublayers = nil
         trees.removeAll()
         for figure in figures { figure.removeFromSuperlayer() }
@@ -66,7 +68,7 @@ final class Hillside {
         lastSurface = -1
     }
     func setup(size:CGSize,look:Look) {
-        let keys = ["forest","forestDensity","terrainSeed","treeHeight","treeColor","treeLights","bulbPalette","lightsTheme","riders","riderStyle","riderScale","terrain"]
+        let keys = ["branchSnow","forest","forestDensity","terrainSeed","treeHeight","treeColor","treeLights","bulbPalette","lightsTheme","riders","riderStyle","riderScale","terrain"]
         let signature = "\(size.width).\(size.height)." + jsonString(keys.map { look.values[$0]! })
         guard signature != lastConfiguration else { return }
         reset()
@@ -87,7 +89,7 @@ final class Hillside {
             let base = look.color("treeColor",.systemGreen)
             let colors = look.palette
             let variants = (0..<9).map { i in
-                HillsideArt.spruce(seed:seed+i*23,color:base,palette:colors,lights:look.flag("treeLights") && (i%3 == 1 || i == 6))
+                HillsideArt.spruce(seed:seed+i*23,color:base,palette:colors,lights:look.flag("treeLights") && (i%3 == 1 || i == 6),activeSnow:look.flag("branchSnow"))
             }
             var random = WinterRandom(seed)
             let clusters = max(1,Int(size.width/190))
@@ -113,6 +115,7 @@ final class Hillside {
                 trees.append(Tree(layer:pine,x:x,size:height,phase:random.range(0,6.28),growth:0))
             }
         }
+        if look.flag("branchSnow") { boughs.setup(trees,width:size.width) }
         for _ in 0..<look.int("riders") {
             let figure = CALayer()
             let scale = look.number("riderScale")
@@ -132,6 +135,7 @@ final class Hillside {
             let delta = lastSurface < 0 ? 0.08 : min(0.20,time-lastSurface)
             lastSurface = time
             visibleTrees = 0
+            if boughs.enabled { boughs.rebuild() }
             for i in trees.indices {
                 var tree = trees[i]
                 let h = field.surface(tree.x,radius:3)
@@ -139,12 +143,13 @@ final class Hillside {
                 tree.growth += min(max(-delta*0.9,target-tree.growth),delta*(0.24+CGFloat(i%5)*0.045))
                 let layer = tree.layer
                 layer.isHidden = tree.growth < 0.08 || h < 1
+                let sway = -wind*0.068-0.015*sin(time*1.25+Double(tree.phase))+boughs.flex(i)
                 if !layer.isHidden {
                     visibleTrees += 1
                     layer.position = CGPoint(x:tree.x,y:h-2.8)
-                    let sway = -wind*0.068-0.015*sin(time*1.25+Double(tree.phase))
                     layer.setAffineTransform(CGAffineTransform(rotationAngle:sway).scaledBy(x:tree.growth,y:tree.growth))
                 }
+                if boughs.enabled { boughs.position(index:i,tree:tree,angle:sway,capacity:configuration.branchCapacity) }
                 trees[i] = tree
             }
             let rim = CGMutablePath()

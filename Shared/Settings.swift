@@ -209,6 +209,16 @@ enum Catalog {
         Knob("snowGravity", "Snow physics", "Gravity", .number(100,940), 420.0, "Acceleration of lifted grains in points per second squared."),
         Knob("snowDrag", "Snow physics", "Air resistance", .number(0,2.5), 0.24),
         Knob("snowGust", "Snow physics", "Gust strength", .number(0,110), 12.0, "A spatially varying crosswind in points per second."),
+
+        Knob("branchSnow", "Winter weather", "Catch snow on trees", .toggle, false, "Snowfall and a forest are needed. The blower shakes branches and the heat lamp melts collected powder."),
+        Knob("branchCapacity", "Winter weather", "Grains per bough", .integer(1,14), 6, "Full branches shed clumps into the drift."),
+        Knob("branchCatch", "Winter weather", "Chance of catching a flake", .number(0,1), 0.82),
+        Knob("branchShake", "Winter weather", "Wind release threshold", .number(12,210), 76.0, "Wind in points per second that can shake loose powder."),
+        Knob("branchRecoil", "Winter weather", "Branch rebound", .number(0,2), 1.0, "Flex under gusts, then spring back when snow drops."),
+        Knob("spindrift", "Winter weather", "Blow powder off ridges", .number(0,1), 0.0, "Lift loose grains from high ground in strong wind."),
+        Knob("snowStreaks", "Winter weather", "Wind streak length", .number(0,1), 0.0, "Trace a short line behind windblown snow."),
+        Knob("snowCrystal", "Winter weather", "Crystal flakes", .number(0,1), 0.0, "Choose the fraction of close flakes that grow six arms."),
+        Knob("crystalScale", "Winter weather", "Crystal size", .number(0.65,1.85), 1.0),
         Knob("snowFlutter", "Snow physics", "Flutter", .number(0,45), 17.0),
         Knob("snowCohesion", "Snow physics", "Cohesion", .integer(1,5), 2, "Stable separation in snow cells. Lower for dry powder."),
         Knob("snowRestitution", "Snow physics", "Bounce", .number(0,0.7), 0.16, "Fraction of impact velocity retained after a hard landing."),
@@ -333,6 +343,15 @@ struct Look {
         settings.gravity = number("snowGravity")
         settings.drag = number("snowDrag")
         settings.gust = number("snowGust")
+        settings.branchSnow = flag("branchSnow")
+        settings.branchCapacity = int("branchCapacity")
+        settings.branchCatch = number("branchCatch")
+        settings.branchShake = number("branchShake")
+        settings.branchRecoil = number("branchRecoil")
+        settings.spindrift = number("spindrift")
+        settings.streaks = number("snowStreaks")
+        settings.crystals = number("snowCrystal")
+        settings.crystalScale = number("crystalScale")
         settings.flutter = number("snowFlutter")
         settings.bounce = number("snowRestitution")
         settings.settling = number("snowSettleRate")

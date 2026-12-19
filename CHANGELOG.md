@@ -1,5 +1,14 @@
 # Christmas album
 
+## 2.8 · 19 December 2026 · A shake of the spruces
+
+[![Skiers heading down the Winter Gale run](Cards/2.8.png)](Docs/Weather.md)
+
+- Snow catches on six moving tiers of each spruce. Caps grow around the landing points. Full branches shed clumps, and gusts lift powder from the ridge.
+- Shake the trees in the Workshop, brush them with the blower or melt just one branch. The passive saver shares the weather.
+- Nine [weather controls](Docs/Weather.md) tune the loads, wind threshold, recoil, ridge erosion, streaks and six-armed crystals. The original look keeps the effects off.
+- **Powder Day** and **Winter Gale** join the pack shelf. Glass-only designs leave the weather alone.
+
 ## 2.7 · 19 December 2026 · Bells from the glass studio
 
 [![Five magnified Carillon bells](Cards/2.7.png)](Docs/Glass.md)

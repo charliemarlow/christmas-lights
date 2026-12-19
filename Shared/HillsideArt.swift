@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 
 enum HillsideArt {
-    static func spruce(seed:Int, color:NSColor, palette:[NSColor], lights:Bool) -> CGImage {
+    static func spruce(seed:Int, color:NSColor, palette:[NSColor], lights:Bool, activeSnow:Bool=false) -> CGImage {
         Ink.bitmap(80,116) { pen in
             var random = WinterRandom(seed)
             let c = pen.c
@@ -33,6 +33,8 @@ enum HillsideArt {
                 pen.poly(branch,green)
                 pen.poly([(center,top),(right-4,h+10),(right,h+3-lip),(center+w*0.32,h+5),(center+w*0.24,h+2)],shade)
                 // Sunlit, scalloped snow rests on each branch.
+                c.saveGState()
+                if activeSnow { c.setAlpha(0.34) }
                 c.setFillColor(rim)
                 c.move(to:CGPoint(x:center,y:top+2))
                 c.addCurve(to:CGPoint(x:left+0.7,y:h+8+lip),control1:CGPoint(x:center-w*0.33,y:top-8),control2:CGPoint(x:left+6,y:h+14))
@@ -51,6 +53,7 @@ enum HillsideArt {
                 for _ in 0..<5 {
                     pen.dot(center+random.range(-0.68,0.68)*w,h+random.range(3.0,8.0),random.range(0.45,1.05),snow.copy(alpha:0.64)!)
                 }
+                c.restoreGState()
                 if lights && tier < 5 {
                     for j in 0..<(5-tier/2) {
                         let position = CGFloat(j)/CGFloat(4-tier/2)

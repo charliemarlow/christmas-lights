@@ -33,3 +33,4 @@ if [[ ! -e Album/2.7.png ]]; then
   "$cli" glass proof "$work/2.7.png" --pack carillon
   cp -n "$work/2.7.png" Album/2.7.png
 fi
+shot 2.8 winter-gale 9.65

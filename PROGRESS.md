@@ -4,7 +4,8 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [2.7](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Native glass drawing, 10 outlines, 2 new packs, curve editing, magnified proofs and a second declarative plugin descriptor |
+| [2.8](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Snow-loaded branches, ridge erosion, rotating crystals, nine controls and two new ski runs |
+| [2.7](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Native glass drawing, 10 outlines, 2 new packs, curve editing, magnified proofs and a second declarative plugin descriptor |
 | [2.6](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Silent APNG loops, Workshop player and frame picker, CLI animation export and MCP filmstrips |
 | [2.5](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Seven cards, a visual index, keyboard navigation, animated page turns and PNG exports |
 | [2.4](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | 115 controls, native Paper theatre editor, declarative animation, agent authoring tools and pack recovery |
@@ -18,10 +19,10 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 
 ## Next up
 
-1. Catch snow on pine boughs and model powder shaken loose by winter gusts.
-2. Improve recovery when installing an older release after editing newer settings.
+1. Make settings readable by earlier versions during a rollback and keep an exact path back.
+2. Browse saved looks in the Workshop and compare them before applying one.
 3. Compose parts of multiple packs without editing raw JSON.
-4. Recheck app, CLI, agent tools, installation, rollback and passive saver frame delivery for each release.
+4. Recheck the app, CLI, agent tools, install, rollback and passive saver delivery for each release.
 
 ## Sharing gates
 

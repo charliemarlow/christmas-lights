@@ -60,9 +60,10 @@ final class SnowCanvas: NSView {
     private var opacity = 1.0
     private let grit = [CAShapeLayer(),CAShapeLayer(),CAShapeLayer()]
     let hillside = Hillside()
+    let weather=CrystalLayer()
     let grove = NSView(frame:.zero)
     var model: SnowField { field }
-    func clearSnow() { field.clear(); elapsedBank = 1 }
+    func clearSnow() { field.clear();hillside.boughs.clear(); elapsedBank = 1 }
     private var field = SnowField()
     private let bank = CAShapeLayer()
     private let shades = (0..<3).map { _ in CAShapeLayer() }
@@ -79,7 +80,7 @@ final class SnowCanvas: NSView {
         grove.layer?.addSublayer(hillside.background)
         ([bank] + shades).forEach { layer?.addSublayer($0) }
         layer?.addSublayer(hillside.foreground)
-        (grit + flakes).forEach { layer?.addSublayer($0) }
+        ([weather.streaks]+grit+flakes+[weather.crystals]).forEach { layer?.addSublayer($0) }
         updateColors()
     }
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -92,6 +93,7 @@ final class SnowCanvas: NSView {
         shades[1].fillColor = tint.withAlphaComponent(0.82).cgColor
         shades[2].fillColor = NSColor(srgbRed: 0.64, green: 0.80, blue: 0.91, alpha: 0.30).cgColor
         for i in 0..<3 { grit[i].fillColor = shades[i].fillColor }
+        weather.tint(tint)
         alphaValue = opacity
         flakes[0].fillColor = tint.withAlphaComponent(0.54).cgColor
         flakes[1].fillColor = tint.withAlphaComponent(0.90).cgColor
@@ -99,6 +101,7 @@ final class SnowCanvas: NSView {
     }
     func reset() {
         hillside.reset()
+        weather.clear()
         field = SnowField()
         geometry = .zero
         elapsedBank = 1
@@ -114,12 +117,12 @@ final class SnowCanvas: NSView {
             geometry = bounds.size
             field.layout(geometry)
             hillside.setup(size:geometry,look:look)
-            (flakes+grit).forEach { $0.frame = bounds }
+            (flakes+grit+[weather.crystals,weather.streaks]).forEach { $0.frame = bounds }
             let driftFrame = CGRect(x: 0, y: 0, width: bounds.width, height: min(bounds.height, CGFloat(SnowField.rows) * SnowField.cell + 2))
             ([bank] + shades).forEach { $0.frame = driftFrame }
             elapsedBank = 1
         }
-        field.tick(dt, settings: settings, pointer:pointer, prior:prior)
+        field.tick(dt, settings: settings, pointer:pointer, prior:prior,boughs:hillside.boughs)
         hillside.update(field:field,configuration:settings)
         if !field.airborne.isEmpty {
             let dust = (0..<3).map { _ in CGMutablePath() }
@@ -129,12 +132,7 @@ final class SnowCanvas: NSView {
             for i in 0..<3 { grit[i].path = dust[i] }
         } else { for layer in grit where layer.path != nil { layer.path = nil } }
         let falling = [CGMutablePath(), CGMutablePath()]
-        let size = CGFloat(settings.values[2])
-        for f in field.flakes {
-            let r = f.radius * size
-            guard f.y - r < bounds.height else { continue }
-            falling[f.radius > 1.25 ? 1 : 0].addEllipse(in: CGRect(x: f.x-r, y: f.y-r, width: 2*r, height: 2*r))
-        }
+        weather.draw(field.flakes,clock:field.clock,settings:settings,bounds:bounds,falling:falling)
         for i in 0..<2 { flakes[i].path = falling[i] }
 
         elapsedBank += dt
@@ -194,7 +192,8 @@ final class HolidayStage: NSView {
         let local = pointer.flatMap { p -> CGPoint? in
             guard !snow.isHidden, snowSettings.values[4] >= Double(SnowField.cell),
                   look.flag("toolCursor"), bounds.contains(p),
-                  p.y <= CGFloat(SnowField.rows)*SnowField.cell+snowSettings.values[5] else { return nil }
+                  p.y <= CGFloat(SnowField.rows)*SnowField.cell+snowSettings.values[5] ||
+                  (snowSettings.tool != .snowmaker && snow.hillside.boughs.nearPowder(p,radius:snowSettings.values[5])) else { return nil }
             return p
         }
         tool.paint(tool:snowSettings.tool,point:local,scale:look.number("toolScale"),desktop:desktop)
@@ -259,7 +258,7 @@ final class HolidayStage: NSView {
         snowSettings.holdShift = true
         #endif
         snow.isHidden = !next.flag("snowfall")
-        snow.grove.isHidden = snow.isHidden || !next.flag("forest") || !next.flag("terrain")
+        snow.grove.isHidden = snow.isHidden || !next.flag("forest")
         snow.grove.alphaValue = snow.alphaValue
         lights.configure(next, animateEdges:animated)
         lights.isHidden = !desktop && (!next.flag("lightsPowered") || next.int("lightsEdgeMask") == 0)

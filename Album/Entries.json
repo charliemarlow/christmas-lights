@@ -69,5 +69,13 @@
     "note": "Drag a curve to shape a bulb. Paint a new strand, adjust the spacing and save a pack you can share. The Glass studio comes with ten starting shapes.",
     "caption": "Five Carillon bells, magnified to show the glass, filament and reflection.",
     "pack": "carillon"
+  },
+  {
+    "version": "2.8",
+    "date": "19 December 2026",
+    "title": "A shake of the spruces",
+    "note": "The spruces have caught the night’s snowfall. Watch a gust sweep the ridge, or press Shake trees in the Workshop to start a small, local blizzard.",
+    "caption": "Six-armed flakes and a gust of loose powder on the Winter Gale run.",
+    "pack": "winter-gale"
   }
 ]

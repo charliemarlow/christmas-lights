@@ -15,6 +15,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let filmButton=NSButton(title:"Postcard…",target:nil,action:nil)
     private(set) var paperDesk:PaperDesk?
     let paperButton = NSButton(title:"Edit cutouts…",target:nil,action:nil)
+    let shakeButton=NSButton(title:"Shake trees",target:nil,action:nil)
+    let tip=NSTextField(labelWithString:"Try changes here before applying them.")
     let flyButton = NSButton(title:"Call Santa",target:nil,action:nil)
     let stokeButton = NSButton(title:"Stoke fire",target:nil,action:nil)
     let fields = NSPopUpButton()
@@ -94,7 +96,9 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         paperButton.toolTip = "Choose a character, edit its colors and scrub the timeline."
         hint.textColor = .secondaryLabelColor; hint.font = .systemFont(ofSize:12)
         mount(hint,384,117,454,55)
-        let note = NSTextField(labelWithString:"Try changes here before applying them.")
+        let note = tip
+        button(shakeButton,#selector(shakeTrees),15,88,149)
+        shakeButton.toolTip="Drop the powder that has collected on the branches."
         note.font = .systemFont(ofSize:12,weight:.medium)
         mount(note,20,94,296,20)
         button(glassButton,#selector(designGlass),313,88,145)
@@ -165,6 +169,7 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         } else { draft["ornaments"]=actors }
         reflect()
     }
+    @objc func shakeTrees() { stage.snow.hillside.boughs.jostle() }
     @objc func fly() { stage.sleigh.call() }
     @objc func stoke() { stage.hearth.stoke() }
     func animate() {
@@ -301,6 +306,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     }
     func reflect() {
         let next = pending
+        tip.isHidden=next.flag("branchSnow") && next.flag("forest") && next.flag("snowfall") && next.number("snowDriftDepth")>=2.5
+        shakeButton.isHidden = !tip.isHidden
         flyButton.isHidden = !next.flag("santa")
         stokeButton.isHidden = !next.flag("hearth")
         stage.apply(next)

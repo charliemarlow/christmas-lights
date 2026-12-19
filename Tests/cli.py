@@ -419,6 +419,29 @@ with tempfile.TemporaryDirectory(prefix="holiday-tests-") as tmp:
     paper("pack","remove","my-kite")
     print("PASS native paper authoring, %d invalid designs, compact files, revision and rollback"%len(bad_cases))
 
+    weather=root/"Winter weather"
+    def frost(*args,**options): return run(*args,home=weather,**options)
+    cold=frost("inspect")
+    assert not any(cold["settings"][k] for k in ("snowCrystal","snowStreaks","spindrift","branchSnow"))
+    for k,v in (("snowCrystal",1.1),("snowStreaks",-1),("spindrift","false"),("branchSnow",1),
+                ("branchCapacity",0),("branchCapacity",2.5),("branchCapacity",15),("branchCatch",-0.01),
+                ("branchShake",211),("branchRecoil",2.01),("crystalScale",0.64)):
+        frost("set",k,v,error="invalid_value")
+    assert frost("inspect")==cold
+    frost("pack","apply","winter-gale")
+    gust=frost("inspect")
+    assert gust["settings"]["branchSnow"] and gust["settings"]["snowGust"]==62
+    frost("pack","apply","carillon")
+    assert frost("get","branchCapacity")["value"]==6 and frost("get","snowStreaks")["value"]==0.74
+    frost("set","branchCatch",0.52,"crystalScale",1.5,"branchShake",43,"branchRecoil",1.3)
+    assert frost("get","branchCatch")["value"]==0.52
+    exports=root/"editable-winter.json"
+    frost("export",exports)
+    frost("pack","apply","fir-run")
+    assert not any(frost("inspect")["settings"][k] for k in ("snowCrystal","snowStreaks","spindrift","branchSnow"))
+    frost("import",exports,"--if-match",frost("inspect")["revision"])
+    assert frost("get","branchShake")["value"]==43 and frost("get","crystalScale")["value"]==1.5
+    print("PASS branch controls, bad inputs, weather export, scene reset and glass overlay")
     run("pack","apply","north-pole")
     bundled = run("inspect")["settings"]
     assert all(bundled[k] for k in ("hearth","village","santa","forest","terrain"))

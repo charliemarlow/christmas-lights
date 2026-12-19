@@ -155,6 +155,10 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
                                   "settings":{"santaTeam":5, "villageCount":4}}, image=True)
         verify(flight["settings"]["santaTeam"] == 5 and flight["settings"]["villageCount"] == 4,
                "Combined scene preview")
+        gale=tool("preview",{"pack":"winter-gale","settings":{"branchShake":82.5},"seconds":6.5},image=True)
+        verify(gale["settings"]["branchSnow"] and gale["settings"]["branchShake"]==82.5, "Custom wind release threshold")
+        tool("preview",{"settings":{"branchCapacity":15}},"invalid_value")
+        tool("preview",{"settings":{"snowCrystal":True}},"invalid_value")
         glass = tool("preview", {"pack":"carillon","settings":{"bulbSpacing":31.5}},image=True)
         verify(len(glass["settings"]["bulbPath"])==8 and glass["settings"]["bulbSpacing"]==31.5, "Custom glass and pitch")
         tool("preview",{"settings":{"bulbPath":[[0,0],[1,1],[2,7]]}},"invalid_value")

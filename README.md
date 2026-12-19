@@ -2,11 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![Bells from the glass studio, captured from Christmas Lights](Cards/2.7.png)](CHANGELOG.md)
+[![A shake of the spruces, captured from Christmas Lights](Cards/2.8.png)](CHANGELOG.md)
 
-Choose **Carillon** and open [Glass studio](Docs/Glass.md). Drag a bell’s handles, add a color and try the strand. Save your new design as a pack.
-
-Choose **Midnight Mail → Postcard…** in the Workshop to [make a moving picture](Docs/Film.md). Catch Santa over the rooftops and keep a frame, or [watch the whole loop](Docs/midnight-mail.png).
+Open [**Powder Day**](Docs/Weather.md) in the Workshop, let the branches fill, then press **Shake trees**. Try **Winter Gale** to see the wind do the work.
 
 Open the [Christmas album](Docs/Album.md), pick a picture from the index and try that night’s scene. The arrow keys turn a page. **Save…** keeps a copy of the card.
 
@@ -16,13 +14,16 @@ Click the candy-cane switch in the menu bar to light the strand. Click the tree 
 
 | In the Workshop | What to try |
 | --- | --- |
+| [Winter Gale](Docs/Weather.md) | Watch wind carry the snow away. In **Powder Day**, press **Shake trees** after a short wait. |
+| [Carillon](Docs/Glass.md) | Open **Glass studio**, reshape a bell, paint the strand and save a pack. |
+| [Postcard…](Docs/Film.md) | Pick Midnight Mail and [keep the sleigh ride](Docs/midnight-mail.png) as a silent loop. |
 | [Fir Run](Docs/FirRun.md) | Watch sledders carve the growing drifts. Hold Shift to plow through the snow or spray powder over the trail. |
 | [Hickory House](Docs/Hearth.md) | Stir the coals with the poker. Turn on a little crackle if you like. Sound starts off. |
 | [Midnight Mail](Docs/BellStreet.md) | Follow the lanterns down the street. **Call Santa** brings the sleigh into the preview. |
 | **North Pole** | Bring together Santa, the village, the forest and the corner fire. |
 | [The First Wish](Docs/Paper.md) | Open **Paper theatre → Edit cutouts…** to paint Rowan’s feathers, add a moon and scrub the animation. |
 
-Try any pack in the live preview. Changing your desktop takes an explicit **Apply**. All 115 settings have machine-readable types and limits. A local agent can use the [CLI](Docs/Agents.md) or the [built-in MCP server](Docs/MCP.md) to look at a real preview before suggesting a change.
+Try any pack in the live preview. Changing your desktop takes an explicit **Apply**. All 124 settings have machine-readable types and limits. A local agent can use the [CLI](Docs/Agents.md) or the [built-in MCP server](Docs/MCP.md) to look at a real preview before suggesting a change.
 
 | [![Polar Post](Docs/polar.png)](Packs/polar-post.json) | [![Candlelight](Docs/honey.png)](Packs/candlelight.json) |
 | --- | --- |

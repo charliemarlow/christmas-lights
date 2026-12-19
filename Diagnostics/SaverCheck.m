@@ -38,6 +38,17 @@ static NSData *drawLights(NSView *view) {
     [NSGraphicsContext restoreGraphicsState];
     return [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
 }
+static CAShapeLayer *weatherPath(CALayer *parent,NSString *wanted) {
+    if([parent isKindOfClass:CAShapeLayer.class] && [parent.name isEqualToString:wanted]) {
+        CAShapeLayer *shape=(CAShapeLayer*)parent;
+        if(shape.path && !CGPathIsEmpty(shape.path)) return shape;
+    }
+    for(CALayer *child in parent.sublayers) {
+        CAShapeLayer *match=weatherPath(child,wanted);
+        if(match)return match;
+    }
+    return nil;
+}
 static NSInteger paths(NSView *view) {
     NSInteger count=0;
     for(CALayer *layer in view.layer.sublayers)
@@ -155,6 +166,22 @@ int main(int argc,char **argv) {
     spin(1.9);
     require([bells isEqualToData:drawLights(lights)],@"The restored outline did not reproduce the original saver pixels");
     printf("PASS passive glass changes and restored pixels in the real saver view\n");
+    run(cli,@[@"pack",@"apply",@"winter-gale"]);
+    spin(4.5);
+    CAShapeLayer *powder=weatherPath(saver.layer,@"Powder on boughs");
+    CAShapeLayer *crystal=weatherPath(snow.layer,@"Sixfold snow crystals");
+    require(powder && crystal && weatherPath(snow.layer,@"Wind streaks"),@"Missing weather paths in companion");
+    CGPathRef early=CGPathCreateCopy(crystal.path);
+    spin(0.31);
+    require(crystal.path && !CGPathEqualToPath(early,crystal.path),@"Still crystal field in companion");
+    CGPathRelease(early);
+    [saver setFrameSize:NSMakeSize(800,380)];
+    spin(2.35);
+    require(powder.superlayer==nil && weatherPath(saver.layer,@"Powder on boughs") && snow.bounds.size.width==800,@"Stale or missing canopy after resize");
+    run(cli,@[@"pack",@"apply",@"fir-run"]);
+    spin(1.9);
+    require(!weatherPath(saver.layer,@"Powder on boughs") && !weatherPath(snow.layer,@"Sixfold snow crystals") && !weatherPath(snow.layer,@"Wind streaks"),@"Switching scenes did not clear weather");
+    printf("PASS real passive weather, moving crystal paths, loaded branches, clean resize and return to Fir Run\n");
     require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
     [saver stopAnimation];
     printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");

@@ -59,9 +59,10 @@ enum PaperLibrary {
 extension CLI {
     mutating func plugin() throws -> Object {
         switch try next() {
-        case "list": try finished(); return ["ok":true,"plugins":[PaperLibrary.description,GlassLibrary.description]]
+        case "list": try finished(); return ["ok":true,"plugins":[PaperLibrary.description,GlassLibrary.description,SceneRecipe.description]]
         case "schema":
             let kind = try only()
+            if kind==SceneRecipe.identifier { return SceneRecipe.schema }
             if kind==GlassLibrary.id {
                 var schema=Catalog.byKey["bulbPath"]!.schema
                 schema["$schema"]="https://json-schema.org/draft/2020-12/schema"
@@ -74,6 +75,10 @@ extension CLI {
             return shape
         case "new":
             let kind = try next()
+            if kind==SceneRecipe.identifier {
+                let id=try next(),out=try file(only())
+                return try SceneRecipe.start(id:id,store:store,to:out)
+            }
             if kind==GlassLibrary.id {
                 let id=try next(), path=try only()
                 return try GlassLibrary.newPack(shape:"bell",id:id,to:file(path))

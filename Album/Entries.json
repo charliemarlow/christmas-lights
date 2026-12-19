@@ -85,5 +85,13 @@
     "note": "Save a favorite look and lay it beside another in the Workshop. Keep the two pictures together, send a pack, or see which details an older version can show.",
     "caption": "North Pole today and with the controls from 2.1, both drawn by the current app.",
     "pack": "north-pole"
+  },
+  {
+    "version": "3.0",
+    "date": "19 December 2026",
+    "title": "Sugarplum Crossing",
+    "note": "Mix a sky, a strand of bells, a village and a blizzard. Save the recipe to tinker with later, or send the whole scene in one small pack.",
+    "caption": "Six favorite packs meet above the clock tower. Made in the Scene mixer.",
+    "pack": "sugarplum-crossing"
   }
 ]

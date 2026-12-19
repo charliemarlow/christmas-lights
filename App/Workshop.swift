@@ -9,6 +9,8 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
     let stage: HolidayStage
     let picker = NSPopUpButton()
     let groups = NSPopUpButton()
+    private(set) var mixerWindow:MixerWindow?
+    let mixerButton=NSButton(title:"Mix scenes…",target:nil,action:nil)
     private(set) var keepsakeWindow:KeepsakeWindow?
     let keepsakes=NSButton(title:"Keepsakes…",target:nil,action:nil)
     private(set) var glassWindow:GlassWindow?
@@ -74,7 +76,10 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
         detail.font = .systemFont(ofSize:12)
         detail.textColor = .secondaryLabelColor
         detail.lineBreakMode = .byTruncatingTail
-        mount(detail,251,244,445,19)
+        detail.maximumNumberOfLines=2
+        detail.lineBreakMode = .byWordWrapping
+        mount(detail,251,233,303,36)
+        button(mixerButton,#selector(openMixer),557,240,139)
         button(install,#selector(chooseFile),700,240,140)
         let divider = NSBox()
         divider.boxType = .separator
@@ -140,6 +145,15 @@ final class WorkshopWindow: NSWindowController, NSWindowDelegate {
             glassWindow=desk
             if let window,window.isVisible,let sheet=desk.window {
                 window.beginSheet(sheet) { [weak self] _ in self?.glassWindow=nil }
+            }
+        } catch { message(String(describing:error),error:true) }
+    }
+    @objc func openMixer() {
+        do {
+            let box=try MixerWindow(self)
+            mixerWindow=box
+            if let window,window.isVisible,let sheet=box.window {
+                window.beginSheet(sheet) { [weak self] _ in self?.mixerWindow=nil }
             }
         } catch { message(String(describing:error),error:true) }
     }

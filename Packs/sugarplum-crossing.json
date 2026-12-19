@@ -1,0 +1,143 @@
+{
+  "format" : 1,
+  "id" : "sugarplum-crossing",
+  "name" : "Sugarplum Crossing",
+  "note" : "",
+  "settings" : {
+    "branchCapacity" : 6,
+    "branchCatch" : 0.92000000000000004,
+    "branchRecoil" : 1.0800000000000001,
+    "branchShake" : 83,
+    "branchSnow" : true,
+    "bulbBrightness" : 1.0900000000000001,
+    "bulbPalette" : [
+      "#FFD674",
+      "#FF5D72",
+      "#67E7B8",
+      "#FFF0C2",
+      "#FF8D69"
+    ],
+    "bulbPath" : [
+      [
+        -1.3500000000000001,
+        -2.8999999999999999
+      ],
+      [
+        -3.6000000000000001,
+        -2.5,
+        -3,
+        -0.20000000000000001,
+        -3.7999999999999998,
+        0.90000000000000002
+      ],
+      [
+        -4.9000000000000004,
+        2.7000000000000002,
+        -4,
+        3.0499999999999998
+      ],
+      [
+        -1.55,
+        3.0499999999999998
+      ],
+      [
+        -1.45,
+        5.6500000000000004,
+        1.45,
+        5.6500000000000004,
+        1.55,
+        3.0499999999999998
+      ],
+      [
+        4,
+        3.0499999999999998
+      ],
+      [
+        4.9000000000000004,
+        2.7000000000000002,
+        3.7999999999999998,
+        0.90000000000000002
+      ],
+      [
+        3,
+        -0.20000000000000001,
+        3.6000000000000001,
+        -2.5,
+        1.3500000000000001,
+        -2.8999999999999999
+      ]
+    ],
+    "bulbShape" : "Mini incandescent",
+    "bulbSize" : 1.55,
+    "bulbSpacing" : 39,
+    "carolers" : 4,
+    "chimneySmoke" : 0.63,
+    "cordColor" : "#3B6659",
+    "cordSag" : 2,
+    "crystalScale" : 1.1399999999999999,
+    "forest" : true,
+    "forestDensity" : 25,
+    "glowOpacity" : 0.57999999999999996,
+    "glowRadius" : 13,
+    "hearth" : false,
+    "hillHeight" : 0.54000000000000004,
+    "hillSpan" : 224,
+    "lightsEdgeMask" : 11,
+    "ornaments" : [
+
+    ],
+    "riderCarve" : true,
+    "riders" : 2,
+    "riderScale" : 1.04,
+    "riderSpeed" : 0.81999999999999995,
+    "riderStyle" : "Mixed",
+    "santa" : true,
+    "santaAltitude" : 0.73499999999999999,
+    "santaArrival" : 2,
+    "santaDirection" : "Either",
+    "santaDuration" : 12,
+    "santaInterval" : 140,
+    "santaPaint" : "#BF1E3D",
+    "santaScale" : 0.88,
+    "santaStars" : "#FFE196",
+    "santaTeam" : 3,
+    "santaTrail" : 39,
+    "skyBottom" : "#E38A7F",
+    "skyTop" : "#332357",
+    "snowColor" : "#EBF8FF",
+    "snowCrystal" : 0.46999999999999997,
+    "snowDensity" : 2.25,
+    "snowDriftDepth" : 97,
+    "snowfall" : true,
+    "snowFallSpeed" : 1,
+    "snowFlakeSize" : 1.1599999999999999,
+    "snowGust" : 62,
+    "snowOpacity" : 1,
+    "snowStreaks" : 0.73999999999999999,
+    "snowWind" : 26,
+    "socketColor" : "#2D544D",
+    "spindrift" : 0.84999999999999998,
+    "starCount" : 46,
+    "steady" : false,
+    "streetLamps" : true,
+    "terrain" : true,
+    "terrainSeed" : 14,
+    "trailSeconds" : 4.2999999999999998,
+    "treeColor" : "#0F5049",
+    "treeHeight" : 80,
+    "treeLights" : true,
+    "twinkleIntensity" : 0.81999999999999995,
+    "twinkleMode" : "Filament",
+    "twinkleSpeed" : 1.1599999999999999,
+    "village" : true,
+    "villageCenter" : 0.5,
+    "villageChapel" : true,
+    "villageCount" : 3,
+    "villageLights" : true,
+    "villageScale" : 1.1000000000000001,
+    "villageSeed" : 186,
+    "villageSpan" : 0.90000000000000002,
+    "windowColor" : "#FFC267",
+    "windowGlow" : 1.1499999999999999
+  }
+}

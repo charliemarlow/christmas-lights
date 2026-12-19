@@ -42,7 +42,8 @@ struct Compatibility {
             "branchCapacity","branchCatch","branchRecoil","branchShake","branchSnow","crystalScale",
             "snowCrystal","snowStreaks","spindrift"
         ],
-        "2.9":[]
+        "2.9":[],
+        "3.0":[]
     ]
     static var releases:[String] {
         introduced.keys.sorted { $0.compare($1,options:.numeric) == .orderedAscending }

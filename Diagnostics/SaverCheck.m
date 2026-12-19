@@ -182,6 +182,15 @@ int main(int argc,char **argv) {
     spin(1.9);
     require(!weatherPath(saver.layer,@"Powder on boughs") && !weatherPath(snow.layer,@"Sixfold snow crystals") && !weatherPath(snow.layer,@"Wind streaks"),@"Switching scenes did not clear weather");
     printf("PASS real passive weather, moving crystal paths, loaded branches, clean resize and return to Fir Run\n");
+    run(cli,@[@"pack",@"apply",@"sugarplum-crossing"]);
+    spin(4.1);
+    CALayer *mixed=flight.layer.sublayers.firstObject;
+    require(!village.hidden && !flight.hidden && mixed && !mixed.hidden && !snow.hidden && paper.hidden && hearth.hidden,@"Mixed layers did not appear together");
+    require(weatherPath(saver.layer,@"Powder on boughs") && weatherPath(snow.layer,@"Sixfold snow crystals"),@"Missing mixed weather");
+    CGFloat originalX=mixed.position.x;
+    spin(0.32);
+    require(fabs(mixed.position.x-originalX)>3 && [village hitTest:NSZeroPoint]==nil,@"Frozen or interactive mixed scene");
+    printf("PASS passive Sugarplum Crossing, animated sleigh above the village, moving weather, no extra overlays\n");
     require(!panel.visible && !findView(saver,@"NSButton"),@"Saver exposed UI");
     [saver stopAnimation];
     printf("PASS loaded saver preview, snow paths, edge + sky reload by CLI, stop/start, resize, no visible controls\n");

@@ -19,6 +19,10 @@ lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
 "$lights" get snowWind
 ```
 
+## Combine installed packs
+
+Use `lights mix layers` for available parts and `lights plugin schema mix/1` for the [recipe format](Mixer.md). A recipe stores selected local pack IDs, source revisions and optional overrides. Read `lights mix inspect RECIPE` to see each key’s origin, stale sources and any notices. Use its `planRevision` for `mix build` or a reviewed `mix refresh`. Recheck the live profile revision before applying an installed pack. A shell-free client can send the same `layers` map to the preview and filmstrip [MCP tools](MCP.md).
+
 ## Edit without surprises
 
 1. Read `inspect` immediately before an edit. Keep the opaque revision locally. Don’t send the user’s settings or machine paths to a service.

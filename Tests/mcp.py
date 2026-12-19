@@ -141,6 +141,24 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         tool("album", {"version":latest,"page":1}, "invalid_argument")
         tool("album", {"version": latest}, image=True)
         tool("album", {"version": "../../oops"}, "unknown_release")
+        dictionary = tool("packs")
+        entries = {r["id"]: r["layers"] for r in dictionary["packs"]}
+        verify("glass" in entries["carillon"] and "village" not in entries["carillon"], "Layer discovery")
+        verify(any(r["id"]=="paper" and r["canTurnOff"] for r in dictionary["layers"]), "Layer limits")
+        mixture = {"layers": {"glass":"carillon","weather":"winter-gale","sleigh":"midnight-mail"},
+                   "settings":{"snowWind":14},"seconds":6}
+        mix = tool("preview",mixture,image=True)
+        verify(len(mix["sources"])==3 and mix["settings"]["santa"] and mix["settings"]["branchSnow"]
+               and mix["settings"]["bulbPath"] and mix["settings"]["snowWind"]==14 and "ticket" not in mix,
+               "Mixed PNG from three distinct packs")
+        flip = tool("filmstrip",mixture,image=True)
+        verify(flip["sources"]==mix["sources"] and flip["settings"]==mix["settings"],"Film and preview use the same recipe")
+        tool("preview",{"pack":"carillon",**mixture},"invalid_argument")
+        tool("preview",{"layers":{}},"invalid_layers")
+        tool("preview",{"layers":{"sky":"../../file"}},"invalid_source")
+        tool("preview",{"layers":{"sky":"@off"}},"invalid_source")
+        tool("preview",{"layers":{"village":"carillon"}},"empty_layer")
+        tool("preview",{"layers":{"script":"fir-run"}},"unknown_layer")
         tool("preview", {"settings": {"showCards": False}}, "restricted_setting")
         tool("preview", {"settings": {"fireSound": True}}, "restricted_setting")
         tool("preview", {"settings": {"poker": False}}, "restricted_setting")
@@ -213,6 +231,20 @@ with tempfile.TemporaryDirectory(prefix="lights-mcp-") as root:
         tool("undo", {"revision": applied["revision"]})
         restored = invoke("inspect")["settings"]
         verify(restored == {**original["settings"], "snowWind": 7}, "Exact undo")
+        ready = tool("preview",mixture,image=True)
+        committed = tool("apply", {"ticket":ready["ticket"]})
+        verify(invoke("inspect")["settings"]=={**restored,**ready["settings"]},"Edit mode applied only the mixed preview")
+        tool("undo", {"revision":committed["revision"]})
+        verify(invoke("inspect")["settings"]==restored,"Exact mixed undo")
+        local = pathlib.Path(root)/"ink.json"
+        local.write_text(json.dumps(dict(id="raspberry",name="Sky",format=1,settings={"skyTop":"#35113C"})))
+        for choice in ({"pack":"raspberry"},{"layers":{"sky":"raspberry","glass":"carillon"}}):
+            invoke("pack","install",str(local))
+            change_ticket = tool("preview",choice)["ticket"]
+            invoke("pack","remove","raspberry")
+            tool("apply",{"ticket":change_ticket},"source_changed")
+            tool("apply",{"ticket":change_ticket},"preview_required")
+            verify(invoke("inspect")["settings"]==restored,"Removed source prevented apply")
         plan = tool("preview", change)
         saved = tool("apply", {"ticket": plan["ticket"]})
         invoke("set", "snowWind", "9")

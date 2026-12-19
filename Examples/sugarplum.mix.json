@@ -1,0 +1,40 @@
+{
+  "format" : "mix/1",
+  "id" : "sugarplum-crossing",
+  "layers" : {
+    "glass" : "carillon",
+    "hearth" : "@off",
+    "landscape" : "fir-run",
+    "lights" : "carillon",
+    "paper" : "@off",
+    "riders" : "fir-run",
+    "sky" : "powder-day",
+    "sleigh" : "midnight-mail",
+    "twinkle" : "carillon",
+    "village" : "bell-street",
+    "weather" : "winter-gale"
+  },
+  "name" : "Sugarplum Crossing",
+  "pins" : {
+    "bell-street" : "2c3a52eef19b4e86a075fffbcfa1378d708feb8cfdffc5c8f4f57c7706e3e16c",
+    "carillon" : "17844e64a5d3ab918f650d7f640e84cdcefb73c79e1a4576c7792d7cbc7c9280",
+    "fir-run" : "5e6578ddef2a79340410d342303caeef4b440599248203c1390be1c53dc0620c",
+    "midnight-mail" : "20360f777e49c57dabc0cff99e917f5779ff57f4b1585279512444ae1998f4ac",
+    "powder-day" : "50f848c4151de19362afa88c157340f6e30dc3f281675338e3636c8d2bed3378",
+    "winter-gale" : "7f09ba667022e77ff5245ba6305c4ce24acb900f6ed0570978f00baeb3eaa387"
+  },
+  "settings" : {
+    "bulbSize" : 1.55,
+    "bulbSpacing" : 39,
+    "cordSag" : 2,
+    "forestDensity" : 25,
+    "hillHeight" : 0.54000000000000004,
+    "riders" : 2,
+    "santaAltitude" : 0.73499999999999999,
+    "santaScale" : 0.88,
+    "santaTeam" : 3,
+    "snowCrystal" : 0.46999999999999997,
+    "snowWind" : 26,
+    "villageCount" : 3
+  }
+}

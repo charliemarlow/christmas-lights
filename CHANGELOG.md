@@ -1,5 +1,14 @@
 # Christmas album
 
+## 3.0 · 19 December 2026 · Sugarplum Crossing
+
+[![Santa and a team of three soar over Sugarplum Crossing](Cards/3.0.png)](Docs/Mixer.md)
+
+- Mix parts of installed packs in a live Workshop preview. Change the glass, cord, sky, weather or cast without giving up the rest of a draft.
+- Save an editable [recipe](Examples/sugarplum.mix.json) or a [standalone pack](Packs/sugarplum-crossing.json). Reopen a recipe, review changes to its sources and replace a missing layer. Keep desktop power, tools and sound private.
+- The CLI discovers all 11 layers and 108 appearance keys. Inspect the origin of each setting, guard a build by revision and render stills, filmstrips or silent loops without applying the mix.
+- The local [MCP server](Docs/MCP.md) supports layered previews. Applying a ticket checks revisions of the contributing packs as well as the live profile.
+
 ## 2.9 · 19 December 2026 · The Keepsake Box
 
 [![Two prints of North Pole on tartan](Cards/2.9.png)](Docs/Keepsakes.md)

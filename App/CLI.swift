@@ -19,6 +19,10 @@ struct CLI {
         "compatibility proof VERSION NEW.png [--preset ID | --pack ID | --file SETTINGS.json]",
         "compatibility prepare VERSION --if-match REV [--dry-run]",
         "compatibility restore BACKUP --if-match REV [--keep-changes] [--allow-sound] [--dry-run]",
+        "mix layers","mix new ID NEW.json LAYER=PACK ... [--name TITLE] [--set KEY VALUE ...]",
+        "mix inspect RECIPE","mix validate RECIPE","mix preview RECIPE NEW.png [--at SECONDS]",
+        "mix build RECIPE NEW.json [--if-match PLAN_REV]","mix refresh RECIPE NEW.json --if-match PLAN_REV",
+        "plugin schema mix/1","plugin new mix/1 ID NEW.json",
         "glass list", "glass new DESIGN ID NEW.json", "glass inspect [--pack ID | --file FILE | --shape DESIGN]",
         "glass proof NEW.png [--pack ID | --file FILE | --shape DESIGN]",
         "glass move FILE ROW PAIR X Y NEW.json", "glass split FILE ROW FRACTION NEW.json",
@@ -164,6 +168,7 @@ struct CLI {
         }
         switch command {
         case "compatibility": return try compatibilityCommand()
+        case "mix": return try mixCommand()
         case "glass": return try glass()
         case "plugin": return try plugin()
         case "doctor":
@@ -176,7 +181,7 @@ struct CLI {
             let state = try store.read()
             return ["ok":true,"version":Self.version,"revision":state.revision,"file":store.location.path,
                     "source":state.exists ? "file" : store.fixture ? "defaults" : "defaults + legacy preferences",
-                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes"]]
+                    "settings":state.look.values,"format":1,"features":["preview","film","filmstrip","packs","presets","history","album","mcp","hearth","village","sleigh","paper/1","glass/1","weather","compatibility","keepsakes","mix/1"]]
         case "schema":
             let forPack = args == ["pack"]
             if !forPack { try finished() }
@@ -282,7 +287,10 @@ struct CLI {
             if let preset { look = Look(try store.preset(preset)) }
             if let path {
                 let doc = try Documents.load(file(path))
-                if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
+                if doc["format"] as? String == SceneRecipe.identifier {
+                    let item=try SceneRecipe(doc).resolve(store).pack
+                    look=Look(look.values.merging(item.settings){ _,v in v })
+                } else if doc["id"] != nil { look = Look(look.values.merging(try Pack(doc).settings) { _, new in new }) }
                 else { look = Look(try Documents.settings(doc)) }
             }
             if command != "preview" {

@@ -5,9 +5,21 @@
 Build with `./Scripts/build.sh` and run `./Tests/run.sh`. Each run makes an isolated folder in `build/evidence/`. No access to a working profile or external service is needed.
 
 - `--visible-fixtures` briefly shows nonactivating, click-through test panels. The Swift checks capture only windows belonging to their own process and matching the expected ID. They fall back to offscreen view caches when capture permission is unavailable. Those caches can omit AppKit materials.
-- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, six seconds at Hickory House, eight seconds at North Pole and six seconds at The First Wish. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
+- `--cadence` adds a nonactivating six-second saver preview followed by the eight-second Fir Run scene, six seconds at Hickory House, eight seconds at North Pole, six seconds at The First Wish and eight seconds each at Winter Gale and Sugarplum Crossing. Pass `--behind` to keep fixtures behind normal windows. The original Cadence.m measures delivered frames by sampling distinct snow-field pixels from its own window. It never stores those frames or requests permission. It reports callbacks only when visual measurement is unavailable.
 - The native controls are driven by AppKit target/action and performClick with fixture settings. No global pointer events are posted. The Start Screen Saver test intercepts the launch and verifies its target. It never starts the system engine.
 - `Tests/cli.py` invokes the actual executable through the installed link. It checks both successful and rejected operations. `Diagnostics/SaverCheck.m` loads the installed fixture bundle in a real ScreenSaverView, observes live snow paths, changes settings by CLI and exercises stop, restart and resize.
+
+## 3.0 · 19 December 2026
+
+The universal build on Apple silicon and macOS 15.7.7 passed 422 general CLI process checks, 71 [mixer commands](Mixer.md), 425 MCP checks, 24 isolated window captures and all 12 cards. The two official MCP SDKs exercised mixed images, application and undo in four modes. Actual Claude Code handshake and Codex CLI registration passed in disposable homes. The authoring suite passed 3,510 checks and 48 cross-language pose comparisons.
+
+The real Workshop picker loaded six source packs. The checks switched the glass, removed only the riders, cleared overrides, exported a recipe and a standalone pack, installed that pack and reopened the recipe. After an edit on disk, the UI refused to stage or save an unreviewed change. The test refreshed it, removed a source, replaced the missing layer, staged the repaired mix, pressed Apply and used Undo. Fixture URLs went to the normal import and export code. The system file chooser stayed closed. The passive saver rendered moving weather and a sleigh over the village without showing controls.
+
+The CLI rejected 17 invalid documents plus missing sources, stale revisions, oversized files, links and output collisions. Its recipe, compiled pack and direct file preview produced byte-identical stills. The guide reproduced the card photo in a fresh profile. MCP rejected an edit after removal of the source in both single-pack and layered previews. All 15 earlier scenes matched 2.9 pixel for pixel in 536 × 264 previews at 5.4 seconds. The released 2.9 source ZIP rebuilt with the same card, four schemas and a passing fixture suite.
+
+Ten previous app versions accepted compatible profiles through their own CLIs. The recovered 1.6 pair, 2.0 and 2.9 passed upgrade and rollback. Both 2.x packages rendered the older profiles, then the new version reinstalled and recovered the original bytes.
+
+The Mac reported an already locked session. Distinct delivered preview rates were 17.8 fps (test snow), 17.5 (Fir Run), 20.0 (Hickory House), 16.8 (North Pole), 19.1 (The First Wish), 17.2 (Winter Gale) and 16.9 (Sugarplum Crossing). Display-link callbacks ran at 60 Hz. On matching settings the 2.9 and 3.0 previews delivered 17.8 and 18.2 fps respectively. The separate North Pole comparison measured 15.9 fps. Repeat in an unlocked session. These tests never launch the full-screen lock host.
 
 ## 2.9 · 19 December 2026
 

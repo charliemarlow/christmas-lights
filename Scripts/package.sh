@@ -32,13 +32,16 @@ export CHRISTMAS_LIGHTS_HOME="$tmp/fixture"
 "$cli" schema pack > "$folder/Docs/pack.schema.json"
 "$cli" plugin schema paper/1 > "$folder/Docs/paper-v1.schema.json"
 "$cli" plugin schema glass/1 > "$folder/Docs/glass-v1.schema.json"
+"$cli" plugin schema mix/1 > "$folder/Docs/mix-v1.schema.json"
 cmp "$folder/Cards/$version.png" "$tmp/$name-Card.png"
 for data in Album Packs; do
   mkdir -p "$tmp/tracked"
   git archive --format=tar HEAD "$data" | /usr/bin/tar -xf - -C "$tmp/tracked"
   diff -rq "$tmp/tracked/$data" "$app/Contents/Resources/$data"
 done
-cmp "$folder/Examples/kite.json" "$app/Contents/Resources/Examples/kite.json"
+for example in "$folder"/Examples/*.json; do
+  cmp "$example" "$app/Contents/Resources/Examples/$(basename "$example")"
+done
 (cd "$tmp" && /usr/bin/zip -Xqry "$name-macOS.zip" "$name")
 git archive --format=zip --prefix="$name-source/" --output="$tmp/$name-source.zip" HEAD
 mkdir "$tmp/verify"
@@ -46,6 +49,8 @@ mkdir "$tmp/verify"
 "$tmp/verify/$name/install.sh" --prefix "$tmp/try" --saver
 cmp <("$tmp/try/.local/bin/lights" album list) <("$cli" album list)
 "$tmp/try/.local/bin/lights" preview "$tmp/try/installed.png" --pack peppermint-sky --scale 1 >/dev/null
+"$tmp/try/.local/bin/lights" mix build "$tmp/verify/$name/Examples/sugarplum.mix.json" "$tmp/compiled.json" >/dev/null
+cmp "$tmp/compiled.json" "$tmp/verify/$name/Packs/sugarplum-crossing.json"
 python3 Tests/privacy.py "$tmp/$name-source.zip" "$tmp/$name-macOS.zip"
 for f in "$tmp/$name-"*; do cp "$f" "$dist/"; done
 (cd "$dist" && shasum -a 256 "$name-"* > SHA256SUMS && shasum -a 256 -c SHA256SUMS)

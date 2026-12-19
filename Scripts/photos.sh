@@ -38,3 +38,4 @@ if [[ ! -e Album/2.9.png ]]; then
   "$cli" compatibility proof 2.1 "$work/2.9.png" --pack north-pole
   cp -n "$work/2.9.png" Album/2.9.png
 fi
+shot 3.0 sugarplum-crossing 7.35

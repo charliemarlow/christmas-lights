@@ -45,6 +45,7 @@ PY
 "$program" --test-screen-saver-button
 CHRISTMAS_LIGHTS_HOME="$scratch/ui" "$program" --check-workshop ${ui[@]+"${ui[@]}"}
 python3 Tests/cli.py "$prefix/.local/bin/lights"
+python3 Tests/mix.py "$prefix/.local/bin/lights"
 python3 Tests/mcp.py "$prefix/.local/bin/lights"
 xcrun clang -O -fobjc-arc Diagnostics/SaverCheck.m -framework AppKit -framework ScreenSaver -framework QuartzCore -o "$scratch/SaverCheck"
 CHRISTMAS_LIGHTS_HOME="$scratch/saver" "$scratch/SaverCheck" "$cli" "$saver"
@@ -82,5 +83,9 @@ if [[ "$cadence" == yes ]]; then
   "$cli" pack apply winter-gale >/dev/null
   "$out/Measure Snow" "$saver" 8 | tee "$scratch/gale.txt"
   grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/gale.txt"
+  export CHRISTMAS_LIGHTS_HOME="$scratch/medley"
+  "$cli" pack apply sugarplum-crossing >/dev/null
+  "$out/Measure Snow" "$saver" 8 | tee "$scratch/medley.txt"
+  grep -q 'Distinct captured snow-field frames: .* fps' "$scratch/medley.txt"
 fi
 echo "Results in $scratch"

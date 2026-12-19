@@ -2,11 +2,9 @@
 
 **A little light switch for your Mac. A workshop for everyone who wants to rewire it.**
 
-[![The Keepsake Box, captured from Christmas Lights](Cards/2.9.png)](CHANGELOG.md)
+[![Sugarplum Crossing, captured from Christmas Lights](Cards/3.0.png)](CHANGELOG.md)
 
-Open [**Keepsakes…**](Docs/Keepsakes.md) to save a draft, compare two looks or see what an earlier version can display.
-
-Open [**Powder Day**](Docs/Weather.md) in the Workshop, let the branches fill, then press **Shake trees**. Try **Winter Gale** to see the wind do the work.
+Open [**Mix scenes…**](Docs/Mixer.md) in the Workshop and choose **Try an example**. The bells are from Carillon. The wind came in from Winter Gale. What would you change?
 
 Open the [Christmas album](Docs/Album.md), pick a picture from the index and try that night’s scene. The arrow keys turn a page. **Save…** keeps a copy of the card.
 
@@ -16,6 +14,7 @@ Click the candy-cane switch in the menu bar to light the strand. Click the tree 
 
 | In the Workshop | What to try |
 | --- | --- |
+| [Mix scenes…](Docs/Mixer.md) | Pick the bells from Carillon and the snow from Winter Gale. Save your own recipe. |
 | [Keepsakes…](Docs/Keepsakes.md) | Save a draft, put two looks side by side and export a picture or an appearance pack. |
 | [Winter Gale](Docs/Weather.md) | Watch wind carry the snow away. In **Powder Day**, press **Shake trees** after a short wait. |
 | [Carillon](Docs/Glass.md) | Open **Glass studio**, reshape a bell, paint the strand and save a pack. |

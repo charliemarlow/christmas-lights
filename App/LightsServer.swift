@@ -11,7 +11,7 @@ final class LightsServer {
     private var ready = false
     private let edits: Bool
     private let store = WorkshopStore()
-    private var staged: (ticket: String, revision: String, delta: Object, expires: TimeInterval)?
+    private var staged: (ticket: String, revision: String, delta: Object, expires: TimeInterval, sources:[String:String])?
     private var undo: (revision: String, delta: Object)?
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
@@ -28,6 +28,7 @@ final class LightsServer {
         }
         let text: Object = ["type":"string", "minLength":1, "maxLength":128]
         let patch: Object = ["type":"object", "description":"Partial appearance settings. Use lights_schema to discover supported keys and types."]
+        let layerMap=SceneRecipe.layerSchema()
         var entries = [
             tool("inspect","Read the current appearance, revision and available groups. Personal file locations are omitted."),
             tool("schema","Get setting types, ranges and defaults, optionally for one group from lights_inspect.",["group":text]),
@@ -37,10 +38,10 @@ final class LightsServer {
             tool("compatibility","Compare a look with an earlier version’s appearance controls. Both pictures use the current renderer. Read-only. Clears any previous edit ticket.",
                  ["version":["type":"string","enum":Compatibility.releases] as Object,"pack":text,"settings":patch],require:["version"]),
             tool("filmstrip","Return a PNG showing three moments in one simulation. Read-only. Clears any previous edit ticket. Use lights_preview for an editable preview.",
-                 ["pack":text,"settings":patch,"seconds":["type":"number","minimum":0,"maximum":20,"default":4] as Object,
+                 ["pack":text,"layers":layerMap,"settings":patch,"seconds":["type":"number","minimum":0,"maximum":20,"default":4] as Object,
                   "duration":["type":"integer","minimum":1,"maximum":8,"default":3] as Object]),
-            tool("preview","Render a PNG from the real app without changing preferences. Preview an installed pack, optional overrides, or the current look. A new preview replaces the previous ticket.",
-                 ["pack":text, "settings":patch, "seconds":["type":"number","minimum":0,"maximum":20,"default":4]])
+            tool("preview","Render a PNG from the real app. To mix looks, choose one installed pack per layer from lights_packs. Preview an installed pack, optional overrides, or the current look. A new preview replaces the previous ticket.",
+                 ["pack":text, "layers":layerMap, "settings":patch, "seconds":["type":"number","minimum":0,"maximum":20,"default":4]])
         ]
         if edits {
             entries.append(tool("apply","After approval apply only the last previewed change. Its ticket expires in five minutes. Concurrent edits cancel the operation.",
@@ -91,9 +92,10 @@ final class LightsServer {
             let ids = try store.packIDs()
             let list: [Object] = ids.prefix(100).map { id in
                 guard let pack = try? store.pack(id) else { return ["id":id,"invalid":true] }
-                return ["id":id,"name":pack.name,"builtIn":store.builtin(id),"keys":pack.settings.keys.sorted()]
+                let layers=SceneRecipe.layers.filter{ !$0.select(pack.settings).isEmpty }.map(\.id)
+                return ["id":id,"name":pack.name,"builtIn":store.builtin(id),"keys":pack.settings.keys.sorted(),"layers":layers]
             }
-            return reply(["packs":list, "total":ids.count])
+            return reply(["packs":list,"total":ids.count,"layers":SceneRecipe.layers.map(\.summary)])
         case "lights_album":
             try only("version","page")
             if let raw=args["page"] {
@@ -115,11 +117,23 @@ final class LightsServer {
             let strip=name=="lights_filmstrip"
             let compare=name=="lights_compatibility"
             if compare { try only("pack","settings","version") }
-            else if strip { try only("pack","settings","seconds","duration") }
-            else { try only("pack","settings","seconds") }
+            else if strip { try only("pack","layers","settings","seconds","duration") }
+            else { try only("pack","layers","settings","seconds") }
             let state = try store.read()
             var patch = Object()
-            if let pack = try string("pack") { patch = try store.pack(pack).settings }
+            var sources=[String:String]()
+            if let pack=try string("pack") {
+                let source=try store.packFile(pack)
+                patch=source.item.settings
+                sources[pack]=source.revision
+            }
+            if let layers=args["layers"] {
+                guard args["pack"]==nil else { throw LightError("invalid_argument","Choose a pack or a set of layers.") }
+                let input:Object=["format":SceneRecipe.identifier,"id":"mixer","name":"Layer preview","layers":layers]
+                let mix=try SceneRecipe(input).resolve(store)
+                patch=mix.pack.settings
+                sources=mix.pins
+            }
             if let value = args["settings"] {
                 guard let object = value as? Object else {
                     throw LightError("invalid_argument","settings must be a JSON object.","settings")
@@ -149,15 +163,16 @@ final class LightsServer {
                     throw LightError("invalid_argument","Use a duration from 1 to 8 whole seconds.","duration")
                 }
                 let proof=try Filmstrip(start:seconds,duration:Int(value))
-                return reply(["times":proof.times,"settings":delta,"revision":state.revision],image:try proof.render(look:look))
+                return reply(["times":proof.times,"settings":delta,"revision":state.revision,"sources":sources],image:try proof.render(look:look))
             }
             let bytes = try withPrivatePNG {
                 try Studio.render(look:look,width:800,height:400,time:seconds,scale:1,to:$0)
             }
             var info: Object = ["revision":state.revision, "settings":delta, "seconds":seconds, "editsEnabled":edits]
+            if args["layers"] != nil { info["sources"]=sources }
             if edits && !delta.isEmpty {
                 let ticket = UUID().uuidString
-                staged = (ticket,state.revision,delta,now+300)
+                staged = (ticket,state.revision,delta,now+300,sources)
                 info["ticket"] = ticket
             }
             return reply(info,image:bytes)
@@ -169,6 +184,11 @@ final class LightsServer {
             let current = try store.read()
             guard pending.revision == current.revision else {
                 throw LightError("conflict","Settings changed. Review them and preview again.")
+            }
+            for (id,revision) in pending.sources {
+                guard (try? store.packFile(id).revision)==revision else {
+                    throw LightError("source_changed","Source pack \(id) changed. Preview it again.",id)
+                }
             }
             let previous = current.look.values.filter { pending.delta[$0.key] != nil }
             let saved = try store.save(pending.delta,replacing:false,expected:pending.revision)

@@ -222,14 +222,14 @@ final class Controller: NSObject, NSApplicationDelegate {
                   size:12,color:.secondaryLabelColor,into:snow)
 
         section("Railway","tram",at:340,into:events)
-        section("Winter weather","snowflake",at:211,into:events)
-        section("Holiday scenes","sparkles",at:114,into:events)
-        let rows=[305,273,241,176,144,79,47]
+        section("Winter weather","snowflake",at:222,into:events)
+        section("Holiday scenes","sparkles",at:134,into:events)
+        let rows=[309,279,249,191,161,103,73,43]
         for event in DesktopEvent.allCases {
             let i=event.rawValue
             let (title,symbol)=event.label
             let button=prefButton(title,symbol,#selector(triggerEvent(_:)),
-                NSRect(x:(i%2)*199,y:rows[i/2],width:189,height:28),into:events)
+                NSRect(x:(i%2)*199,y:rows[i/2],width:event == .elves ? 388:189,height:28),into:events)
             button.tag=i
         }
         prefLabel("Dimmed events need their scene enabled in Workshop.",

@@ -3,7 +3,7 @@ import AppKit
 enum DesktopEvent:Int,CaseIterable {
     case train,passengers,breakdown,conductor,crash,repairs
     case blizzard,gust,trees,globes
-    case santa,star,aurora,fire
+    case santa,star,aurora,fire,elves
 
     var label:(String,String) {
         switch self {
@@ -20,6 +20,7 @@ enum DesktopEvent:Int,CaseIterable {
         case .santa: return ("Santa flyby","gift.fill")
         case .star: return ("Shooting star","sparkles")
         case .aurora: return ("Northern lights","moon.stars.fill")
+        case .elves: return ("Parachute elves","wind")
         case .fire: return ("Stoke fire","flame")
         }
     }
@@ -30,6 +31,7 @@ enum DesktopEvent:Int,CaseIterable {
         case .repairs: return look.flag("railway") && look.flag("trainStation")
         case .passengers: return look.flag("railway") && look.flag("trainStation") && look.int("trainCars")>0 && look.number("stationWait")>0
         case .blizzard,.gust: return look.flag("snowfall")
+        case .elves: return look.flag("snowfall") && look.flag("forest") && look.number("snowDriftDepth")>0
         case .trees: return look.flag("snowfall") && look.flag("forest") && look.flag("branchSnow") && look.number("snowDriftDepth")>0
         default: return true
         }
@@ -40,9 +42,23 @@ enum DesktopEvent:Int,CaseIterable {
 struct EventPreview {
     private var flight=false
     private var sky=0.0,fire=0.0
+    private var nextElves=Double.random(in:900...1800)
+    private var nextSanta=Double.random(in:7200...14400)
     var gust=0.0
 
     mutating func show(_ event:DesktopEvent,on stages:[HolidayStage]) {
+        if event == .elves {
+            guard !stages.contains(where:{ $0.snow.hillside.visiting }) else { return }
+            for stage in stages.shuffled() where event.available(stage.look) {
+                if stage.snow.hillside.sendElves(on:stage.snow.model,in:stage.layer) {
+                    nextElves=Double.random(in:900...1800)
+                    return
+                }
+            }
+            nextElves=30
+            return
+        }
+        if event == .santa { nextSanta=Double.random(in:7200...14400) }
         for stage in stages {
             let look=stage.look
             func preview(_ patch:Object)->Look { Look(look.values.merging(patch) { _,new in new }) }
@@ -77,6 +93,14 @@ struct EventPreview {
     }
 
     mutating func step(_ dt:Double,stages:[HolidayStage]) {
+        nextElves-=dt
+        nextSanta-=dt
+        if nextElves<=0 { show(.elves,on:stages) }
+        if nextSanta<=0,let stage=stages.randomElement() {
+            // Workshop's regular sleigh has its own schedule.
+            if stage.look.flag("santa") { nextSanta=Double.random(in:7200...14400) }
+            else { show(.santa,on:[stage]) }
+        }
         if gust>0 { gust=max(0,gust-dt) }
         if flight && stages.allSatisfy({ !$0.sleigh.inFlight }) {
             for stage in stages { stage.sleigh.apply(stage.look) }

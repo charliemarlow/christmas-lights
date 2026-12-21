@@ -13,6 +13,7 @@ enum DesktopChecks {
         try checkBreakdown(look)
         try checkShift()
         try checkGlobes()
+        try checkElves()
         try checkWeather(look,rails[0])
     }
 
@@ -271,6 +272,32 @@ enum DesktopChecks {
         field.blast(at:450,radius:245)
         try expect(field.height(field.column(450))==0 && field.height(10)==80 && !field.airborne.isEmpty)
         print("PASS local snow clearing and airborne debris")
+    }
+
+    private static func checkElves() throws {
+        let look=Look(["forest":true,"terrain":true,"snowfall":true,"snowDriftDepth":120])
+        let hill=Hillside()
+        var field=SnowField()
+        field.layout(CGSize(width:900,height:420))
+        hill.setup(size:field.size,look:look)
+        try expect(!hill.sendElves(on:field))
+        let snow=look.snow
+        func advance(_ seconds:Int) {
+            for _ in 0..<(seconds*20) {
+                field.tick(0.05,settings:snow,pointer:nil,prior:nil,boughs:hill.boughs)
+                hill.update(field:field,configuration:snow)
+            }
+        }
+        advance(7)
+        let count=hill.visibleTrees
+        try expect(hill.sendElves(on:field) && !hill.sendElves(on:field))
+        advance(6)
+        try expect(hill.visiting && hill.visibleTrees==count)
+        advance(6)
+        try expect(!hill.visiting && hill.visibleTrees==count-1)
+        advance(61)
+        try expect(hill.visibleTrees==count)
+        print("PASS parachute landing, single cut, escape and regrowth")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

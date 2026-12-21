@@ -8,6 +8,7 @@ final class Hillside {
         let layer: CALayer
         let x, size, phase: CGFloat
         var growth: CGFloat
+        var cutUntil=0.0
     }
     let boughs=Boughs()
     let background = CALayer(), foreground = CALayer()
@@ -18,6 +19,8 @@ final class Hillside {
     private let lines = (0..<4).map { _ in CAShapeLayer() }
     private let spray = CAShapeLayer()
     private var trees = [Tree]()
+    private var visit:ElfVisit?
+    var visiting:Bool { visit != nil }
     private var figures = [CALayer]()
     private var poses = [Int:CGImage]()
     private var lastSurface = -1.0
@@ -56,7 +59,12 @@ final class Hillside {
         spray.fillColor = Ink.rgb(0xF1FCFF,0.94)
         foreground.addSublayer(spray)
     }
+    private func endVisit() {
+        visit?.layer.removeFromSuperlayer()
+        visit=nil
+    }
     func reset() {
+        endVisit()
         boughs.reset()
         background.sublayers = nil
         trees.removeAll()
@@ -68,6 +76,7 @@ final class Hillside {
         lastSurface = -1
     }
     func setup(size:CGSize,look:Look) {
+        if !look.flag("snowfall") { endVisit() }
         let keys = ["branchSnow","forest","forestDensity","terrainSeed","treeHeight","treeColor","treeLights","bulbPalette","lightsTheme","riders","riderStyle","riderScale","terrain"]
         let signature = "\(size.width).\(size.height)." + jsonString(keys.map { look.values[$0]! })
         guard signature != lastConfiguration else { return }
@@ -127,9 +136,41 @@ final class Hillside {
         }
     }
 
+    func sendElves(on field:SnowField,in overlay:CALayer?=nil)->Bool {
+        guard visit == nil else { return false }
+        let candidates=trees.indices.filter { i in
+            let tree=trees[i]
+            return !tree.layer.isHidden && tree.growth>0.6 && tree.x>75 && tree.x<foreground.bounds.width-75
+        }
+        // Prefer a level landing above the tracks, with room for both elves.
+        let clear=candidates.filter { i in
+            let tree=trees[i]
+            let side:CGFloat=tree.x<field.size.width/2 ? -1:1
+            let base=field.surface(tree.x)
+            return tree.size*tree.growth>45 && base>55 &&
+                abs(field.surface(tree.x+side*23)-base)<9 && abs(field.surface(tree.x+side*56)-base)<22
+        }
+        guard let i=clear.randomElement() ?? candidates.randomElement() else { return false }
+        let crew=ElfVisit(index:i,start:field.clock)
+        (overlay ?? foreground).addSublayer(crew.layer)
+        visit=crew
+        return true
+    }
+
     func update(field:SnowField,configuration:SnowSettings) {
         guard !foreground.isHidden else { return }
         let time = field.clock
+        if let visit {
+            let i=visit.index
+            if visit.step(field:field,tree:trees[i]) {
+                boughs.shake(near:trees[i].x)
+                trees[i].cutUntil=time+60
+                trees[i].growth=0
+                trees[i].layer.isHidden=true
+                lastSurface = -1
+            }
+            if visit.finished { endVisit() }
+        }
         let wind = configuration.values[3]/95
         if lastSurface < 0 || time-lastSurface >= 0.075 {
             let delta = lastSurface < 0 ? 0.08 : min(0.20,time-lastSurface)
@@ -139,7 +180,7 @@ final class Hillside {
             for i in trees.indices {
                 var tree = trees[i]
                 let h = field.surface(tree.x,radius:3)
-                let target = min(1,max(0,(h-2)/14))
+                let target = time<tree.cutUntil ? 0:min(1,max(0,(h-2)/14))
                 tree.growth += min(max(-delta*0.9,target-tree.growth),delta*(0.24+CGFloat(i%5)*0.045))
                 let layer = tree.layer
                 layer.isHidden = tree.growth < 0.08 || h < 1

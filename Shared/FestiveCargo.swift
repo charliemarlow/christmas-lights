@@ -21,7 +21,7 @@ enum FestiveCargo:CaseIterable {
             Ink.bitmap(36,46,scale:3) { p in
                 p.c.draw(kind.art(),in:CGRect(x:0,y:0,width:36,height:46))
                 p.c.setBlendMode(.sourceAtop)
-                p.rect(0,0,36,46,p.rgb(0x321509,Double(level)*0.2))
+                p.rect(0,0,36,46,p.rgb(level==4 ? 0x100D11:0x321509,Double(level)*0.24))
             }
         })
     })

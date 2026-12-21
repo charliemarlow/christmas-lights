@@ -20,6 +20,7 @@ final class WagonHeat {
     }
     private var targets=[Target]()
     private var escapes=[Escape]()
+    private var burning=[(target:Target,fire:Burn,age:Double)]()
 
     func register(_ layer:CALayer,cargo:FestiveCargo?=nil) {
         targets.append(Target(layer,cargo))
@@ -27,6 +28,8 @@ final class WagonHeat {
 
     func clear() {
         for escape in escapes { escape.actor.removeFromSuperlayer() }
+        for load in burning { load.fire.remove() }
+        burning.removeAll()
         escapes.removeAll()
         targets.removeAll()
     }
@@ -37,15 +40,22 @@ final class WagonHeat {
             guard !item.isHidden,let car=item.superlayer,!car.isHidden,target.heat<1 else { continue }
             let center=item.convert(CGPoint(x:item.bounds.midX,y:item.bounds.midY),to:scene)
             guard screen.contains(center),jet.contains(center) else { continue }
-            target.heat=min(1,target.heat+dt*1.45)
+            let rate=target.cargo == .gingerbread ? 0.65:1.45
+            target.heat=min(1,target.heat+dt*rate)
             let heat=target.heat
             switch target.cargo {
             case .candy,.ornament,.snowman:
                 let height=1-0.89*heat
                 item.position.y=22.5+22.5*height
                 item.setAffineTransform(CGAffineTransform(a:1+0.17*heat,b:0,c:0.28*heat,d:height,tx:0,ty:0))
-            case .gingerbread,.fir,.gifts:
-                item.contents=target.cargo?.toasted(Int(heat*4))
+            case .gingerbread:
+                item.contents=FestiveCargo.gingerbread.toasted(Int(heat*6))
+                if heat>=1 { crumble(item) }
+            case .fir,.gifts:
+                if heat>=0.18 {
+                    target.heat=1
+                    burning.append((target,Burn(on:item),0))
+                }
             case .deer,.santa,.elf,nil:
                 guard target.cargo == .deer || heat>=0.12 else { continue }
                 if target.cargo==nil { passengers.evacuate(item) }
@@ -63,7 +73,7 @@ final class WagonHeat {
                 scene.addSublayer(actor)
                 let flying=target.cargo == .deer
                 if !flying {
-                    flames.contents=Self.fire
+                    flames.contents=Burn.fire
                     flames.bounds=CGRect(x:0,y:0,width:27,height:35)
                     flames.position=CGPoint(x:item.bounds.midX,y:item.bounds.height*0.72)
                     actor.addSublayer(flames)
@@ -74,6 +84,19 @@ final class WagonHeat {
     }
 
     func step(_ dt:Double,rail:RailRoute,direction:CGFloat,snow:SnowField?,offset:CGFloat) {
+        for i in burning.indices.reversed() {
+            burning[i].age+=dt
+            let load=burning[i]
+            let fraction=load.age/Burn.duration
+            if fraction>=1 {
+                load.fire.remove()
+                crumble(load.target.layer)
+                burning.remove(at:i)
+            } else {
+                load.fire.update(fraction)
+                load.target.layer.contents=load.target.cargo?.toasted(Int(fraction*5))
+            }
+        }
         guard !escapes.isEmpty else { return }
         let z=rail.scale
         for i in escapes.indices.reversed() {
@@ -124,11 +147,29 @@ final class WagonHeat {
         }
     }
 
-    private static let fire=Ink.bitmap(27,35) { p in
-        p.glow(14,14,14,p.rgb(0xFF6500))
-        p.poly([(2,16),(1,28),(9,20),(13,35),(18,18),(26,26),(23,7),(14,1),(5,6)],p.rgb(0xFF470A))
-        p.poly([(7,9),(10,21),(13,13),(18,24),(20,9),(14,3)],p.rgb(0xFFDB38))
+    private func crumble(_ item:CALayer) {
+        let collapse=CAKeyframeAnimation(keyPath:"contents")
+        collapse.values=Self.ashes
+        collapse.duration=0.55
+        collapse.calculationMode = .discrete
+        item.contents=Self.ashes.last
+        item.add(collapse,forKey:"crumble")
     }
+
+    private static let ashes=(0...10).map { frame in
+        Ink.bitmap(36,46,scale:3) { p in
+            let t=Double(frame)/10
+            var rng=WinterRandom(628)
+            p.ellipse(18,3,16,3,p.rgb(0x322F36,t))
+            for i in 0..<62 {
+                let x=rng.range(4,32),y=rng.range(5,40)
+                let h=rng.range(2,7)
+                let shade:UInt32=[0x1B151A,0x463C3C,0x746B6A,0xA49D91][i%4]
+                p.dot(x+sin(Double(i))*t*2,max(h,y-52*t*t),rng.range(0.8,2.5),p.rgb(shade))
+            }
+        }
+    }
+
     private static let splash=Ink.bitmap(27,35) { p in
         for x:CGFloat in [3,9,14,19,24] {
             p.dot(x,13,6,p.rgb(0xD6F4FF))

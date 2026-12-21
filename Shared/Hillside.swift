@@ -20,6 +20,7 @@ final class Hillside {
     private let spray = CAShapeLayer()
     private var trees = [Tree]()
     private var visit:ElfVisit?
+    private var fires=[Int:(fire:Burn,start:Double)]()
     var visiting:Bool { visit != nil }
     private var figures = [CALayer]()
     private var poses = [Int:CGImage]()
@@ -65,6 +66,7 @@ final class Hillside {
     }
     func reset() {
         endVisit()
+        fires.removeAll()
         boughs.reset()
         background.sublayers = nil
         trees.removeAll()
@@ -136,11 +138,23 @@ final class Hillside {
         }
     }
 
+    func ignite(_ jet:FlameJet,time:Double) {
+        for i in trees.indices where fires[i]==nil && visit?.index != i {
+            let tree=trees[i]
+            guard !tree.layer.isHidden,tree.growth>0.3 else { continue }
+            let center=CGPoint(x:tree.x,y:tree.layer.position.y+tree.size*tree.growth*0.5)
+            if jet.contains(center) {
+                boughs.shake(near:tree.x)
+                fires[i]=(Burn(on:tree.layer),time)
+            }
+        }
+    }
+
     func sendElves(on field:SnowField)->Bool {
         guard visit == nil else { return false }
         let candidates=trees.indices.filter { i in
             let tree=trees[i]
-            return !tree.layer.isHidden && tree.growth>0.6 && tree.x>75 && tree.x<foreground.bounds.width-75
+            return fires[i]==nil && !tree.layer.isHidden && tree.growth>0.6 && tree.x>75 && tree.x<foreground.bounds.width-75
         }
         // Prefer a level landing above the tracks, with room for both elves.
         let clear=candidates.filter { i in
@@ -177,6 +191,18 @@ final class Hillside {
     func update(field:SnowField,configuration:SnowSettings) {
         guard !foreground.isHidden else { return }
         let time = field.clock
+        for (i,burn) in fires {
+            let fraction=(time-burn.start)/Burn.duration
+            if fraction<1 {
+                burn.fire.update(fraction)
+            } else {
+                burn.fire.remove()
+                fires.removeValue(forKey:i)
+                trees[i].cutUntil=time+60
+                trees[i].growth=0
+                lastSurface = -1
+            }
+        }
         if let visit {
             let i=visit.index
             if visit.step(field:field,tree:trees[i]) {

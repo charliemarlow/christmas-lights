@@ -141,7 +141,9 @@ final class SnowCanvas: NSView {
         }
         field.tick(dt, settings: settings, pointer:pointer, prior:prior,boughs:hillside.boughs)
         if settings.tool == .flamethrower,let pointer {
-            FlameJet(origin:pointer,radius:settings.values[5]).draw(fire,time:field.clock)
+            let jet=FlameJet(origin:pointer,radius:settings.values[5])
+            jet.draw(fire,time:field.clock)
+            hillside.ignite(jet,time:field.clock)
         } else if fire[0].path != nil {
             fire.forEach { $0.path=nil }
         }

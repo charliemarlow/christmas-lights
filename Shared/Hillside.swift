@@ -136,7 +136,7 @@ final class Hillside {
         }
     }
 
-    func sendElves(on field:SnowField,in overlay:CALayer?=nil)->Bool {
+    func sendElves(on field:SnowField)->Bool {
         guard visit == nil else { return false }
         let candidates=trees.indices.filter { i in
             let tree=trees[i]
@@ -152,7 +152,7 @@ final class Hillside {
         }
         guard let i=clear.randomElement() ?? candidates.randomElement() else { return false }
         let crew=ElfVisit(index:i,start:field.clock)
-        (overlay ?? foreground).addSublayer(crew.layer)
+        background.addSublayer(crew.layer)
         visit=crew
         return true
     }

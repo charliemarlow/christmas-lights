@@ -50,7 +50,7 @@ struct EventPreview {
         if event == .elves {
             guard !stages.contains(where:{ $0.snow.hillside.visiting }) else { return }
             for stage in stages.shuffled() where event.available(stage.look) {
-                if stage.snow.hillside.sendElves(on:stage.snow.model,in:stage.layer) {
+                if stage.snow.hillside.sendElves(on:stage.snow.model) {
                     nextElves=Double.random(in:900...1800)
                     return
                 }

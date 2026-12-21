@@ -17,6 +17,7 @@ enum DesktopChecks {
         try checkGlobes()
         try checkElves()
         try checkBuilders(look)
+        try checkShoveling(look)
         try checkLivingScene(look)
         try checkWeather(look,rails[0])
     }
@@ -441,6 +442,49 @@ enum DesktopChecks {
         try expect(builders.allSatisfy { $0.superlayer==nil })
         try expect(world.layer!.sublayers!.contains { $0.name=="snowman" && !$0.isHidden })
         print("PASS both builders run offscreen and leave the snowman behind")
+    }
+
+    private static func checkShoveling(_ look:Look) throws {
+        for direction in ["Eastbound","Westbound"] {
+            let rails=makeRails(Look(look.values.merging(["trainDirection":direction]) { _,new in new }))
+            let rail=rails[1]
+            let frame=CGRect(x:0,y:0,width:1800,height:900)
+            let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
+            world.apply(look)
+            func animate(_ dt:Double) {
+                world.step(dt,snow:snow,rail:rail,lights:lights,weather:look.snow)
+            }
+            animate(0)
+            world.trigger(.snowmen)
+            animate(9)
+            let figure=rail.layer!.sublayers!.first { $0.name=="Conductor" }!
+            let snowman=world.layer!.sublayers!.first { $0.name=="snowman" }!
+            var strokes=Set<Int>(),departed=false
+            for _ in 0..<500 {
+                var obstacles=[CGFloat]()
+                world.forEachSnowman { obstacles.append($0-rail.frame.minX) }
+                for copy in rails {
+                    copy.snowmen=obstacles
+                    copy.step(0.1)
+                }
+                animate(0.1)
+                try expect(rail.centers==rails[0].centers)
+                if let job=rail.shoveling {
+                    try expect(rail.state?.speed==0 && job.x==snowman.position.x-rail.frame.minX)
+                    if job.scoops>0 {
+                        try expect(!figure.isHidden && abs(figure.position.x-job.x)<45)
+                        strokes.insert(job.scoops)
+                    }
+                }
+                if !strokes.isEmpty && rail.state!.speed>0 {
+                    try expect(figure.isHidden && snowman.superlayer==nil)
+                    departed=true
+                    break
+                }
+            }
+            try expect(departed && strokes.count==Conductor.scoopsNeeded)
+        }
+        print("PASS synchronized stops, shoveling and departure in both directions")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

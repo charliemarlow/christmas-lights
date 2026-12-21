@@ -64,6 +64,8 @@ final class RailwayView:NSView {
         }
     }
     var trackPointer:CGPoint?
+    var snowmen=[CGFloat]()
+    private(set) var shoveling:(x:CGFloat,scoops:Int)?
     private var pace=1.0
     private var blockedTime=0.0
     private var conductor:Conductor?
@@ -518,14 +520,34 @@ final class RailwayView:NSView {
     }
 
     // Measure the gap in timetable seconds so station ramps and curved track still apply.
-    private func timeToCursor(_ rail:RailRoute,_ plan:TrainRun)->Double? {
-        let cursor=trackPointer.flatMap { timeTo(point:$0,rail:rail,plan:plan) }
-        guard let event=railEvent,event.kind == .deer || event.kind == .tree else { return cursor }
-        let hazard=CGPoint(x:event.x,y:rail.point(event.x).y+10)
-        guard let obstacle=timeTo(point:hazard,rail:rail,plan:plan) else { return cursor }
-        return min(cursor ?? obstacle,obstacle)
+    private func timeToObstacle(_ rail:RailRoute,_ plan:TrainRun)->Double? {
+        var remaining=trackPointer.flatMap { timeTo(point:$0,rail:rail,plan:plan) }
+        if let event=railEvent,event.kind == .deer || event.kind == .tree {
+            let hazard=CGPoint(x:event.x,y:rail.point(event.x).y+10)
+            if let obstacle=timeTo(point:hazard,rail:rail,plan:plan) {
+                remaining=min(remaining ?? obstacle,obstacle)
+            }
+        }
+        if let snowman=snowmanAhead(rail,plan) {
+            remaining=min(remaining ?? snowman.time,snowman.time)
+        }
+        return remaining
     }
-    private func timeTo(point cursor:CGPoint,rail:RailRoute,plan:TrainRun)->Double? {
+
+    private func snowmanAhead(_ rail:RailRoute,_ plan:TrainRun)->(x:CGFloat,time:Double)? {
+        guard !snowmen.isEmpty,conductor != nil,breakdown==nil,manualHold==0 else { return nil }
+        let engine=plan.distance(0,at:plan.pose(elapsed))
+        var nearest:(x:CGFloat,time:Double)?
+        for x in snowmen {
+            let ahead=plan.direction*(rail.distance(at:x)-engine)
+            guard ahead>=60*rail.scale, ahead<=plan.speed+104*rail.scale else { continue }
+            if let time=timeTo(point:rail.point(x),rail:rail,plan:plan,gap:44*rail.scale),
+               time < (nearest?.time ?? .infinity) { nearest=(x,time) }
+        }
+        return nearest
+    }
+
+    private func timeTo(point cursor:CGPoint,rail:RailRoute,plan:TrainRun,gap:CGFloat=16)->Double? {
         guard cursor.x>=0,cursor.x<=rail.width else { return nil }
         let height=cursor.y-rail.point(cursor.x).y
         guard height >= -10,height<=60*rail.scale+10 else { return nil }
@@ -533,7 +555,7 @@ final class RailwayView:NSView {
         guard !now.atStation,now.phase != "waiting" else { return nil }
         let ahead=plan.direction*(rail.distance(at:cursor.x)-plan.distance(0,at:now))
         guard ahead>=0 else { return nil }
-        let target=now.travel+ahead-60*rail.scale-16
+        let target=now.travel+ahead-60*rail.scale-gap
         if target<=now.travel+0.05 { return 0 }
         var low=0.0,high=1.0
         guard plan.pose(elapsed+high).travel>=target else { return nil }
@@ -546,7 +568,7 @@ final class RailwayView:NSView {
 
     private func advance(_ dt:Double,rail:RailRoute,plan:TrainRun) {
         let previous=pace
-        if let remaining=timeToCursor(rail,plan) {
+        if let remaining=timeToObstacle(rail,plan) {
             // Constant deceleration from the current speed, even for a late obstruction.
             let stopTime=2*remaining/max(previous,0.001)
             if remaining==0 || stopTime<=dt {
@@ -674,6 +696,7 @@ final class RailwayView:NSView {
         guard !isHidden,bounds.width>8,bounds.height>8 else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        shoveling=nil
         for (i,repair) in repairs where repair.step(dt) {
             repairs.removeValue(forKey:i)
         }
@@ -708,7 +731,7 @@ final class RailwayView:NSView {
             if pace==0 { blockedTime+=dt }
         } else if conductor?.outside == true {
             // Keep the brakes on until the conductor is back aboard.
-            blockedTime=timeToCursor(rail,plan)==0 ? blockedTime+dt:0
+            blockedTime=timeToObstacle(rail,plan)==0 ? blockedTime+dt:0
         } else {
             advance(min(0.15,max(0,dt)),rail:rail,plan:plan)
             blockedTime=pace==0 ? blockedTime+dt:0
@@ -730,7 +753,12 @@ final class RailwayView:NSView {
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
-        conductor?.step(dt,wait:railEvent?.kind == .deer || railEvent?.kind == .tree ? 0:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
+        let obstacle=pace==0 ? snowmanAhead(rail,plan):nil
+        let clearing=obstacle?.time==0
+        let waitingForEvent=railEvent?.kind == .deer || railEvent?.kind == .tree
+        conductor?.step(dt,wait:waitingForEvent && !clearing ? 0:blockedTime,clearing:clearing,
+                        breakdown:breakdown,rail:rail,plan:plan,state:now)
+        if clearing,let obstacle,let conductor { shoveling=(obstacle.x,conductor.scoops) }
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"
         for (i,signal) in signals.enumerated() {

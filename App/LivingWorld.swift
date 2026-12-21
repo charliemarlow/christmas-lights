@@ -30,6 +30,7 @@ final class LivingWorld: NSView {
         let kind: Kind, body: CALayer, origin: CGPoint
         var age = 0.0, life: Double, speed: Double
         var startled = 0.0
+        var scoops = 0
     }
     private var visitors = [Visitor]()
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -146,6 +147,12 @@ final class LivingWorld: NSView {
             add(.builder, at: x + side * 32, speed: side * ElfVisit.runSpeed, life: .infinity)
         }
         add(.snowman, at: x, life: 320)
+    }
+
+    func forEachSnowman(_ visit: (CGFloat) -> Void) {
+        for a in visitors where a.kind == .snowman && a.age >= 8 && a.speed == 0 && a.life > a.age {
+            visit(a.origin.x)
+        }
     }
 
     func impact(at p: CGPoint, power: CGFloat) {
@@ -470,7 +477,17 @@ final class LivingWorld: NSView {
                     throwTime = clock + 1.8
                 }
             case .snowman:
-                let growth = min(1, max(0, (t - 3) / 5))
+                if a.speed == 0, let route {
+                    let trackX = x - rail.frame.minX
+                    y = route.point(trackX).y + 3
+                    if let job = rail.shoveling, abs(job.x - trackX) < 0.1, job.scoops > a.scoops {
+                        a.scoops = job.scoops
+                        spray(CGPoint(x: x, y: y + 12))
+                        if a.scoops == Conductor.scoopsNeeded { a.life = t }
+                    }
+                }
+                let remaining = 1 - Double(a.scoops) / Double(Conductor.scoopsNeeded)
+                let growth = min(1, max(0, (t - 3) / 5)) * remaining
                 if t > 22 && t - dt <= 22 {
                     body.contents = WinterArt.noseless
                     let carrot = place(CALayer(), WinterArt.carrot, 19, 6, 5, parent: body)

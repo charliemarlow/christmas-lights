@@ -2,7 +2,10 @@ import AppKit
 
 final class Conductor {
     private let figure=CALayer(),arm=CALayer(),bubble=CALayer()
-    private let wrench=CALayer()
+    private let wrench=CALayer(),shovel=CALayer()
+    static let scoopsNeeded=4
+    private var digging=0.0
+    var scoops:Int { min(Self.scoopsNeeded,Int(digging/0.75)) }
     private let legs=[CALayer(),CALayer()]
     private let engine:CALayer
     private let occupied:Any?
@@ -72,6 +75,20 @@ final class Conductor {
             p.line([(2,24),(2,19),(7,16),(12,19),(12,24)],p.rgb(0xEBF6FF),2)
         }
         arm.addSublayer(wrench)
+        shovel.name="Snow shovel"
+        shovel.bounds=CGRect(x:0,y:0,width:39,height:16)
+        shovel.position=CGPoint(x:13,y:20)
+        shovel.anchorPoint=CGPoint(x:0.26,y:0.5)
+        shovel.contents=Ink.bitmap(39,16,scale:3) { p in
+            p.line([(6,8),(29,8)],navy,4)
+            p.line([(6,8),(29,8)],p.rgb(0xEDAD57),2)
+            p.line([(6,8),(2,12),(2,4),(6,8)],red,2)
+            p.rect(24,1,14,14,navy,3)
+            p.rect(25,2,12,12,red,2)
+            p.rect(35,2,3,12,white,1)
+            for y:CGFloat in [5,11] { p.line([(27,y),(33,y)],gold,1) }
+        }
+        arm.addSublayer(shovel)
         part(bubble,66,37,12,66) { p in
             p.poly([(17,13),(12,0),(34,11)],navy)
             p.rect(0,7,66,30,navy,10)
@@ -91,13 +108,15 @@ final class Conductor {
 
     func board() {
         progress=0
+        digging=0
         figure.isHidden=true
         engine.contents=occupied
     }
 
-    func step(_ dt:Double,wait:Double,breakdown:EngineBreakdown?,rail:RailRoute,plan:TrainRun,state:TrainRun.State) {
+    func step(_ dt:Double,wait:Double,clearing:Bool,breakdown:EngineBreakdown?,rail:RailRoute,plan:TrainRun,state:TrainRun.State) {
         let repairing=breakdown != nil
-        let returning = !(breakdown?.sendConductor ?? (wait>=3))
+        let returning = !(breakdown?.sendConductor ?? (wait >= (clearing ? 0.5:3)))
+        if !clearing { digging=0 }
         let climb=0.55,walk=1.45
         let wasOutside=outside
         progress=min(climb+walk,max(0,progress+(returning ? -1.6:1)*dt))
@@ -126,9 +145,16 @@ final class Conductor {
             leg.setAffineTransform(CGAffineTransform(rotationAngle:(i==0 ? 1:-1)*0.65*swing))
         }
         wrench.isHidden = !repairing
-        let angle=repairing ? -1.55+0.45*shake : -0.39+0.32*shake
+        shovel.isHidden = !clearing
+        if clearing && atWork { digging+=dt }
+        let liftShovel=pow(max(0,-sin(digging*2*Double.pi/0.75)),2)
+        var angle=repairing ? -1.55+0.45*shake : -0.39+0.32*shake
+        if clearing {
+            angle = -1.88+0.95*liftShovel
+            shovel.setAffineTransform(CGAffineTransform(rotationAngle:1.62+0.26*liftShovel))
+        }
         arm.setAffineTransform(CGAffineTransform(rotationAngle:atWork ? angle : -1.9+0.45*swing))
-        bubble.isHidden = repairing || !atWork
+        bubble.isHidden = clearing || repairing || !atWork
         bubble.setAffineTransform(CGAffineTransform(scaleX:plan.direction,y:1).rotated(by:0.06*shake))
     }
 }

@@ -492,6 +492,15 @@ final class Controller: NSObject, NSApplicationDelegate {
         // Both copies of a spanning railway need the cursor height on its actual display.
         var heating=false
         var wagonJet:(FlameJet,CGRect)?
+        // Snapshot obstructions before either display advances or removes a snowman.
+        for stage in stages { stage.rail.snowmen.removeAll(keepingCapacity:true) }
+        for source in stages {
+            source.world.forEachSnowman { x in
+                for stage in stages where stage.rail.segments==source.rail.segments {
+                    stage.rail.snowmen.append(x-source.rail.frame.minX)
+                }
+            }
+        }
         let cursorPanel=panels.first { $0.frame.contains(cursor) }
         for (panel,stage) in zip(panels,stages) {
             let frame = panel.frame

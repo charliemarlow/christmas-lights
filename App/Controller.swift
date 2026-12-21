@@ -19,6 +19,8 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var forecast=StationForecast()
     private var blizzardStart:Double?
     private var crashRequested=false
+    private var toolShift=ToolShift()
+    private var nextBreakdown=Double.random(in:2700...4500)
     private var nextCrash=Double.random(in:1800...3600)
     var snowEnabled: Bool { look.flag("snowfall") }
     var theme: LightsTheme { look.theme }
@@ -375,7 +377,11 @@ final class Controller: NSObject, NSApplicationDelegate {
         rebuild()
         DispatchQueue.main.async { [weak self] in self?.showPostcard() }
         let timer = Timer(timeInterval:1.0/60.0,repeats:true) { [weak self] _ in
-            self?.tickDesktop(now:ProcessInfo.processInfo.systemUptime,cursor:NSEvent.mouseLocation,shift:NSEvent.modifierFlags.contains(.shift))
+            guard let self else { return }
+            let now=ProcessInfo.processInfo.systemUptime
+            let shift=self.toolShift.active(now:now,held:NSEvent.modifierFlags.contains(.shift),
+                keyboardIdle:CGEventSource.secondsSinceLastEventType(.combinedSessionState,eventType:.keyDown))
+            self.tickDesktop(now:now,cursor:NSEvent.mouseLocation,shift:shift)
         }
         tick = timer
         RunLoop.main.add(timer,forMode:.common)
@@ -413,7 +419,13 @@ final class Controller: NSObject, NSApplicationDelegate {
                 forecast.update(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
             }
             nextCrash-=elapsed
-            if crashRequested || (nextCrash<=0 && stages.first?.rail.readyForCrash == true) { derail() }
+            nextBreakdown-=elapsed
+            if crashRequested || (nextCrash<=0 && stages.first?.rail.readyForCrash == true) {
+                derail()
+            } else if nextBreakdown<=0 && nextCrash>60 && !stages.isEmpty && stages.allSatisfy({ $0.rail.canBreakDown }) {
+                for stage in stages { stage.rail.breakDown() }
+                nextBreakdown=Double.random(in:2700...4500)
+            }
         }
         let toolActive = power.on && snowEnabled && (!snowSettings.holdShift || shift) && snowSettings.tool != .off
         let pointer = eraserEnabled && power.on && power.retraction == 0 && power.warmth == 1 ? cursor : nil

@@ -2,6 +2,8 @@
 
 Open **Workshop**, choose **Fir Run**, then **Apply to desktop**. On the Snow page choose a tool and hold Shift over settled powder. The Workshop replaces the pointer with a native tool cursor in the snow zone. The click-through desktop draws a matching tool by the pointer so another app keeps control of its own cursor. Disable the artwork with `lights set toolCursor false`. To change its size, use `toolScale`.
 
+With **Hold Shift to use tool** enabled, the desktop waits for a quarter-second hold and a full second since the last key press. Typing pauses the tool. This checks elapsed time only, so a focused text box alone won’t block the tool.
+
 | Tool | What it does |
 | --- | --- |
 | Shovel | Scoops and tosses existing grains |

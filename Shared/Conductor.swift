@@ -2,6 +2,7 @@ import AppKit
 
 final class Conductor {
     private let figure=CALayer(),arm=CALayer(),bubble=CALayer()
+    private let wrench=CALayer()
     private let legs=[CALayer(),CALayer()]
     private let engine:CALayer
     private let occupied:Any?
@@ -60,6 +61,17 @@ final class Conductor {
             for x:CGFloat in [12,15] { p.rect(x,22,0.8,3,p.rgb(0xCCAA94)) }
         }
         arm.anchorPoint=CGPoint(x:0.15,y:0.12)
+        wrench.name="Spanner"
+        wrench.bounds=CGRect(x:0,y:0,width:14,height:26)
+        wrench.position=CGPoint(x:14,y:20)
+        wrench.anchorPoint=CGPoint(x:0.5,y:0.15)
+        wrench.contents=Ink.bitmap(14,26,scale:3) { p in
+            p.line([(7,3),(7,18)],navy,6)
+            p.line([(7,3),(7,18)],p.rgb(0xBECEDA),3)
+            p.line([(2,24),(2,19),(7,16),(12,19),(12,24)],navy,4)
+            p.line([(2,24),(2,19),(7,16),(12,19),(12,24)],p.rgb(0xEBF6FF),2)
+        }
+        arm.addSublayer(wrench)
         part(bubble,66,37,12,66) { p in
             p.poly([(17,13),(12,0),(34,11)],navy)
             p.rect(0,7,66,30,navy,10)
@@ -83,8 +95,9 @@ final class Conductor {
         engine.contents=occupied
     }
 
-    func step(_ dt:Double,wait:Double,rail:RailRoute,plan:TrainRun,state:TrainRun.State) {
-        let returning=wait<3
+    func step(_ dt:Double,wait:Double,breakdown:EngineBreakdown?,rail:RailRoute,plan:TrainRun,state:TrainRun.State) {
+        let repairing=breakdown != nil
+        let returning = !(breakdown?.sendConductor ?? (wait>=3))
         let climb=0.55,walk=1.45
         let wasOutside=outside
         progress=min(climb+walk,max(0,progress+(returning ? -1.6:1)*dt))
@@ -98,10 +111,10 @@ final class Conductor {
         }
         let down=min(1,progress/climb)
         let stride=max(0,(progress-climb)/walk)
-        let shouting=progress>=climb+walk
-        let swing=sin(stride*10*Double.pi)
-        let shake=sin(wait*24)
-        let distance=plan.distance(0,at:state)+plan.direction*(-28+95*stride)*rail.scale
+        let atWork=progress>=climb+walk
+        let swing=sin(stride*(repairing ? 4:10)*Double.pi)
+        let shake=sin(breakdown.map { $0.age*9 } ?? (wait*24))
+        let distance=plan.distance(0,at:state)+plan.direction*(-28+(repairing ? 26:95)*stride)*rail.scale
         let foot=rail.sample(distance).point
         let z=rail.scale
         let lift=34*(1-down)+2*abs(swing)
@@ -112,8 +125,10 @@ final class Conductor {
         for (i,leg) in legs.enumerated() {
             leg.setAffineTransform(CGAffineTransform(rotationAngle:(i==0 ? 1:-1)*0.65*swing))
         }
-        arm.setAffineTransform(CGAffineTransform(rotationAngle:shouting ? -0.39+0.32*shake : -1.9+0.45*swing))
-        bubble.isHidden = !shouting
+        wrench.isHidden = !repairing
+        let angle=repairing ? -1.55+0.45*shake : -0.39+0.32*shake
+        arm.setAffineTransform(CGAffineTransform(rotationAngle:atWork ? angle : -1.9+0.45*swing))
+        bubble.isHidden = repairing || !atWork
         bubble.setAffineTransform(CGAffineTransform(scaleX:plan.direction,y:1).rotated(by:0.06*shake))
     }
 }

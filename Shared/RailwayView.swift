@@ -15,10 +15,12 @@ final class RailwayView:NSView {
         let steam:CALayer
         var position:CGPoint
         let vx,vy,life,scale:Double
+        let soot:Bool
         var age=0.0
     }
     var festive=false
     var docks=[CGRect]() { didSet { if docks != oldValue { configured = .zero } } }
+    private(set) var breakdown:EngineBreakdown?
     private var wreck:Derailment?
     private static let seed=Int.random(in:0...100000)
     private var cars=[Vehicle]()
@@ -89,6 +91,7 @@ final class RailwayView:NSView {
         blockedTime=0
         conductor=nil
         warningLight=nil
+        breakdown=nil
         wreck=nil
         cars.removeAll()
         plumes.removeAll()
@@ -323,8 +326,19 @@ final class RailwayView:NSView {
             elapsed+=dt*(previous+pace)/2
         }
     }
+    var canBreakDown:Bool {
+        guard festive,readyForCrash,pace==1,let plan=run,let rail=route else { return false }
+        let ahead=plan.pose(elapsed+2)
+        let x=rail.sample(plan.distance(0,at:ahead)).point.x
+        return ahead.phase=="rolling" && x>70*rail.scale && x<rail.width-70*rail.scale
+    }
+    func breakDown() {
+        guard canBreakDown else { return }
+        breakdown=EngineBreakdown()
+        plumeTime=0
+    }
     var readyForCrash:Bool {
-        guard wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
+        guard breakdown==nil,wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
         return x>bounds.width*0.18 && x<bounds.width*0.82
     }
     var crashing:Bool { wreck != nil }
@@ -344,6 +358,7 @@ final class RailwayView:NSView {
         defer { CATransaction.commit() }
         plumes.forEach { $0.steam.removeFromSuperlayer() }
         plumes.removeAll()
+        breakdown=nil
         conductor?.board()
         warningLight?.opacity=0
         for (i,depot) in depots.enumerated() where abs(depot.position.x-impact.x)<245 && repairs[i]==nil {
@@ -375,9 +390,15 @@ final class RailwayView:NSView {
             if let route { run=TrainRun(route,look,trip:trip) }
             loadFreight()
         }
-        if bounds.size != configured { build() }
+        if bounds.size != configured && breakdown==nil { build() }
         guard let rail=route,var plan=run else { return }
-        if conductor?.outside == true {
+        if var fault=breakdown {
+            let before=fault.pace
+            fault.step(dt)
+            pace=fault.pace
+            elapsed+=min(0.15,dt)*(before+pace)/2
+            breakdown=fault.finished ? nil:fault
+        } else if conductor?.outside == true {
             // Keep the brakes on until the conductor is back aboard.
             blockedTime=timeToCursor(rail,plan)==0 ? blockedTime+dt:0
         } else {
@@ -401,7 +422,7 @@ final class RailwayView:NSView {
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
-        conductor?.step(dt,wait:blockedTime,rail:rail,plan:plan,state:now)
+        conductor?.step(dt,wait:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"
         for (i,signal) in signals.enumerated() {
@@ -429,23 +450,25 @@ final class RailwayView:NSView {
                 rod.position=CGPoint(x:44+4*cos(angle),y:9.6+4*sin(angle))
             }
         }
-        guard let puff=trail else { return }
+        let smoking=breakdown?.smoking == true
+        let puff=smoking ? EngineBreakdown.soot:trail
+        guard puff != nil || !plumes.isEmpty else { return }
         let level=look.number("trainSteam")
         plumeTime-=dt
-        if now.phase != "waiting",plumeTime<=0,plumes.count<48 {
+        if let puff,breakdown==nil || smoking,now.phase != "waiting",plumeTime<=0,plumes.count<48 {
             let engine=rail.sample(plan.distance(0,at:now))
             let a=engine.angle
             let x=engine.point.x+(28.5*d*cos(a)-59*sin(a))*z
             let y=engine.point.y+(28.5*d*sin(a)+59*cos(a))*z
             let throttle=now.speed/plan.speed
             if x > -50*z && x<bounds.width+50*z {
-                let cloud=sprite("Steam",puff,10*z,10*z,x:x,y:y,z:5)
+                let cloud=sprite(smoking ? "Soot":"Steam",puff,10*z,10*z,x:x,y:y,z:5)
                 let wind=max(-65,min(65,look.number("snowWind")))
                 plumes.append(Puff(steam:cloud,position:CGPoint(x:x,y:y),
                                    vx:wind*0.43+rng.range(-7,7)+d*now.speed*0.09,
-                                   vy:rng.range(24,45)*z,life:rng.range(1.5,2.4),scale:z*rng.range(0.8,1.2)))
+                                   vy:rng.range(24,45)*z,life:rng.range(1.5,2.4),scale:z*rng.range(0.8,1.2),soot:smoking))
             }
-            plumeTime=(0.135-0.078*throttle)/(0.3+level)
+            plumeTime=smoking ? 0.045:(0.135-0.078*throttle)/(0.3+level)
         }
         for i in plumes.indices.reversed() {
             var p=plumes[i]
@@ -458,9 +481,9 @@ final class RailwayView:NSView {
             p.position.x+=p.vx*dt
             p.position.y+=p.vy*(1.15-f*0.76)*dt
             p.steam.position=p.position
-            let size=(12+44*f)*p.scale
+            let size=(12+44*f)*p.scale*(p.soot ? 1.4:1)
             p.steam.bounds=CGRect(x:0,y:0,width:size,height:size)
-            p.steam.opacity=Float(level*pow(1-f,1.45))
+            p.steam.opacity=Float((p.soot ? 1:level)*pow(1-f,1.45))
             plumes[i]=p
         }
     }

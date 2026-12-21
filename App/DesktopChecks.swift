@@ -9,6 +9,8 @@ enum DesktopChecks {
         try checkPointer(rails)
         try checkCrashes(rails)
         try checkRepairs(look)
+        try checkBreakdown(look)
+        try checkShift()
         try checkGlobes()
         try checkWeather(look,rails[0])
     }
@@ -132,6 +134,48 @@ enum DesktopChecks {
             try expect(index>0 && r.derail()?.x==exiting[index].x && r.centers==exiting)
         }
         print("PASS crash stays on the entering engine or a visible trailing car without jumping to a station")
+    }
+
+    private static func checkShift() throws {
+        var shift=ToolShift()
+        try expect(!shift.active(now:0,held:true,keyboardIdle:5))
+        try expect(!shift.active(now:0.2,held:true,keyboardIdle:5))
+        try expect(!shift.active(now:0.4,held:true,keyboardIdle:0.1))
+        try expect(!shift.active(now:1,held:true,keyboardIdle:0.3))
+        try expect(shift.active(now:2,held:true,keyboardIdle:1.3))
+        try expect(!shift.active(now:2.1,held:true,keyboardIdle:0.01))
+        try expect(!shift.active(now:3.5,held:false,keyboardIdle:1.4))
+        try expect(!shift.active(now:4,held:true,keyboardIdle:1.9))
+        print("PASS Shift tap, recent typing, deliberate hold and release")
+    }
+
+    private static func checkBreakdown(_ look:Look) throws {
+        let rails=makeRails(look)
+        for _ in 0..<300 {
+            if rails.allSatisfy({ $0.canBreakDown }) { break }
+            for rail in rails { rail.step(0.05) }
+        }
+        for rail in rails {
+            try expect(rail.canBreakDown)
+            rail.breakDown()
+            rail.step(0.05)
+            try expect(!rail.readyForCrash && rail.layer!.sublayers!.contains { $0.name=="Soot" })
+            for _ in 0..<85 { rail.step(0.05) }
+            let stopped=rail.centers
+            try expect(rail.state?.speed==0)
+            for _ in 0..<70 { rail.step(0.05) }
+            let worker=rail.layer!.sublayers!.first { $0.name=="Conductor" }!
+            let tools=worker.sublayers!.flatMap { $0.sublayers ?? [] }
+            try expect(!worker.isHidden && tools.contains { $0.name=="Spanner" && !$0.isHidden })
+            try expect(rail.centers==stopped && worker.sublayers!.last!.isHidden)
+            for _ in 0..<111 { rail.step(0.05) }
+            try expect(worker.isHidden && rail.centers==stopped)
+            for _ in 0..<45 { rail.step(0.05) }
+            try expect(rail.breakdown==nil && rail.centers != stopped && rail.state!.speed>0)
+            try expect(!rail.layer!.sublayers!.contains { $0.name=="Soot" })
+        }
+        try expect(rails[0].centers==rails[1].centers)
+        print("PASS synchronized breakdown, soot, roadside repair and departure")
     }
 
     private static func checkRepairs(_ look:Look) throws {

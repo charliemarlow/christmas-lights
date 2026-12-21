@@ -64,6 +64,11 @@ final class SnowCanvas: NSView {
     let grove = NSView(frame:.zero)
     var model: SnowField { field }
     func clearSnow() { field.clear();hillside.boughs.clear(); elapsedBank = 1 }
+    func blast(at x:CGFloat) {
+        field.blast(at:x,radius:245)
+        hillside.boughs.shake(near:x)
+        elapsedBank=1
+    }
     private var field = SnowField()
     private let bank = CAShapeLayer()
     private let shades = (0..<3).map { _ in CAShapeLayer() }
@@ -184,6 +189,8 @@ final class HolidayStage: NSView {
     let desktop: Bool
     #if !SAVER
     let tool = ToolIndicator()
+    let globes=SnowGlobes()
+    var weather:DesktopWeather?
     override func resetCursorRects() {
         super.resetCursorRects()
         guard !desktop, let cursor = tool.cursor, !visibleRect.isEmpty else { return }
@@ -221,6 +228,13 @@ final class HolidayStage: NSView {
         if !desktop { addSubview(night) }
         addSubview(northern)
         lights.wantsLayer = true
+        #if !SAVER
+        if desktop {
+            rail.festive=true
+            globes.frame=bounds
+            addSubview(globes)
+        }
+        #endif
         addSubview(snow.grove)
         addSubview(village)
         #if SAVER
@@ -244,6 +258,9 @@ final class HolidayStage: NSView {
     func fadeScenery(_ opacity:CGFloat) {
         northern.fade(to:opacity)
         rail.alphaValue=opacity
+        #if !SAVER
+        globes.alphaValue=opacity
+        #endif
         village.alphaValue = opacity
         village.street.alphaValue = opacity
         sleigh.alphaValue = opacity
@@ -295,7 +312,16 @@ final class HolidayStage: NSView {
         #if !SAVER
         indicate(pointer)
         #endif
-        if !snow.isHidden { snow.step(dt,settings:snowSettings,pointer:pointer,prior:prior) }
+        var conditions=snowSettings
+        #if !SAVER
+        if let weather { conditions=weather.snow }
+        #endif
+        if !snow.isHidden { snow.step(dt,settings:conditions,pointer:pointer,prior:prior) }
+        #if !SAVER
+        if desktop {
+            globes.step(dt,field:snow.isHidden ? nil:snow.model,storm:snow.isHidden ? 0:conditions.storm)
+        }
+        #endif
         village.step(dt) { x in
             snow.isHidden || snow.model.heights.isEmpty ? 0 : snow.model.surface(x)
         }

@@ -1,0 +1,192 @@
+import AppKit
+
+enum DesktopChecks {
+    static func run() throws {
+        let look=Look(["railway":true,"trainCargo":"Mixed","trainCars":5,"trainDirection":"Alternate",
+                       "snowfall":true,"stationPosition":0.63,"trainSpeed":180.0])
+        let rails=makeRails(look)
+        try checkRoute(rails,look)
+        try checkPointer(rails)
+        try checkCrashes(rails)
+        try checkGlobes()
+        try checkWeather(look,rails[0])
+    }
+
+    private static func expect(_ ok:Bool,line:Int = #line) throws {
+        if !ok { throw LightError("test","Desktop check failed at line \(line).") }
+    }
+
+    private static func makeRails(_ look:Look)->[RailwayView] {
+        let screens=[CGRect(x:0,y:0,width:1920,height:1080),CGRect(x:1920,y:0,width:1800,height:1169)]
+        return screens.map { screen -> RailwayView in
+            let rail=RailwayView(frame:Controller.railFrame(screen,in:screens))
+            rail.festive=true
+            rail.segments=screens
+            rail.docks=[CGRect(x:600,y:0,width:720,height:65)]
+            rail.apply(look)
+            rail.step(0)
+            return rail
+        }
+    }
+
+    private static func checkRoute(_ rails:[RailwayView],_ look:Look) throws {
+        let left=rails[0],right=rails[1]
+        try expect(left.frame.width==3720 && right.frame.minX == -1920)
+        let route=left.route!
+        try expect(left.derail()==nil && right.derail()==nil)
+        try expect(route.point(960).y>65 && route.point(3200).y<65)
+        try expect(route.point(300).y<65 && route.point(1550).y<65)
+        try expect(route.platforms.count==2)
+        for trip in 0...1 {
+            let plan=TrainRun(route,look,trip:trip)
+            var stops=[Int]()
+            for t in stride(from:0.0,to:plan.ends,by:0.04) {
+                let state=plan.pose(t)
+                guard state.atStation else { continue }
+                let x=route.sample(plan.distance(0,at:state)).point.x
+                let screen=x<1920 ? 0:1
+                if stops.last != screen { stops.append(screen) }
+            }
+            try expect(stops == (trip==0 ? [0,1]:[1,0]))
+        }
+        print("PASS two station stops in each direction and narrow Dock clearance")
+    }
+
+    private static func checkPointer(_ rails:[RailwayView]) throws {
+        let left=rails[0],right=rails[1],route=left.route!
+        var directions=Set<Double>()
+        for _ in 0..<900 {
+            autoreleasepool { for r in rails { r.step(0.1) } }
+            try expect(left.centers==right.centers)
+            let x=left.centers.first!.x
+            let direction=left.run!.direction
+            if abs(x+direction*160-1920)<10 && directions.insert(direction).inserted {
+                for r in rails {
+                    let target=route.point(1920+direction*(60*route.scale+16))
+                    r.trackPointer=target
+                    let light=r.layer!.sublayers!.first{$0.name=="Steam locomotive"}!.sublayers!.first{$0.name=="Warning light"}!
+                    var speed=r.state!.speed
+                    for _ in 0..<22 {
+                        r.step(0.1)
+                        try expect(r.state!.speed<speed && light.opacity==0)
+                        speed=r.state!.speed
+                        if speed==0 { break }
+                    }
+                    let stopped=r.centers
+                    try expect(abs(stopped[0].x-1920)<0.2)
+                    for _ in 0..<5 { r.step(0.1) }
+                    try expect(light.opacity==0 && r.state!.speed==0)
+                    r.step(0.28)
+                    try expect(light.opacity==1 && r.centers==stopped)
+                    r.step(0.2)
+                    try expect(light.opacity==0 && r.centers==stopped)
+                    let person=r.layer!.sublayers!.first{$0.name=="Conductor"}!
+                    try expect(person.isHidden)
+                    for _ in 0..<27 { r.step(0.1) }
+                    let cab=person.position.x
+                    try expect(!person.isHidden)
+                    for _ in 0..<16 { r.step(0.1) }
+                    try expect((person.position.x-cab)*direction>75*route.scale)
+                    try expect(person.sublayers!.last!.isHidden==false && r.centers==stopped)
+                    r.trackPointer=CGPoint(x:target.x,y:target.y+200)
+                    for _ in 0..<13 { r.step(0.1) }
+                    try expect(person.isHidden && r.centers==stopped)
+                    r.step(0.01)
+                    try expect(r.state!.speed>0 && r.state!.speed<5 && r.centers != stopped)
+                    r.trackPointer=nil
+                }
+                try expect(left.centers==right.centers)
+            }
+            if directions.count==2 { break }
+        }
+        try expect(directions.count==2)
+        print("PASS gradual cursor braking, headlight flash, conductor walk, outburst and return before departure in both directions across displays")
+    }
+
+    private static func checkCrashes(_ rails:[RailwayView]) throws {
+        for r in rails {
+            let hit=r.derail()!
+            try expect(abs(hit.x-1920)<10 && r.derail()==nil)
+            let before=r.trip
+            for _ in 0..<60 { r.step(0.1) }
+            try expect(r.trip==before+1 && r.vehicles==6)
+        }
+        print("PASS continuous east/west crossing, Dock rise, seam collision, recovery")
+        for r in rails {
+            let entering=r.centers
+            try expect(!r.readyForCrash && r.derail()?.x==entering[0].x && r.centers==entering)
+            for _ in 0..<60 { r.step(0.1) }
+            for _ in 0..<600 {
+                if let index=r.impactCar,index>0 { break }
+                r.step(0.1)
+            }
+            let exiting=r.centers
+            let index=r.impactCar!
+            try expect(index>0 && r.derail()?.x==exiting[index].x && r.centers==exiting)
+        }
+        print("PASS crash stays on the entering engine or a visible trailing car without jumping to a station")
+    }
+
+    private static func checkGlobes() throws {
+        var field=SnowField()
+        field.layout(CGSize(width:900,height:400))
+        for i in field.heights.indices { for _ in 0..<32 { field.add(1,to:i,cap:48) } }
+        let globes=SnowGlobes(frame:CGRect(x:0,y:0,width:900,height:400))
+        globes.configure(size:globes.bounds.size,seed:0)
+        globes.step(0.04,field:field,storm:0)
+        let bodies=globes.layer!.sublayers!.filter { $0.contents != nil }
+        try expect(bodies.count==1)
+        let initial=bodies[0].position
+        var cleared=field
+        cleared.blast(at:initial.x,radius:245)
+        globes.step(0.04,field:cleared,storm:0)
+        try expect(initial.y-bodies[0].position.y>70)
+        globes.step(0.04,field:field,storm:0)
+        try expect(bodies[0].position==initial)
+        print("PASS single globe tracks clearing and rebuilding the snowbank")
+        field.blast(at:450,radius:245)
+        try expect(field.height(field.column(450))==0 && field.height(10)==80 && !field.airborne.isEmpty)
+        print("PASS local snow clearing and airborne debris")
+    }
+
+    private static func checkWeather(_ look:Look,_ left:RailwayView) throws {
+        var storms=0,previous=false
+        for time in stride(from:0.0,to:86400.0,by:5) {
+            let weather=DesktopWeather(look.snow,time:time,automatic:true,manualStart:nil)
+            if weather.snow.storm>0 && !previous { storms+=1 }
+            previous=weather.snow.storm>0
+        }
+        try expect(storms==16)
+        var forecast=StationForecast()
+        for (time,index) in [(0.0,2),(180.0,1),(280.0,0)] {
+            forecast.update(look.snow,time:time,automatic:false,manualStart:260)
+            try expect(forecast.icons[index] == .blizzard)
+            left.forecastImage=forecast.image
+            let signs=left.layer!.sublayers!.filter { $0.name=="Station forecast" && $0.contents != nil }
+            try expect(signs.count==2)
+        }
+        print("PASS blizzard forecast advances across both station signs")
+        let peak=DesktopWeather(look.snow,time:20,automatic:false,manualStart:0)
+        try expect(peak.snow.storm==1 && abs(peak.snow.values[3])>200)
+        print("PASS manual storm and simulated 24-hour cycle")
+        var bank=SnowField()
+        bank.layout(CGSize(width:1920,height:1050))
+        var heavy=peak.snow
+        heavy.values[4]=120
+        heavy.terrain=true
+        bank.tick(0,settings:heavy,pointer:nil,prior:nil)
+        bank.clear()
+        for _ in 0..<300 { bank.tick(1.0/60,settings:heavy,pointer:nil,prior:nil) }
+        let depth=Double(bank.heights.reduce(0,+))*SnowField.cell/Double(bank.heights.count)
+        try expect(depth>50 && bank.flakes.count>2500 && bank.heights.max()!<=SnowField.rows)
+        print("PASS peak storm after 5s from bare ground:",bank.flakes.count,"flakes, mean depth",depth)
+        let center=bank.surface(960,radius:10)
+        heavy.tool = .melt
+        for _ in 0..<60 { bank.tick(1.0/60,settings:heavy,pointer:CGPoint(x:960,y:center),prior:nil) }
+        try expect(bank.surface(960,radius:10)<center)
+        heavy.values[4]=0
+        bank.tick(1.0/60,settings:heavy,pointer:nil,prior:nil)
+        try expect(bank.mass==0)
+        print("PASS storm heat lamp and zero drift depth")
+    }
+}

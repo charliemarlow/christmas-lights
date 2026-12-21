@@ -17,11 +17,31 @@ final class RailwayView:NSView {
         let vx,vy,life,scale:Double
         var age=0.0
     }
+    var festive=false
+    var docks=[CGRect]() { didSet { if docks != oldValue { configured = .zero } } }
+    private var wreck:Derailment?
+    private static let seed=Int.random(in:0...100000)
     private var cars=[Vehicle]()
     private var plumes=[Puff]()
     private var plumeTime=0.0
     private var rng=WinterRandom(44)
-    private var signal:CALayer?
+    private var signals=[CALayer]()
+    var segments=[CGRect]()
+    private var signs=[CALayer]()
+    var forecastImage:CGImage? {
+        didSet {
+            guard oldValue !== forecastImage else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for sign in signs { sign.contents=forecastImage }
+            CATransaction.commit()
+        }
+    }
+    var trackPointer:CGPoint?
+    private var pace=1.0
+    private var blockedTime=0.0
+    private var conductor:Conductor?
+    private var warningLight:CALayer?
     private var trail:CGImage?
     private var stamp=""
     private var configured=CGSize.zero
@@ -63,12 +83,18 @@ final class RailwayView:NSView {
     }
     func reset() {
         layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
+        pace=1
+        blockedTime=0
+        conductor=nil
+        warningLight=nil
+        wreck=nil
         cars.removeAll()
         plumes.removeAll()
         trail=nil
         plumeTime=0
         rng=WinterRandom(44)
-        signal=nil
+        signals.removeAll()
+        signs.removeAll()
         run=nil
         route=nil
         state=nil
@@ -88,19 +114,29 @@ final class RailwayView:NSView {
         return item
     }
     private func build() {
+        let previousTrip=trip,previousTime=elapsed
         reset()
+        if festive {
+            trip=previousTrip
+            elapsed=previousTime
+        }
         configured=bounds.size
-        let rail=RailRoute(configured,look),z=rail.scale
+        let rail=RailRoute(configured,look,docks:docks,segments:segments),z=rail.scale
         route=rail
         let timetable=TrainRun(rail,look,trip:trip)
         run=timetable
         let bridge=TrainArt.bridge(rail,look)
         let bh=Double(bridge.height)/(min(16384,ceil(rail.width))<=2048 ? 2:1)
         _=sprite("Snowbound viaduct",bridge,rail.width,bh,x:rail.width/2,y:bh/2,z:1)
-        if look.flag("trainStation") {
-            let p=rail.point(rail.platform)
-            _=sprite("Clock station",TrainArt.depot(look,rail),132*z,124*z,x:p.x,y:p.y+47*z)
-            let x=min(rail.width-8*z,max(8*z,p.x+(p.x>rail.width*0.5 ? -73:73)*z))
+        for platform in rail.platforms where look.flag("trainStation") {
+            let p=rail.point(platform)
+            _=sprite("Clock station",TrainArt.depot(look,rail,platform:platform),132*z,124*z,x:p.x,y:p.y+47*z)
+            let signalSide:Double=p.x>rail.width*0.5 ? -1:1
+            if festive {
+                let sign=sprite("Station forecast",forecastImage,56*z,40*z,x:p.x-signalSide*44*z,y:p.y+77*z,z:-0.1)
+                signs.append(sign)
+            }
+            let x=min(rail.width-8*z,max(8*z,p.x+signalSide*73*z))
             let base=rail.point(x).y
             let mast=Ink.bitmap(22,80) { p in
                 p.rect(9,0,4,74,p.rgb(0x172839),1)
@@ -116,18 +152,20 @@ final class RailwayView:NSView {
             lens.shadowOffset = .zero
             lens.shadowOpacity=0.94
             lens.shadowRadius=5*z
-            signal=lens
+            signals.append(lens)
         }
         let engine=TrainArt.locomotive(look)
         let wheel=TrainArt.wheel(look)
         var cache=[String:CGImage]()
+        let mixed=festive && look.string("trainCargo")=="Mixed"
+        let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
         for index in 0...timetable.cars {
             let head=index==0
             let width:Double=head ? 120:86
             let image:CGImage
             if head { image=engine }
             else {
-                let kind=timetable.cargoKind(index,look)
+                let kind=mixed ? "Flatbed":timetable.cargoKind(index,look)
                 let last=index==timetable.cars
                 let key=kind+(last ? "-tail":"")
                 if let existing=cache[key] { image=existing }
@@ -135,6 +173,27 @@ final class RailwayView:NSView {
             }
             let group=sprite(head ? "Steam locomotive":"Holiday car \(index)",image,width,68,z:head ? 4:3)
             group.anchorPoint=CGPoint(x:0.5,y:0)
+            if mixed && !head {
+                let kind=manifest[(index-1)%manifest.count]
+                let art=kind.art()
+                for side:CGFloat in [-1,1] {
+                    let load=sprite("Freight",art,35,45,x:43+side*17,y:45,z:1,parent:group)
+                    if kind == .elf {
+                        let hand=sprite("Waving mitten",Ink.bitmap(9,16) { p in
+                            p.line([(4,1),(4,11)],p.rgb(0x087958),4)
+                            p.dot(4,12,4,p.rgb(0xE02842))
+                        },9,16,x:29,y:14,z:2,parent:load)
+                        hand.anchorPoint=CGPoint(x:0.5,y:0)
+                        let wave=CABasicAnimation(keyPath:"transform.rotation.z")
+                        wave.fromValue = -0.65
+                        wave.toValue=0.35
+                        wave.duration=0.37
+                        wave.autoreverses=true
+                        wave.repeatCount = .infinity
+                        hand.add(wave,forKey:"wave")
+                    }
+                }
+            }
             var axles=[Axle]()
             let points:[Double]=head ? [25,44,63,88]:[19,67]
             for (number,x) in points.enumerated() {
@@ -153,6 +212,16 @@ final class RailwayView:NSView {
                     }
                 }
                 rod=sprite("Coupling rod",arm,46,8,x:44,y:10,z:3,parent:group)
+                if festive {
+                    if let layer { conductor=Conductor(scene:layer,engine:group,look:look) }
+                    let flare=Ink.bitmap(80,80) { p in
+                        p.glow(40,40,40,p.rgb(0xFFD43D))
+                        p.star(40,40,24,p.rgb(0xFFF59D))
+                        p.dot(40,40,8,p.rgb(0xFFFFFF))
+                    }
+                    warningLight=sprite("Warning light",flare,80,80,x:102,y:35,z:4,parent:group)
+                    warningLight?.opacity=0
+                }
                 if look.number("trainGlow")>0 {
                     let beam=sprite("Headlight",TrainArt.beam(look),148,92,x:165,y:35,z:0.2,parent:group)
                     beam.opacity=Float(min(1,look.number("trainGlow")))
@@ -193,26 +262,123 @@ final class RailwayView:NSView {
     }
     #endif
 
+    // Measure the gap in timetable seconds so station ramps and curved track still apply.
+    private func timeToCursor(_ rail:RailRoute,_ plan:TrainRun)->Double? {
+        guard let cursor=trackPointer,cursor.x>=0,cursor.x<=rail.width else { return nil }
+        let height=cursor.y-rail.point(cursor.x).y
+        guard height >= -10,height<=60*rail.scale+10 else { return nil }
+        let now=plan.pose(elapsed)
+        guard !now.atStation,now.phase != "waiting" else { return nil }
+        let ahead=plan.direction*(rail.distance(at:cursor.x)-plan.distance(0,at:now))
+        guard ahead>=0 else { return nil }
+        let target=now.travel+ahead-60*rail.scale-16
+        if target<=now.travel+0.05 { return 0 }
+        var low=0.0,high=1.0
+        guard plan.pose(elapsed+high).travel>=target else { return nil }
+        for _ in 0..<18 {
+            let mid=(low+high)/2
+            if plan.pose(elapsed+mid).travel<target { low=mid } else { high=mid }
+        }
+        return high
+    }
+
+    private func advance(_ dt:Double,rail:RailRoute,plan:TrainRun) {
+        let previous=pace
+        if let remaining=timeToCursor(rail,plan) {
+            // Constant deceleration from the current speed, even for a late obstruction.
+            let stopTime=2*remaining/max(previous,0.001)
+            if remaining==0 || stopTime<=dt {
+                elapsed+=remaining
+                pace=0
+            } else {
+                let safePace=sqrt(remaining)
+                if previous<safePace {
+                    pace=min(safePace,previous+dt/1.8)
+                } else {
+                    pace=previous*(1-dt/stopTime)
+                }
+                elapsed+=dt*(previous+pace)/2
+            }
+        } else {
+            pace=min(1,previous+dt/1.8)
+            elapsed+=dt*(previous+pace)/2
+        }
+    }
+    var readyForCrash:Bool {
+        guard wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
+        return x>bounds.width*0.18 && x<bounds.width*0.82
+    }
+    var crashing:Bool { wreck != nil }
+    var impactCar:Int? {
+        guard !isHidden,wreck==nil,let rail=route,state?.phase != "waiting" else { return nil }
+        return cars.indices.first { i in
+            let body=cars[i].body
+            let halfWidth=body.bounds.width*rail.scale/2
+            return !body.isHidden && body.position.x > -halfWidth && body.position.x < rail.width+halfWidth
+        }
+    }
+    func derail()->CGPoint? {
+        guard let index=impactCar,let layer,let plan=run,let rail=route else { return nil }
+        var impact=cars[index].body.position
+        impact.y+=26*rail.scale
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        plumes.forEach { $0.steam.removeFromSuperlayer() }
+        plumes.removeAll()
+        conductor?.board()
+        warningLight?.opacity=0
+        var bodies=cars.map(\.body)
+        bodies.swapAt(0,index)
+        wreck=Derailment(in:layer,at:impact,bodies:bodies,direction:plan.direction,scale:rail.scale)
+        return impact
+    }
     func step(_ dt:Double) {
         guard !isHidden,bounds.width>8,bounds.height>8 else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        if let wreck {
+            wreck.step(dt)
+            if wreck.age<5.5 { return }
+            elapsed=0
+            trip+=1
+            build()
+        }
         if bounds.size != configured { build() }
         guard let rail=route,var plan=run else { return }
-        elapsed+=min(0.15,max(0,dt))
+        if conductor?.outside == true {
+            // Keep the brakes on until the conductor is back aboard.
+            blockedTime=timeToCursor(rail,plan)==0 ? blockedTime+dt:0
+        } else {
+            advance(min(0.15,max(0,dt)),rail:rail,plan:plan)
+            blockedTime=pace==0 ? blockedTime+dt:0
+        }
+        let blink=(blockedTime-0.75).truncatingRemainder(dividingBy:1.6)
+        let flashing=blink>=0 && (blink<0.18 || (blink>=0.34 && blink<0.52))
+        warningLight?.opacity=flashing ? 1:0
         if elapsed>=plan.period {
             elapsed-=plan.period
             trip+=1
+            if festive && look.string("trainCargo")=="Mixed" {
+                build()
+                step(0)
+                return
+            }
             plan=TrainRun(rail,look,trip:trip)
             run=plan
         }
-        let now=plan.pose(elapsed)
+        var now=plan.pose(elapsed)
+        if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
+        conductor?.step(dt,wait:blockedTime,rail:rail,plan:plan,state:now)
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"
-        let color=Ink.rgb(halt ? 0xFF4F4D:0x64FFD4)
-        signal?.backgroundColor=color
-        signal?.shadowColor=color
+        for (i,signal) in signals.enumerated() {
+            let stop=plan.stopsAt[d>0 ? i:signals.count-1-i]
+            let red=halt && abs(stop-now.travel)<=plan.speed*plan.brake/2+0.01
+            let color=Ink.rgb(red ? 0xFF4F4D:0x64FFD4)
+            signal.backgroundColor=color
+            signal.shadowColor=color
+        }
         for (i,car) in cars.enumerated() {
             let pose=rail.sample(plan.distance(i,at:now))
             let pt=pose.point

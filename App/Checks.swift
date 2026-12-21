@@ -238,6 +238,7 @@ enum AppChecks {
             try MixerChecks.run(workshop,store:store,capture:capture)
             try SkyChecks.run(workshop,store:store,capture:capture)
             try RailChecks.run(workshop,store:store,capture:capture)
+            try DesktopChecks.run()
         }
     }
 }

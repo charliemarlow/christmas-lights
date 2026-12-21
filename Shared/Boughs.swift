@@ -70,6 +70,15 @@ final class Boughs {
         shake=false
         rebuild()
     }
+    func shake(near x:CGFloat) {
+        for i in pines.indices {
+            guard let branch=pines[i].shelves.first,abs(branch.center.x-x)<310 else { continue }
+            pines[i].speed=branch.center.x<x ? 4:-4
+            for j in pines[i].shelves.indices {
+                pines[i].shelves[j].pending=pines[i].shelves[j].count
+            }
+        }
+    }
     func jostle() { if enabled { shake=true } }
     private func random()->CGFloat {
         seed = seed &* 2862933555777941757 &+ 3037000493

@@ -25,7 +25,7 @@ enum TrainArt {
             p.dot(q.0,q.1+0.4,0.48,p.rgb(0xFFFCDB))
         }
     }
-    static func locomotive(_ look:Look)->CGImage {
+    static func locomotive(_ look:Look,occupied:Bool=true)->CGImage {
         Ink.bitmap(120,68,scale:3) { p in
             let dark=p.rgb(0x14283A),navy=p.rgb(0x233E50),snow=p.rgb(0xFCFEFF),gold=trim(look)
             let red=paint(look),low=paint(look,0.65),light=paint(look,1.28)
@@ -71,12 +71,14 @@ enum TrainArt {
             p.rect(17,34,24,18,dark,3)
             p.rect(19,35,20,15,p.rgb(0xFFB554),2)
             p.glow(26,43,14,p.rgb(0xFFE995,0.76))
-            p.rect(27,36,11,5,navy,2)
-            p.dot(32.5,43.6,3.6,p.rgb(0xFFCF9C))
-            p.dot(35.9,43.2,1.1,p.rgb(0xEF9871))
-            p.rect(28.5,46,9,2.4,navy,1)
-            p.rect(29,45.1,10,1,dark,0.4)
-            p.rect(28,39,10,1.7,p.rgb(0xBA2B37),0.7)
+            if occupied {
+                p.rect(27,36,11,5,navy,2)
+                p.dot(32.5,43.6,3.6,p.rgb(0xFFCF9C))
+                p.dot(35.9,43.2,1.1,p.rgb(0xEF9871))
+                p.rect(28.5,46,9,2.4,navy,1)
+                p.rect(29,45.1,10,1,dark,0.4)
+                p.rect(28,39,10,1.7,p.rgb(0xBA2B37),0.7)
+            }
             p.rect(23,34,1.5,17,trim(look,0.84))
             p.rect(15,32,28,2,gold,0.6)
             p.rect(8,54,42,4,dark,2)
@@ -107,6 +109,7 @@ enum TrainArt {
             p.rect(5,13,76,2,gold)
             for x:CGFloat in [13,58] { p.rect(x,6,14,6,dark,1) }
             switch kind {
+            case "Flatbed": break
             case "Passengers":
                 p.rect(7,14,72,27,low,1.4)
                 p.rect(8,15,70,7,red)
@@ -209,13 +212,13 @@ enum TrainArt {
                                  endCenter:CGPoint(x:11,y:46),endRadius:136,options:[])
         }
     }
-    static func depot(_ look:Look,_ route:RailRoute)->CGImage {
+    static func depot(_ look:Look,_ route:RailRoute,platform:Double)->CGImage {
         Ink.bitmap(132,124,scale:3) { p in
             p.c.translateBy(x:0,y:22)
             let navy=p.rgb(0x183044),green=p.rgb(0x1F6359),wood=p.rgb(0x713D35)
             let snow=p.rgb(0xFBFDFF),gold=trim(look)
             let lit=VillageArt.color(look.color("windowColor",.orange),1.15)
-            let center=route.point(route.platform)
+            let center=route.point(platform)
             p.c.saveGState()
             p.c.move(to:CGPoint(x:0,y:4))
             for i in 0...44 {
@@ -279,7 +282,7 @@ enum TrainArt {
     }
     static func bridge(_ route:RailRoute,_ look:Look)->CGImage {
         let w=Int(min(16384,ceil(route.width)))
-        let h=Int(ceil(route.height+max(0,route.lift)+6))
+        let h=Int(ceil(route.peak+6))
         let factor=route.width/Double(w)
         let z=route.scale
         let count=max(1,min(240,Int(round(route.width/(85*z)))))

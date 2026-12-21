@@ -23,6 +23,7 @@ struct SnowSettings {
     var riderScale = 1.15
     var branchSnow=false, branchCapacity=6
     var branchCatch=0.82,branchShake=76.0,branchRecoil=1.0,spindrift=0.0
+    var storm=0.0
     var streaks=0.0,crystals=0.0,crystalScale=1.0
     var tool = SnowTool.shovel
     var holdShift = true
@@ -98,7 +99,24 @@ struct SnowField {
                 _ = add(g,to:to,cap:Self.rows)
             }
         }
-        // Melt cells only when explicitly using the heat lamp or clearing snow.
+    }
+    mutating func blast(at x:CGFloat,radius:CGFloat) {
+        guard !heights.isEmpty else { return }
+        for i in heights.indices {
+            let px=(CGFloat(i)+0.5)*Self.cell
+            let offset=(px-x)/radius
+            guard abs(offset)<1 else { continue }
+            let floor=Int(pow(abs(offset),4)*CGFloat(Self.rows))
+            while heights[i]>floor {
+                let y=height(i)
+                let shade=pop(i)
+                if airborne.count<1550 && random()<0.08 {
+                    let sign:CGFloat=offset<0 ? -1:1
+                    airborne.append(Grain(x:px,y:y,vx:sign*(230+random()*450),vy:130+random()*480,shade:shade,life:1.2))
+                }
+            }
+        }
+        flakes.removeAll { hypot($0.x-x,$0.y)<radius }
     }
     mutating func clear() {
         heights = Array(repeating:0,count:heights.count)
@@ -339,7 +357,10 @@ struct SnowField {
         guard !heights.isEmpty else { return }
         let dt = CGFloat(min(0.065,max(0,seconds)))
         time += dt
-        let desired = min(530,max(7,Int(CGFloat(settings.values[0])*min(190,max(24,size.width*size.height/13000)))))
+        let area=min(190,max(24,size.width*size.height/13000))
+        let desired=min(530+Int(2670*settings.storm),max(7,Int(settings.values[0]*area)))
+        // Each visible storm flake stands for a small cluster of windblown powder.
+        let grains=1+Int((5*settings.storm).rounded())
         while flakes.count < desired { let f = flake(seed:true); flakes.append(f) }
         if flakes.count > desired { flakes.removeLast(flakes.count-desired) }
         let cap = Int(settings.values[4]/Double(Self.cell))
@@ -378,8 +399,13 @@ struct SnowField {
                             else { break }
                         }
                     }
-                    let limit = !settings.terrain || snowfallLimits.isEmpty ? cap : snowfallLimits[landing]
-                    _ = add(g,to:landing,cap:limit)
+                    for j in 0..<grains {
+                        let cell=landing+direction*j
+                        guard heights.indices.contains(cell) else { break }
+                        let normal=snowfallLimits.isEmpty ? cap:snowfallLimits[cell]
+                        let limit=normal+Int(Double(cap-normal)*0.72*settings.storm)
+                        _ = add(g,to:cell,cap:limit)
+                    }
                 }
                 f = flake(seed:false)
             }

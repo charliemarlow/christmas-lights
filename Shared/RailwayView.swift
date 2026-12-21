@@ -31,7 +31,7 @@ final class RailwayView:NSView {
     var segments=[CGRect]()
     private var signs=[CALayer]()
     private var depots=[CALayer]()
-    private var passengers:StationPassengers?
+    private let passengers=StationPassengers()
     private var firstWagon:CGImage?
     private var manualHold=0.0
     private var repairs=[Int:StationRepair]()
@@ -103,7 +103,6 @@ final class RailwayView:NSView {
         rng=WinterRandom(44)
         signals.removeAll()
         signs.removeAll()
-        passengers=nil
         firstWagon=nil
         manualHold=0
         depots.removeAll()
@@ -233,7 +232,10 @@ final class RailwayView:NSView {
             }
             cars.append(Vehicle(body:group,axles:axles,rod:rod))
         }
-        loadFreight()
+        if festive {
+            passengers.mount(depots,scale:z,seed:Self.seed)
+            loadFreight(rebuilding:previousRun != nil)
+        }
         if look.number("trainSteam")>0 {
             trail=Ink.bitmap(48,48) { p in
                 p.glow(24,24,23,p.rgb(0xFFF8F3,0.88))
@@ -241,20 +243,20 @@ final class RailwayView:NSView {
             }
         }
     }
-    private func loadFreight(demo:Bool=false) {
+    private func loadFreight(demo:Bool=false,rebuilding:Bool=false) {
         guard festive,let layer,let plan=run else { return }
         let mixed=look.string("trainCargo")=="Mixed"
         let seed=Self.seed+trip*197
         var rng=WinterRandom(seed)
-        let coach=cars.count>1 && (demo || look.string("trainCargo")=="Passengers" || (mixed && plan.stops && rng.next()<0.45))
+        let selected=demo || look.string("trainCargo")=="Passengers" || (mixed && plan.stops && rng.next()<0.45)
+        let coach=cars.count>1 && (rebuilding ? passengers.hasCoach:selected)
         if cars.count>1 {
             if coach && look.string("trainCargo") != "Passengers" {
                 cars[1].body.contents=TrainArt.wagon(look,kind:"Passengers",last:cars.count==2)
             } else { cars[1].body.contents=firstWagon }
         }
-        passengers?.clear()
-        passengers=StationPassengers(scene:layer,depots:depots,coach:coach ? cars[1].body:nil,
-                                     plan:plan,seed:seed+37,demo:demo)
+        passengers.load(scene:layer,depots:depots,coach:coach ? cars[1].body:nil,
+                        plan:plan,seed:seed+37,demo:demo,rebuilding:rebuilding)
         guard mixed else { return }
         let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
         for (index,car) in cars.dropFirst().enumerated() {
@@ -422,7 +424,7 @@ final class RailwayView:NSView {
         plumes.removeAll()
         breakdown=nil
         manualHold=0
-        passengers?.clear()
+        passengers.endTrip()
         conductor?.board()
         warningLight?.opacity=0
         for (i,depot) in depots.enumerated() where abs(depot.position.x-impact.x)<245 && repairs[i]==nil {
@@ -491,7 +493,6 @@ final class RailwayView:NSView {
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
-        passengers?.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         conductor?.step(dt,wait:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"
@@ -520,6 +521,7 @@ final class RailwayView:NSView {
                 rod.position=CGPoint(x:44+4*cos(angle),y:9.6+4*sin(angle))
             }
         }
+        passengers.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         let smoking=breakdown?.smoking == true
         let puff=smoking ? EngineBreakdown.soot:trail
         guard puff != nil || !plumes.isEmpty else { return }

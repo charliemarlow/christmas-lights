@@ -14,9 +14,9 @@ The live controls only affect your preview. **Apply to desktop** saves your draf
 
 Side-by-side displays share a route with a station on each display. The track rises over the estimated footprint of a bottom Dock. Choose mixed cargo to see a different load on each trip.
 
-Open **Events** in the menu bar popover to call a train or trigger a breakdown, a conductor visit, a crash or station repairs. **Passenger train** brings a coach to the first stop with one passenger boarding and another getting off. It requires a station, at least one car and a positive boarding time.
+Open **Events** in the menu bar popover to call a train or trigger a breakdown, a conductor visit, a crash or station repairs. **Passenger train** brings a coach to the first stop. Waiting riders board, and arriving riders fill empty windows. It requires a station, at least one car and a positive boarding time.
 
-On regular trips, mixed trains sometimes include a passenger coach. Watch the station windows before and after a stop. Some passengers wait inside, walk out with luggage and take a seat. Others step off and appear inside the station. Some trips leave the windows empty.
+On regular trips, mixed trains sometimes include a passenger coach. Watch the station windows before and after a stop. Some passengers wait inside, walk out with luggage and take a seat. Others step off and appear inside the station. Windows can stay empty for several trips. Changing cargo, rerouting around the Dock and recovering from crashes preserve each station’s occupants.
 
 Hold the pointer on the track ahead of the engine to make it brake. The headlight flashes first. After three seconds at a standstill the conductor climbs down to complain. Move the pointer away and the train waits for him to walk back before setting off.
 

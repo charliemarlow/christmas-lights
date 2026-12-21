@@ -181,21 +181,38 @@ enum DesktopChecks {
 
     private static func checkPassengers(_ look:Look) throws {
         let rail=makeRails(look)[0]
+        func windows()->[CALayer] {
+            let station=rail.layer!.sublayers!.first { $0.name=="Clock station" }!
+            return station.sublayers!.filter { $0.name=="Waiting passenger" }
+        }
+        let before=windows().map(\.isHidden)
         rail.trigger(.passengers)
         let coach=rail.layer!.sublayers!.first { $0.name=="Holiday car 1" }!
         let seats=coach.sublayers!.filter { $0.name=="Coach passenger" }
         let walkers=rail.layer!.sublayers!.filter { $0.name=="Boarding passenger" }
-        let windows=rail.layer!.sublayers!.first { $0.name=="Clock station" }!.sublayers!.filter { $0.name=="Waiting passenger" }
-        try expect(seats.count==2 && windows.count==2 && !windows[0].isHidden && seats[0].isHidden)
+        try expect(before.count==2 && windows().map(\.isHidden)==before)
+        try expect(seats.map(\.isHidden)==before.map { !$0 })
         for _ in 0..<350 {
             rail.step(0.1)
             if walkers.filter({ !$0.isHidden }).count==2 { break }
         }
         try expect(rail.canLeave && walkers.filter({ !$0.isHidden }).count==2)
         for _ in 0..<70 where rail.canLeave { rail.step(0.1) }
-        try expect(windows[0].isHidden && !windows[1].isHidden && !seats[0].isHidden && seats[1].isHidden)
+        let after=windows().map(\.isHidden)
+        try expect(after==before.map { !$0 } && seats.map(\.isHidden)==before)
         try expect(walkers.allSatisfy { $0.isHidden })
-        print("PASS passenger train, window occupancy, boarding and drop-off")
+        rail.docks=[]
+        rail.step(0)
+        try expect(windows().map(\.isHidden)==after)
+        let trip=rail.trip
+        for _ in 0..<800 where rail.trip==trip { rail.step(0.1) }
+        try expect(rail.trip==trip+1 && windows().map(\.isHidden)==after)
+        rail.trigger(.train)
+        try expect(windows().map(\.isHidden)==after)
+        try expect(rail.derail() != nil && windows().map(\.isHidden)==after)
+        for _ in 0..<60 { rail.step(0.1) }
+        try expect(windows().map(\.isHidden)==after)
+        print("PASS station occupants persist through cargo changes, Dock updates and crash recovery")
     }
 
     private static func checkRepairs(_ look:Look) throws {

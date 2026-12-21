@@ -4,9 +4,13 @@ Christmas Lights packs can bring a character you draw to the desk. An ornament h
 
 ## Give Rowan a quieter route
 
-Download [Rowan in the snow](https://raw.githubusercontent.com/jessmartin/christmas-lights/main/Examples/quiet-rowan.json) as `quiet-rowan.json`. In **Pointer → Open workshop**, click **Install pack…** and choose the file. Watch four short hops over 22 seconds before choosing **Apply to desktop**. This pack replaces only the paper cutouts. Existing paper actors such as the moon will be removed from that scene. Use **Pointer → Undo last edit** to restore them.
+Download [Rowan in the snow](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/quiet-rowan.json) as `quiet-rowan.json`. In **Pointer → Open workshop**, click **Install pack…** and choose the file. Watch four short hops over 22 seconds before choosing **Apply to desktop**. This pack replaces only the paper cutouts. Existing paper actors such as the moon will be removed from that scene. Use **Pointer → Undo last edit** to restore them.
+
+![The first hop at two, three and four seconds in the actual 3.2 renderer](quiet-rowan.png)
 
 The 46-point cardinal follows the snow. Its feet pause at each landing. The long move back to the starting position happens with the bird fully transparent. The [editable example](../Examples/quiet-rowan.json) works with the 3.2 disk image and the previous 3.1 app.
+
+The optional pack’s SHA-256 is `024d01a177393f7dac0d65fe0757eb3c3e68f107157cb49bc9c39246ce56a3c2`. It is a separate addition to the release. The 3.2 disk image keeps the original bundled scenes.
 
 ## Make something move without writing JSON
 

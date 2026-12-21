@@ -40,10 +40,11 @@ To uninstall the menu app, quit it and move the copy from Applications to the Tr
 | File | Who needs it |
 | --- | --- |
 | [Christmas-Lights.dmg](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/Christmas-Lights.dmg) | Most people. Contains the app, 20 scenes, the album and the built-in CLI. |
+| [Rowan in the snow](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/quiet-rowan.json) | Optional [small, slow cardinal](Paper.md#give-rowan-a-quieter-route). Choose **Pointer → Open workshop → Install pack…** to preview the file. |
 | [Full macOS ZIP](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/Christmas-Lights-3.2-macOS.zip) | People who also want the optional screen saver, diagnostics or the command-line installer. |
 | [Source ZIP](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/Christmas-Lights-3.2-source.zip) | Developers who want the tested 3.2 source, scripts and tests. GitHub’s green **Code** button also downloads source. |
 | [Christmas card](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/Christmas-Lights-3.2-Card.png) | The illustrated 3.2 album page. |
-| [SHA256SUMS](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/SHA256SUMS) | File checksums for all four downloads. |
+| [SHA256SUMS](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/SHA256SUMS) | Checksums for the disk image, card and both ZIPs. The [pack guide](Paper.md#give-rowan-a-quieter-route) lists the bird’s checksum. |
 
 The two original ZIPs were made before the public release. Their README still describes a private preview. This guide covers the current download.
 

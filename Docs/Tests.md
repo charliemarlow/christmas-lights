@@ -36,6 +36,22 @@ The original visual probe measured 59.6 distinct snow-field frames per second ov
 
 The test used a local file copy and inspected Finder metadata. It did not simulate a mouse drag, accept a first-open warning or run on Intel. Gatekeeper’s execution assessment rejected the ad-hoc signature. The [installation guide](Install.md) explains the limits and the user’s first-open decision.
 
+### Signed-out downloads and the quieter bird
+
+Both the README’s latest link and the agent prompt’s versioned link returned the same 13,788,681-byte disk image without GitHub credentials. The signed-out HTML included the agent prompt’s copy control. The downloaded image passed the LaunchServices fixture test. The optional ZIP, source and card matched the release manifest. The ZIP installer put both verified bundles and the command shortcut in another temporary home. On a fresh mount, macOS resolved the Finder background alias and decoded the standard and Retina artwork.
+
+[The motion check](../Tests/Rowan.m) loads the passive view in a hidden panel. It samples the actual paper layer over complete loops at 1440 × 900 points. It verifies four hops, a fully hidden return, a smaller drawing and a slower path. One comparison gave a peak horizontal speed of 770.5 points per second in the original scene and 68.6 with the add-on, averaged over short intervals of at least 150 ms. The largest horizontal steps observed were 26.6 and 2.2 points respectively. The final run using the public pack measured 27.0 and 2.1 points. These are sampled positions in the layer, separate from the compositor’s frame-delivery measurements.
+
+Run this optional check after building 3.2 on a Mac.
+
+```bash
+work="$(mktemp -d)"
+xcrun clang -O -fobjc-arc Tests/Rowan.m -framework AppKit -framework ScreenSaver -framework QuartzCore -o "$work/Rowan"
+CHRISTMAS_LIGHTS_HOME="$work/fixture" "$work/Rowan" \
+  "$PWD/build/release/Christmas Lights.app/Contents/MacOS/lights" \
+  "$PWD/build/release/Christmas Lights.saver" "$PWD/Examples/quiet-rowan.json"
+```
+
 ## 3.2 · 19 December 2026
 
 [The fixture report](Checks/3.2.json) covers 544 CLI checks, 71 mixer calls over 145 settings, 471 MCP checks and 28 individual window captures. The Apple silicon Mac ran macOS 15.7.7. Both targets contain arm64 and x86_64 slices. Native runtime tests ran on Apple silicon. The 14-card album, new release dismissal, restart and page turns passed.

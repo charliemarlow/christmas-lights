@@ -328,6 +328,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if wasStowed && power.on && !testMode { panel.orderFrontRegardless() }
             if old.number("snowDriftDepth") > 0 && look.number("snowDriftDepth") == 0 { stage.snow.clearSnow() }
         }
+        if !testMode && !old.flag("railway") && look.flag("railway") { updateDock(NSScreen.screens) }
         syncSound()
         if !look.flag("showCards") { dismissPostcard(nil) }
         previousPointer = nil
@@ -368,6 +369,9 @@ final class Controller: NSObject, NSApplicationDelegate {
         item?.button?.sendAction(on:[.leftMouseUp,.rightMouseUp])
         buildPreferences()
         NotificationCenter.default.addObserver(self, selector:#selector(rebuild), name:NSApplication.didChangeScreenParametersNotification, object:nil)
+        for event in [NSWorkspace.didLaunchApplicationNotification,NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self,selector:#selector(dockChanged),name:event,object:nil)
+        }
         rebuild()
         DispatchQueue.main.async { [weak self] in self?.showPostcard() }
         let timer = Timer(timeInterval:1.0/60.0,repeats:true) { [weak self] _ in
@@ -383,7 +387,6 @@ final class Controller: NSObject, NSApplicationDelegate {
         if now-lastRead >= 0.7 {
             lastRead = now
             reload()
-            if !testMode { updateDock(NSScreen.screens) }
         }
         syncSound()
         let wasStowed = power.stowed
@@ -401,9 +404,10 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
             return
         }
+        let snowSettings=stages.first?.snowSettings ?? look.snow
         let weatherTime=Date.timeIntervalSinceReferenceDate
-        let weather=DesktopWeather(snowSettings,time:weatherTime,
-                                   automatic:dynamicWeather,manualStart:blizzardStart)
+        let weather=snowEnabled ? DesktopWeather(snowSettings,time:weatherTime,
+                                                automatic:dynamicWeather,manualStart:blizzardStart):nil
         if power.on && look.flag("railway") {
             if snowEnabled && look.flag("trainStation") {
                 forecast.update(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
@@ -445,7 +449,15 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     private var desktopFrames=[CGRect]()
+    @objc private func dockChanged() {
+        updateDock(NSScreen.screens)
+    }
     private func updateDock(_ screens:[NSScreen]) {
+        guard look.flag("railway") else { return }
+        guard screens.contains(where:{ $0.visibleFrame.minY-$0.frame.minY>4 }) else {
+            for stage in stages { stage.rail.docks=[] }
+            return
+        }
         // The Dock window covers a whole display. Estimate the centered icon strip without Accessibility access.
         let defaults=UserDefaults.standard.persistentDomain(forName:"com.apple.dock") ?? [:]
         let apps=defaults["persistent-apps"] as? [[String:Any]] ?? []

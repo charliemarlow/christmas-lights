@@ -106,11 +106,17 @@ enum DesktopChecks {
 
     private static func checkCrashes(_ rails:[RailwayView]) throws {
         for r in rails {
+            let bridge=r.layer?.sublayers?.first { $0.name=="Snowbound viaduct" }
             let hit=r.derail()!
             try expect(abs(hit.x-1920)<10 && r.derail()==nil)
             let before=r.trip
             for _ in 0..<60 { r.step(0.1) }
             try expect(r.trip==before+1 && r.vehicles==6)
+            try expect(bridge != nil && bridge?.superlayer === r.layer)
+            let layers=r.layer?.sublayers ?? []
+            try expect(!layers.contains { $0.name=="Freight" || $0.zPosition==12 })
+            let loads=layers.flatMap { $0.sublayers ?? [] }.filter { $0.name=="Freight" }
+            try expect(loads.count==10 && loads.allSatisfy { $0.superlayer?.opacity==1 })
         }
         print("PASS continuous east/west crossing, Dock rise, seam collision, recovery")
         for r in rails {

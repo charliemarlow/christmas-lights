@@ -117,7 +117,7 @@ final class RailwayView:NSView {
         (parent ?? layer)?.addSublayer(item)
         return item
     }
-    private func build(sameTrip:Bool=false) {
+    private func build() {
         let previousTrip=trip,previousTime=elapsed
         let ongoing=repairs
         let previousRun=run
@@ -132,7 +132,7 @@ final class RailwayView:NSView {
         route=rail
         let timetable=TrainRun(rail,look,trip:trip)
         run=timetable
-        if sameTrip,let previousRun,!previousRun.skipped.isEmpty {
+        if let previousRun,!previousRun.skipped.isEmpty {
             let passed=previousRun.skipped.map { previousRun.direction>0 ? $0:previousRun.stopsAt.count-1-$0 }
             run?.bypassClosedStations(at:.infinity,closed:passed)
         }
@@ -171,7 +171,6 @@ final class RailwayView:NSView {
         let wheel=TrainArt.wheel(look)
         var cache=[String:CGImage]()
         let mixed=festive && look.string("trainCargo")=="Mixed"
-        let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
         for index in 0...timetable.cars {
             let head=index==0
             let width:Double=head ? 120:86
@@ -186,27 +185,6 @@ final class RailwayView:NSView {
             }
             let group=sprite(head ? "Steam locomotive":"Holiday car \(index)",image,width,68,z:head ? 4:3)
             group.anchorPoint=CGPoint(x:0.5,y:0)
-            if mixed && !head {
-                let kind=manifest[(index-1)%manifest.count]
-                let art=kind.art()
-                for side:CGFloat in [-1,1] {
-                    let load=sprite("Freight",art,35,45,x:43+side*17,y:45,z:1,parent:group)
-                    if kind == .elf {
-                        let hand=sprite("Waving mitten",Ink.bitmap(9,16) { p in
-                            p.line([(4,1),(4,11)],p.rgb(0x087958),4)
-                            p.dot(4,12,4,p.rgb(0xE02842))
-                        },9,16,x:29,y:14,z:2,parent:load)
-                        hand.anchorPoint=CGPoint(x:0.5,y:0)
-                        let wave=CABasicAnimation(keyPath:"transform.rotation.z")
-                        wave.fromValue = -0.65
-                        wave.toValue=0.35
-                        wave.duration=0.37
-                        wave.autoreverses=true
-                        wave.repeatCount = .infinity
-                        hand.add(wave,forKey:"wave")
-                    }
-                }
-            }
             var axles=[Axle]()
             let points:[Double]=head ? [25,44,63,88]:[19,67]
             for (number,x) in points.enumerated() {
@@ -245,10 +223,38 @@ final class RailwayView:NSView {
             }
             cars.append(Vehicle(body:group,axles:axles,rod:rod))
         }
+        loadFreight()
         if look.number("trainSteam")>0 {
             trail=Ink.bitmap(48,48) { p in
                 p.glow(24,24,23,p.rgb(0xFFF8F3,0.88))
                 p.glow(27,30,16,p.rgb(0xEBF8FF,0.58))
+            }
+        }
+    }
+    private func loadFreight() {
+        guard festive,look.string("trainCargo")=="Mixed" else { return }
+        let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
+        for (index,car) in cars.dropFirst().enumerated() {
+            let group=car.body
+            for load in group.sublayers ?? [] where load.name=="Freight" { load.removeFromSuperlayer() }
+            let kind=manifest[index%manifest.count]
+            let art=kind.art()
+            for side:CGFloat in [-1,1] {
+                let load=sprite("Freight",art,35,45,x:43+side*17,y:45,z:1,parent:group)
+                if kind == .elf {
+                    let hand=sprite("Waving mitten",Ink.bitmap(9,16) { p in
+                        p.line([(4,1),(4,11)],p.rgb(0x087958),4)
+                        p.dot(4,12,4,p.rgb(0xE02842))
+                    },9,16,x:29,y:14,z:2,parent:load)
+                    hand.anchorPoint=CGPoint(x:0.5,y:0)
+                    let wave=CABasicAnimation(keyPath:"transform.rotation.z")
+                    wave.fromValue = -0.65
+                    wave.toValue=0.35
+                    wave.duration=0.37
+                    wave.autoreverses=true
+                    wave.repeatCount = .infinity
+                    hand.add(wave,forKey:"wave")
+                }
             }
         }
     }
@@ -360,11 +366,16 @@ final class RailwayView:NSView {
         if let wreck {
             wreck.step(dt)
             if wreck.age<5.5 { return }
+            wreck.clear()
+            self.wreck=nil
             elapsed=0
+            pace=1
+            blockedTime=0
             trip+=1
-            build()
+            if let route { run=TrainRun(route,look,trip:trip) }
+            loadFreight()
         }
-        if bounds.size != configured { build(sameTrip:true) }
+        if bounds.size != configured { build() }
         guard let rail=route,var plan=run else { return }
         if conductor?.outside == true {
             // Keep the brakes on until the conductor is back aboard.
@@ -379,11 +390,7 @@ final class RailwayView:NSView {
         if elapsed>=plan.period {
             elapsed-=plan.period
             trip+=1
-            if festive && look.string("trainCargo")=="Mixed" {
-                build()
-                step(0)
-                return
-            }
+            loadFreight()
             plan=TrainRun(rail,look,trip:trip)
             run=plan
         }

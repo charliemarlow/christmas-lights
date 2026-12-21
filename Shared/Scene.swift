@@ -154,7 +154,7 @@ final class SnowCanvas: NSView {
             return
         }
         let drift = CGMutablePath()
-        let texture = (0..<3).map { _ in CGMutablePath() }
+        var texture = [[CGRect]](repeating:[],count:3)
         let c = SnowField.cell
         var x = 0
         while x < field.heights.count {
@@ -169,11 +169,15 @@ final class SnowCanvas: NSView {
             for y in max(0, h-3)..<h {
                 let shade = Int(field.shade(i,y))-1
                 guard texture.indices.contains(shade) else { continue }
-                texture[shade].addRect(CGRect(x: CGFloat(i)*c+0.18, y: CGFloat(y)*c+0.2, width: c-0.32, height: c-0.34))
+                texture[shade].append(CGRect(x: CGFloat(i)*c+0.18, y: CGFloat(y)*c+0.2, width: c-0.32, height: c-0.34))
             }
         }
         bank.path = drift
-        for i in 0..<3 { shades[i].path = texture[i] }
+        for i in 0..<3 {
+            let path=CGMutablePath()
+            if !texture[i].isEmpty { path.addRects(texture[i]) }
+            shades[i].path=path
+        }
     }
 }
 

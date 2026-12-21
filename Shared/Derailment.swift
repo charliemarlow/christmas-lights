@@ -32,30 +32,12 @@ final class Derailment {
                                       spin:rng.range(-10,10),delay:delay,scale:scale))
             }
         }
-        let flash=Ink.bitmap(360,360) { p in
-            for (radius,color) in [(178.0,0xFF4200 as UInt32),(148.0,0xFFCE22),(112.0,0xFFFFDF)] {
-                var rays=[Ink.Point]()
-                for i in 0..<48 {
-                    let angle=Double(i)*Double.pi/24
-                    let r=radius*(i%2==1 ? 0.32 : (i%4==0 ? 1:0.7))
-                    rays.append((180+cos(angle)*r,180+sin(angle)*r))
-                }
-                p.poly(rays,p.rgb(color))
-            }
-        }
-        let fire=Ink.bitmap(120,120) { p in
-            p.glow(60,60,60,p.rgb(0xFF3300))
-            p.dot(60,60,39,p.rgb(0xEC2800,0.84))
-            p.dot(60,57,34,p.rgb(0xFF7100))
-            p.dot(60,52,27,p.rgb(0xFFCA19))
-            p.glow(60,48,25,p.rgb(0xFFFFED))
-        }
         for (i,body) in bodies.enumerated() {
             let origin=CGPoint(x:body.position.x-impact.x,y:body.position.y-bodies[0].position.y)
             let delay=Double(i)*fuseInterval
             let size=i==0 ? 790.0:330.0
             let burst=CALayer()
-            burst.contents=flash
+            burst.contents=Self.flash
             burst.bounds=CGRect(x:0,y:0,width:size,height:size)
             burst.position=origin
             burst.opacity=0
@@ -65,12 +47,9 @@ final class Derailment {
             if i>0 {
                 for _ in 0..<5 {
                     let end=CGPoint(x:origin.x+rng.range(-90,90),y:origin.y+rng.range(90,225))
-                    flame(fire,from:origin,to:end,size:160,start:delay+rng.range(0,0.2))
+                    flame(from:origin,to:end,size:160,start:delay+rng.range(0,0.2))
                 }
             }
-        }
-        let smoke=Ink.bitmap(100,100) { p in
-            p.glow(50,50,50,p.rgb(0x362633,0.86));p.glow(50,61,38,p.rgb(0x917979,0.63))
         }
         for i in 0..<185 {
             let a=rng.range(-0.18,Double.pi+0.18)
@@ -79,13 +58,13 @@ final class Derailment {
             if (14..<44).contains(i) {
                 let reach=rng.range(90,275)
                 let end=CGPoint(x:cos(a)*reach,y:sin(a)*reach+115)
-                flame(fire,from:.zero,to:end,size:rng.range(180,295),start:delay)
+                flame(from:.zero,to:end,size:rng.range(180,295),start:delay)
                 continue
             }
             let particle=CALayer()
             cloud.addSublayer(particle)
             if i<14 {
-                particle.contents=smoke
+                particle.contents=Self.smoke
                 let size=210.0
                 particle.bounds=CGRect(x:0,y:0,width:size,height:size)
                 let reach=rng.range(42,152)
@@ -110,9 +89,30 @@ final class Derailment {
             particle.opacity=0
         }
     }
-    private func flame(_ image:CGImage,from origin:CGPoint,to end:CGPoint,size:Double,start:Double) {
+    private static let flash=Ink.bitmap(360,360) { p in
+        for (radius,color) in [(178.0,0xFF4200 as UInt32),(148.0,0xFFCE22),(112.0,0xFFFFDF)] {
+            var rays=[Ink.Point]()
+            for i in 0..<48 {
+                let angle=Double(i)*Double.pi/24
+                let r=radius*(i%2==1 ? 0.32 : (i%4==0 ? 1:0.7))
+                rays.append((180+cos(angle)*r,180+sin(angle)*r))
+            }
+            p.poly(rays,p.rgb(color))
+        }
+    }
+    private static let fire=Ink.bitmap(120,120) { p in
+        p.glow(60,60,60,p.rgb(0xFF3300))
+        p.dot(60,60,39,p.rgb(0xEC2800,0.84))
+        p.dot(60,57,34,p.rgb(0xFF7100))
+        p.dot(60,52,27,p.rgb(0xFFCA19))
+        p.glow(60,48,25,p.rgb(0xFFFFED))
+    }
+    private static let smoke=Ink.bitmap(100,100) { p in
+        p.glow(50,50,50,p.rgb(0x362633,0.86));p.glow(50,61,38,p.rgb(0x917979,0.63))
+    }
+    private func flame(from origin:CGPoint,to end:CGPoint,size:Double,start:Double) {
         let puff=CALayer()
-        puff.contents=image
+        puff.contents=Self.fire
         puff.bounds=CGRect(x:0,y:0,width:size,height:size)
         puff.opacity=0
         cloud.addSublayer(puff)
@@ -127,6 +127,14 @@ final class Derailment {
         animation.beginTime=CACurrentMediaTime()+delay
         animation.duration=duration
         target.add(animation,forKey:key)
+    }
+    // Keep the route and vehicles mounted. Only the ejected cargo and effects are temporary.
+    func clear() {
+        cloud.removeFromSuperlayer()
+        for flight in flights {
+            if flight.layer.name=="Freight" { flight.layer.removeFromSuperlayer() }
+            else { flight.layer.opacity=1 }
+        }
     }
     func step(_ dt:Double) {
         age+=dt

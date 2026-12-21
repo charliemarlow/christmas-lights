@@ -13,7 +13,10 @@ enum FestiveCargo:CaseIterable {
         return stock
     }
 
-    func art()->CGImage {
+    private static let sprites=Dictionary(uniqueKeysWithValues:allCases.map { ($0,$0.draw()) })
+    func art()->CGImage { Self.sprites[self]! }
+
+    private func draw()->CGImage {
         Ink.bitmap(36,46,scale:3) { p in
             let red=p.rgb(0xE02842),gold=p.rgb(0xFFCB4A),white=p.rgb(0xFFFFEF)
             let green=p.rgb(0x087958),ink=p.rgb(0x261F38),brown=p.rgb(0xA84C20)

@@ -20,6 +20,8 @@ With snowfall enabled, the station sign shows current weather on the left and th
 
 An occasional derailment scatters the cargo and clears nearby snow. **Trigger crash** in the same tab starts one at the train’s current position. If the train is completely offscreen, the effect waits for its return.
 
+A blast within 245 points of a station closes its platform. Look for an amber signal, boarded windows and a cracked clock. Two elves arrive after six seconds and the station reopens 45 seconds after impact. A train skips the stop if the platform is still closed when braking would begin.
+
 ## Take the local
 
 Try **Gingerbread Local** for a five-car westbound train on timber trestles below the village. There is no scheduled stop on this run. **Call train** skips to the middle of a pass. In **Mix scenes…**, borrow just the Railway layer from one of the two packs and set the sky, lights and village separately.

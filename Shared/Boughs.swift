@@ -204,7 +204,10 @@ final class Boughs {
                 let shelf=pines[i].shelves[j]
                 let w=shelf.center
                 let touch=pointer.map { hypot(w.x-$0.x,w.y-$0.y) <= radius+shelf.radius*0.35 } ?? false
-                if touch && settings.tool == .melt {
+                let heated=settings.tool == .flamethrower && pointer.map {
+                    FlameJet(origin:$0,radius:radius).contains(w)
+                } == true
+                if heated || (touch && settings.tool == .melt) {
                     melted+=shelf.count
                     pines[i].shelves[j].count=0
                     pines[i].shelves[j].pending=0

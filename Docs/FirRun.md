@@ -8,10 +8,11 @@ Open **Workshop**, choose **Fir Run**, then **Apply to desktop**. On the Snow pa
 | Leaf blower | Launches powder along your sweep |
 | Broom | Sends a low spray across the surface |
 | Heat lamp | Removes grains inside the radius |
+| Flamethrower | Melts a cone of powder and branch snow down and left of the pointer. Tool size changes its reach. |
 | Plow | Moves a wedge of the bank ahead of the pointer |
 | Snowmaker | Adds fresh powder |
 
-The four moving tools transfer mass. The snowmaker creates grains and the heat lamp removes them. A cleared hill stays clear until snowfall builds up again or the terrain is reseeded. Skiers and sledders accelerate down slopes and push grains into ridges. Tracks fade independently. Fir trees follow the surface as the snow changes.
+The four moving tools transfer mass. The snowmaker creates grains. The heat lamp and flamethrower remove them. A cleared hill stays clear until snowfall builds up again or the terrain is reseeded. Skiers and sledders accelerate down slopes and push grains into ridges. Tracks fade independently. Fir trees follow the surface as the snow changes.
 
 ## A different morning
 

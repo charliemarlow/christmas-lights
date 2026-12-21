@@ -70,6 +70,7 @@ final class SnowCanvas: NSView {
         elapsedBank=1
     }
     private var field = SnowField()
+    private let fire = (0..<3).map { _ in CAShapeLayer() }
     private let bank = CAShapeLayer()
     private let shades = (0..<3).map { _ in CAShapeLayer() }
     private let flakes = [CAShapeLayer(), CAShapeLayer()]
@@ -85,7 +86,7 @@ final class SnowCanvas: NSView {
         grove.layer?.addSublayer(hillside.background)
         ([bank] + shades).forEach { layer?.addSublayer($0) }
         layer?.addSublayer(hillside.foreground)
-        ([weather.streaks]+grit+flakes+[weather.crystals]).forEach { layer?.addSublayer($0) }
+        ([weather.streaks]+grit+flakes+[weather.crystals]+fire).forEach { layer?.addSublayer($0) }
         updateColors()
     }
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -111,7 +112,7 @@ final class SnowCanvas: NSView {
         geometry = .zero
         elapsedBank = 1
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        ([bank] + shades + grit + flakes).forEach { $0.path = nil }
+        ([bank] + shades + grit + flakes + fire).forEach { $0.path = nil }
         CATransaction.commit()
     }
     func step(_ dt: Double, settings: SnowSettings, pointer:CGPoint? = nil, prior:CGPoint? = nil) {
@@ -128,6 +129,11 @@ final class SnowCanvas: NSView {
             elapsedBank = 1
         }
         field.tick(dt, settings: settings, pointer:pointer, prior:prior,boughs:hillside.boughs)
+        if settings.tool == .flamethrower,let pointer {
+            FlameJet(origin:pointer,radius:settings.values[5]).draw(fire,time:field.clock)
+        } else if fire[0].path != nil {
+            fire.forEach { $0.path=nil }
+        }
         hillside.update(field:field,configuration:settings)
         if !field.airborne.isEmpty {
             let dust = (0..<3).map { _ in CGMutablePath() }

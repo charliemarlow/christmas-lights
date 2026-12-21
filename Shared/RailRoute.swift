@@ -82,7 +82,9 @@ struct TrainRun {
     let direction:Double
     let start,total,speed:Double
     let stopsAt:[Double]
-    let brake,arrival,departure,ends,period:Double
+    let brake,arrival,departure:Double
+    private(set) var ends,period:Double
+    private(set) var skipped=Set<Int>()
     let stops:Bool
     let cars:Int
     let scale:Double
@@ -119,6 +121,23 @@ struct TrainRun {
         ends=length/v+Double(distances.count)*(ramp+dwell)
         period=ends+look.number("trainInterval")
     }
+    // Commit to passing through only at the braking point. A repaired station
+    // can still take this train if it reopens before the approach.
+    mutating func bypassClosedStations(at time:Double,closed:some Sequence<Int>) {
+        guard stops else { return }
+        let delay=brake+departure-arrival
+        for platform in closed {
+            let index=direction>0 ? platform:stopsAt.count-1-platform
+            guard !skipped.contains(index) else { continue }
+            let prior=index-skipped.filter { $0<index }.count
+            let approach=stopsAt[index]/speed-brake/2+Double(prior)*delay
+            if time>=approach {
+                skipped.insert(index)
+                ends-=delay
+                period-=delay
+            }
+        }
+    }
     func cargoKind(_ car:Int,_ look:Look)->String {
         let kinds=["Passengers","Parcels","Tree farm"]
         let kind=look.string("trainCargo")
@@ -129,7 +148,7 @@ struct TrainRun {
         var delay=0.0
         if stops {
             let dwell=departure-arrival
-            for stop in stopsAt {
+            for (index,stop) in stopsAt.enumerated() where !skipped.contains(index) {
                 let arrive=stop/speed+brake/2+delay
                 let leave=arrive+dwell
                 if t<arrive-brake { break }

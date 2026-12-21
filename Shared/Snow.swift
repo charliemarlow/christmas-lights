@@ -3,6 +3,7 @@ import QuartzCore
 
 enum SnowTool: String, CaseIterable {
     case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp", snowmaker = "Snowmaker", plow = "Plow"
+    case flamethrower = "Flamethrower"
 }
 struct SnowSettings {
     static let sliders: [(String,String,ClosedRange<Double>,Double)] = [
@@ -125,6 +126,22 @@ struct SnowField {
     }
     mutating func work(_ tool:SnowTool, at p:CGPoint, from prior:CGPoint?, radius:CGFloat, dt:CGFloat, force:CGFloat = 1) {
         guard tool != .off, !heights.isEmpty else { return }
+        if tool == .flamethrower {
+            let jet=FlameJet(origin:p,radius:radius)
+            let lo=column(p.x-jet.reach),hi=column(p.x)
+            toolCredit+=dt*force*70
+            let layers=Int(toolCredit)
+            toolCredit-=CGFloat(layers)
+            for i in lo...hi {
+                let x=(CGFloat(i)+0.5)*Self.cell
+                for _ in 0..<layers {
+                    guard heights[i]>0,jet.contains(CGPoint(x:x,y:height(i))) else { break }
+                    _=pop(i)
+                }
+            }
+            airborne.removeAll { jet.contains(CGPoint(x:$0.x,y:$0.y)) }
+            return
+        }
         let a = prior ?? p
         guard min(a.y,p.y) < CGFloat(Self.rows)*Self.cell+radius, max(a.y,p.y) >= -radius else { return }
         let d = CGPoint(x:p.x-a.x,y:p.y-a.y), denominator = d.x*d.x+d.y*d.y

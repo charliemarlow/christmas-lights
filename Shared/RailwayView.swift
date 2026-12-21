@@ -28,6 +28,8 @@ final class RailwayView:NSView {
     private var signals=[CALayer]()
     var segments=[CGRect]()
     private var signs=[CALayer]()
+    private var depots=[CALayer]()
+    private var repairs=[Int:StationRepair]()
     var forecastImage:CGImage? {
         didSet {
             guard oldValue !== forecastImage else { return }
@@ -95,6 +97,8 @@ final class RailwayView:NSView {
         rng=WinterRandom(44)
         signals.removeAll()
         signs.removeAll()
+        depots.removeAll()
+        repairs.removeAll()
         run=nil
         route=nil
         state=nil
@@ -113,24 +117,33 @@ final class RailwayView:NSView {
         (parent ?? layer)?.addSublayer(item)
         return item
     }
-    private func build() {
+    private func build(sameTrip:Bool=false) {
         let previousTrip=trip,previousTime=elapsed
+        let ongoing=repairs
+        let previousRun=run
         reset()
         if festive {
             trip=previousTrip
             elapsed=previousTime
+            repairs=ongoing
         }
         configured=bounds.size
         let rail=RailRoute(configured,look,docks:docks,segments:segments),z=rail.scale
         route=rail
         let timetable=TrainRun(rail,look,trip:trip)
         run=timetable
+        if sameTrip,let previousRun,!previousRun.skipped.isEmpty {
+            let passed=previousRun.skipped.map { previousRun.direction>0 ? $0:previousRun.stopsAt.count-1-$0 }
+            run?.bypassClosedStations(at:.infinity,closed:passed)
+        }
         let bridge=TrainArt.bridge(rail,look)
         let bh=Double(bridge.height)/(min(16384,ceil(rail.width))<=2048 ? 2:1)
         _=sprite("Snowbound viaduct",bridge,rail.width,bh,x:rail.width/2,y:bh/2,z:1)
         for platform in rail.platforms where look.flag("trainStation") {
             let p=rail.point(platform)
-            _=sprite("Clock station",TrainArt.depot(look,rail,platform:platform),132*z,124*z,x:p.x,y:p.y+47*z)
+            let depot=sprite("Clock station",TrainArt.depot(look,rail,platform:platform),132*z,124*z,x:p.x,y:p.y+47*z)
+            repairs[depots.count]?.attach(to:depot)
+            depots.append(depot)
             let signalSide:Double=p.x>rail.width*0.5 ? -1:1
             if festive {
                 let sign=sprite("Station forecast",forecastImage,56*z,40*z,x:p.x-signalSide*44*z,y:p.y+77*z,z:-0.1)
@@ -327,6 +340,11 @@ final class RailwayView:NSView {
         plumes.removeAll()
         conductor?.board()
         warningLight?.opacity=0
+        for (i,depot) in depots.enumerated() where abs(depot.position.x-impact.x)<245 && repairs[i]==nil {
+            let repair=StationRepair()
+            repair.attach(to:depot)
+            repairs[i]=repair
+        }
         var bodies=cars.map(\.body)
         bodies.swapAt(0,index)
         wreck=Derailment(in:layer,at:impact,bodies:bodies,direction:plan.direction,scale:rail.scale)
@@ -336,6 +354,9 @@ final class RailwayView:NSView {
         guard !isHidden,bounds.width>8,bounds.height>8 else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        for (i,repair) in repairs where repair.step(dt) {
+            repairs.removeValue(forKey:i)
+        }
         if let wreck {
             wreck.step(dt)
             if wreck.age<5.5 { return }
@@ -343,7 +364,7 @@ final class RailwayView:NSView {
             trip+=1
             build()
         }
-        if bounds.size != configured { build() }
+        if bounds.size != configured { build(sameTrip:true) }
         guard let rail=route,var plan=run else { return }
         if conductor?.outside == true {
             // Keep the brakes on until the conductor is back aboard.
@@ -366,6 +387,10 @@ final class RailwayView:NSView {
             plan=TrainRun(rail,look,trip:trip)
             run=plan
         }
+        if !repairs.isEmpty {
+            plan.bypassClosedStations(at:elapsed,closed:repairs.keys)
+            run=plan
+        }
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
@@ -375,7 +400,7 @@ final class RailwayView:NSView {
         for (i,signal) in signals.enumerated() {
             let stop=plan.stopsAt[d>0 ? i:signals.count-1-i]
             let red=halt && abs(stop-now.travel)<=plan.speed*plan.brake/2+0.01
-            let color=Ink.rgb(red ? 0xFF4F4D:0x64FFD4)
+            let color=Ink.rgb(repairs[i] != nil ? 0xFFA525 : (red ? 0xFF4F4D:0x64FFD4))
             signal.backgroundColor=color
             signal.shadowColor=color
         }

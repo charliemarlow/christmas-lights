@@ -8,6 +8,7 @@ enum DesktopChecks {
         try checkRoute(rails,look)
         try checkPointer(rails)
         try checkCrashes(rails)
+        try checkRepairs(look)
         try checkGlobes()
         try checkWeather(look,rails[0])
     }
@@ -127,6 +128,36 @@ enum DesktopChecks {
         print("PASS crash stays on the entering engine or a visible trailing car without jumping to a station")
     }
 
+    private static func checkRepairs(_ look:Look) throws {
+        let rail=makeRails(look)[0]
+        rail.callTrain()
+        let hit=rail.derail()
+        try expect(hit != nil)
+        func repairs()->[CALayer] {
+            (rail.layer?.sublayers ?? []).flatMap { $0.sublayers ?? [] }.filter { $0.name=="Station repairs" }
+        }
+        try expect(repairs().count==1 && repairs()[0].sublayers!.allSatisfy { $0.isHidden })
+        for _ in 0..<90 { rail.step(0.1) }
+        try expect(repairs().count==1 && repairs()[0].sublayers!.allSatisfy { !$0.isHidden })
+        var visited=[Int]()
+        for _ in 0..<380 {
+            rail.step(0.1)
+            if rail.trip==1 && rail.state!.atStation {
+                let station=rail.centers[0].x<1920 ? 0:1
+                if visited.last != station { visited.append(station) }
+            }
+        }
+        try expect(visited==[1] && repairs().isEmpty)
+        for _ in 0..<650 {
+            rail.step(0.1)
+            if rail.state!.atStation && rail.centers[0].x<1920 {
+                print("PASS damage, delayed repair crew, bypass, other station service and reopening")
+                return
+            }
+        }
+        throw LightError("test","Train failed to stop at the repaired station.")
+    }
+
     private static func checkGlobes() throws {
         var field=SnowField()
         field.layout(CGSize(width:900,height:400))
@@ -137,6 +168,12 @@ enum DesktopChecks {
         let bodies=globes.layer!.sublayers!.filter { $0.contents != nil }
         try expect(bodies.count==1)
         let initial=bodies[0].position
+        var melted=field
+        let nozzle=CGPoint(x:440,y:115)
+        for _ in 0..<30 { melted.work(.flamethrower,at:nozzle,from:nil,radius:50,dt:1.0/60) }
+        try expect(melted.height(melted.column(340))<60 && melted.height(melted.column(480))==80)
+        try expect(melted.airborne.isEmpty)
+        print("PASS flamethrower melts only the aimed portion of the snowbank")
         var cleared=field
         cleared.blast(at:initial.x,radius:245)
         globes.step(0.04,field:cleared,storm:0)

@@ -14,6 +14,7 @@ final class StationPassengers {
     private var queue=[CALayer]()
     private var time=0.0
     private var current:Int?
+    private var story:PlatformStory?
     private var seed=0
     private var demo=false
     var hasCoach:Bool { !seats.isEmpty }
@@ -82,7 +83,36 @@ final class StationPassengers {
         }
     }
 
+    func registerSeats(_ heat:WagonHeat) {
+        for seat in seats { heat.register(seat) }
+    }
+
+    func fillCoach(_ car:CALayer,heat:WagonHeat) {
+        for i in [0,2,3,5] {
+            let person=sprite(i%2,"Through passenger")
+            person.position=CGPoint(x:15+Double(i)*11.3,y:24)
+            person.setAffineTransform(CGAffineTransform(scaleX:0.37,y:0.37))
+            person.isHidden=false
+            car.addSublayer(person)
+            heat.register(person)
+        }
+    }
+
+    func evacuate(_ seat:CALayer) {
+        guard let index=transfers.firstIndex(where:{ $0.seat===seat }) else { return }
+        let transfer=transfers.remove(at:index)
+        transfer.walker.isHidden=true
+        transfer.window.isHidden=true
+        stopStory()
+    }
+
+    private func stopStory() {
+        story?.remove()
+        story=nil
+    }
+
     func endTrip() {
+        stopStory()
         // An interruption returns anyone still walking to their starting point.
         for v in transfers where !v.walker.isHidden {
             v.window.isHidden = !v.boarding
@@ -135,6 +165,7 @@ final class StationPassengers {
         guard hasCoach else { return }
         guard now.atStation,let index=plan.stopsAt.firstIndex(of:now.travel) else {
             if current != nil {
+                stopStory()
                 for v in transfers {
                     v.walker.isHidden=true
                     v.window.isHidden=v.boarding
@@ -149,6 +180,9 @@ final class StationPassengers {
         if current==nil {
             guard !closed.contains(platform) else { return }
             arrive(platform)
+            story=PlatformStory(seed:seed+platform*113,dwell:plan.departure-plan.arrival,
+                                boarding:transfers.first { $0.boarding }?.walker,
+                                arriving:transfers.first { !$0.boarding }?.walker)
         }
         let fraction=(elapsed-plan.arrivalTime(at:index))/(plan.departure-plan.arrival)
         for (slot,person) in windows[platform].enumerated() where !person.isHidden {
@@ -157,7 +191,13 @@ final class StationPassengers {
             person.setAffineTransform(CGAffineTransform(scaleX:z,y:z).rotated(by:0.07*sin(elapsed*12+Double(slot))*impatient))
         }
         for v in transfers {
-            let progress=max(0,min(1,(fraction-0.2*Double(v.slot))/0.78))
+            let progress:Double
+            if story != nil {
+                let meeting=0.5
+                progress=meeting*min(1,fraction/0.24)+(1-meeting)*max(0,(fraction-0.76)/0.24)
+            } else {
+                progress=max(0,min(1,(fraction-0.2*Double(v.slot))/0.78))
+            }
             let t=v.boarding ? progress:1-progress
             v.window.isHidden=t>0
             v.seat.isHidden=t<1
@@ -178,10 +218,16 @@ final class StationPassengers {
                 foot.y+=(inside.y-foot.y)*blend
                 size*=1-blend*(t<0.18 ? 0.38:0.63)
             }
+            if story != nil {
+                let side:Double=v.slot==0 ? -1:1
+                foot.x+=side*12*z*min(1,walk*3,(1-walk)*3)
+            }
             v.walker.position=foot
-            let facing=v.boarding ? -plan.direction:plan.direction
+            var facing=v.boarding ? -plan.direction:plan.direction
+            if story != nil && (0.24...0.76).contains(fraction) { facing=v.slot==0 ? 1:-1 }
             v.walker.setAffineTransform(CGAffineTransform(scaleX:facing*size,y:size).rotated(by:0.09*sin(8*Double.pi*walk)))
         }
+        story?.update(fraction,scale:plan.scale)
     }
 
     private static let people=[0,1].map { i in

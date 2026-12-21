@@ -338,7 +338,7 @@ final class HolidayStage: NSView {
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
         northern.step(dt)
-        rail.step(dt)
+        rail.step(dt,snow:snow.model)
         hearth.step(dt,pointer:raw)
         let pointer: CGPoint? = hearth.poking ? nil : raw
         let prior: CGPoint? = hearth.containsFire(previous) ? nil : previous

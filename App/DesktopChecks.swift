@@ -10,6 +10,7 @@ enum DesktopChecks {
         try checkHeat(rails)
         try checkCrashes(rails)
         try checkPassengers(look)
+        try checkWagons(look)
         try checkRepairs(look)
         try checkBreakdown(look)
         try checkShift()
@@ -233,6 +234,62 @@ enum DesktopChecks {
         for _ in 0..<60 { rail.step(0.1) }
         try expect(windows().map(\.isHidden)==after)
         print("PASS station occupants persist through cargo changes, Dock updates and crash recovery")
+    }
+
+    private static func checkWagons(_ look:Look) throws {
+        let rails=makeRails(look)
+        for rail in rails {
+            rail.trigger(.passengers)
+            for _ in 0..<35 { rail.step(0.1) }
+            let scene=rail.layer!
+            let coach=scene.sublayers!.first { $0.name=="Holiday car 1" }!
+            let rider=coach.sublayers!.first { $0.name=="Through passenger" }!
+            let point=rider.convert(CGPoint(x:9,y:15),to:scene)
+            let jet=FlameJet(origin:CGPoint(x:point.x+16,y:point.y+8.25),radius:10)
+            rail.heatWagons(jet,dt:0.1,screen:rail.bounds)
+            try expect(rider.isHidden)
+            let escape=scene.sublayers!.first { $0.name=="Escaping rider" }
+            try expect(escape != nil)
+            for _ in 0..<12 { rail.step(0.1) }
+            try expect(escape!.position.y>point.y)
+            for _ in 0..<12 { rail.step(0.1) }
+            try expect(escape!.superlayer==nil && rider.isHidden)
+        }
+        let scene=CALayer(),car=CALayer(),heat=WagonHeat(),passengers=StationPassengers()
+        scene.addSublayer(car)
+        let items:[CALayer]=[FestiveCargo.gingerbread,.candy,.ornament,.snowman,.deer].map { kind in
+            let item=CALayer()
+            item.bounds=CGRect(x:0,y:0,width:35,height:45)
+            item.position=CGPoint(x:60,y:45)
+            item.contents=kind.art()
+            car.addSublayer(item)
+            heat.register(item,cargo:kind)
+            return item
+        }
+        let jet=FlameJet(origin:CGPoint(x:124,y:78),radius:40)
+        heat.apply(jet,dt:0.7,in:scene,screen:rails[0].bounds,passengers:passengers)
+        try expect((items[0].contents as AnyObject?) !== FestiveCargo.gingerbread.art())
+        try expect(items[1...3].allSatisfy { $0.frame.height<6 && abs($0.frame.minY-22.5)<0.01 })
+        try expect(items[4].isHidden)
+        for _ in 0..<10 { heat.step(0.1,rail:rails[0].route!,direction:1,snow:nil,offset:0) }
+        try expect(scene.sublayers!.last!.position.y>150)
+        heat.clear()
+        try expect(scene.sublayers!.count==1)
+        var stories=0,replies=0
+        for seed in 0..<100 {
+            guard let story=PlatformStory(seed:seed,dwell:4,boarding:items[0],arriving:items[1]) else { continue }
+            stories+=1
+            story.update(0.3,scale:1)
+            let bubble=car.sublayers!.last!
+            try expect(bubble.name=="Platform story" && !bubble.isHidden)
+            let first=bubble.contents as AnyObject?
+            story.update(0.6,scale:1)
+            if first !== (bubble.contents as AnyObject?) { replies+=1 }
+            story.remove()
+            try expect(bubble.superlayer==nil)
+        }
+        try expect((10...35).contains(stories) && replies>0 && replies<stories)
+        print("PASS hot cargo, passenger escapes, flying reindeer and occasional platform stories")
     }
 
     private static func checkRepairs(_ look:Look) throws {

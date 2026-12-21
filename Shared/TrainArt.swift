@@ -98,7 +98,7 @@ enum TrainArt {
             swag(p,look,12,54.3,34,6)
         }
     }
-    static func wagon(_ look:Look,kind:String,last:Bool)->CGImage {
+    static func wagon(_ look:Look,kind:String,last:Bool,liveRiders:Bool=false)->CGImage {
         Ink.bitmap(86,68,scale:3) { p in
             let dark=p.rgb(0x162538),line=p.rgb(0x322738),snow=p.rgb(0xFAFFFF),gold=trim(look)
             let red=paint(look),low=paint(look,0.67),green=p.rgb(0x186052)
@@ -120,7 +120,7 @@ enum TrainArt {
                     p.rect(x+0.7,23.6,8.4,12.8,lit,0.9)
                     p.rect(x+0.7,31,8.4,5.2,p.rgb(0xFFF1AE),0.9)
                     p.glow(x+4.6,30,9,p.rgb(0xFFE695,0.52))
-                    if i%3 != 1 {
+                    if !liveRiders && i%3 != 1 {
                         let skin=p.rgb(i%2==0 ? 0xA75834:0xEFAE7D)
                         p.dot(x+5,27.9,2.65,skin)
                         p.dot(x+5,29.5,2.5,i==3 ? red:green)

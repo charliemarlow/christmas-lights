@@ -39,6 +39,7 @@ final class RailwayView:NSView {
     private var signs=[CALayer]()
     private var depots=[CALayer]()
     private let passengers=StationPassengers()
+    private let wagonHeat=WagonHeat()
     private var firstWagon:CGImage?
     private var manualHold=0.0
     private var repairs=[Int:StationRepair]()
@@ -118,6 +119,7 @@ final class RailwayView:NSView {
         engineHeat=0
         breakdown=nil
         wreck=nil
+        wagonHeat.clear()
         cars.removeAll()
         plumes.removeAll()
         trail=nil
@@ -202,18 +204,18 @@ final class RailwayView:NSView {
         let engine=TrainArt.locomotive(look)
         let wheel=TrainArt.wheel(look)
         var cache=[String:CGImage]()
-        let mixed=festive && look.string("trainCargo")=="Mixed"
+        let flatbeds=festive && look.string("trainCargo") != "Passengers"
         for index in 0...timetable.cars {
             let head=index==0
             let width:Double=head ? 120:86
             let image:CGImage
             if head { image=engine }
             else {
-                let kind=mixed ? "Flatbed":timetable.cargoKind(index,look)
+                let kind=flatbeds ? "Flatbed":timetable.cargoKind(index,look)
                 let last=index==timetable.cars
                 let key=kind+(last ? "-tail":"")
                 if let existing=cache[key] { image=existing }
-                else { image=TrainArt.wagon(look,kind:kind,last:last);cache[key]=image }
+                else { image=TrainArt.wagon(look,kind:kind,last:last,liveRiders:festive);cache[key]=image }
             }
             if index==1 { firstWagon=image }
             let group=sprite(head ? "Steam locomotive":"Holiday car \(index)",image,width,68,z:head ? 4:3)
@@ -278,21 +280,32 @@ final class RailwayView:NSView {
         let coach=cars.count>1 && (rebuilding ? passengers.hasCoach:selected)
         if cars.count>1 {
             if coach && look.string("trainCargo") != "Passengers" {
-                cars[1].body.contents=TrainArt.wagon(look,kind:"Passengers",last:cars.count==2)
+                cars[1].body.contents=TrainArt.wagon(look,kind:"Passengers",last:cars.count==2,liveRiders:true)
             } else { cars[1].body.contents=firstWagon }
         }
         passengers.load(scene:layer,depots:depots,coach:coach ? cars[1].body:nil,
                         plan:plan,seed:seed+37,demo:demo,rebuilding:rebuilding)
-        guard mixed else { return }
+        wagonHeat.clear()
+        passengers.registerSeats(wagonHeat)
+        let cargo=look.string("trainCargo")
         let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
         for (index,car) in cars.dropFirst().enumerated() {
             let group=car.body
-            for load in group.sublayers ?? [] where load.name=="Freight" { load.removeFromSuperlayer() }
-            if index==0 && coach { continue }
-            let kind=manifest[index%manifest.count]
+            for load in group.sublayers ?? [] where load.name=="Freight" || load.name=="Through passenger" { load.removeFromSuperlayer() }
+            if (index==0 && coach) || cargo=="Passengers" {
+                passengers.fillCoach(group,heat:wagonHeat)
+                continue
+            }
+            let kind:FestiveCargo
+            switch cargo {
+            case "Parcels": kind = .gifts
+            case "Tree farm": kind = .fir
+            default: kind=manifest[index%manifest.count]
+            }
             let art=kind.art()
             for side:CGFloat in [-1,1] {
                 let load=sprite("Freight",art,35,45,x:43+side*17,y:45,z:1,parent:group)
+                wagonHeat.register(load,cargo:kind)
                 if kind == .elf {
                     let hand=sprite("Waving mitten",Ink.bitmap(9,16) { p in
                         p.line([(4,1),(4,11)],p.rgb(0x087958),4)
@@ -429,7 +442,7 @@ final class RailwayView:NSView {
             let car=cars.last!.body
             car.addSublayer(event)
             event.position=CGPoint(x:car.bounds.midX,y:27)
-            hiddenLoads=(car.sublayers ?? []).filter { $0.name=="Freight" }
+            hiddenLoads=(car.sublayers ?? []).filter { $0.name=="Freight" && !$0.isHidden }
             for load in hiddenLoads { load.isHidden=true }
             if kind == .gold {
                 let gold=Look(look.values.merging(["trainPaint":"#FFAC0E","trainTrim":"#FFEE77"]) { _,new in new })
@@ -564,6 +577,14 @@ final class RailwayView:NSView {
         breakdown=EngineBreakdown()
         plumeTime=0
     }
+    func heatWagons(_ jet:FlameJet,dt:Double,screen:CGRect) {
+        guard festive,!isHidden,wreck==nil,state?.phase != "waiting",let layer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        wagonHeat.apply(jet,dt:dt,in:layer,screen:screen,passengers:passengers)
+    }
+
     func hitByFlame(_ jet:FlameJet,within screen:CGRect)->Bool {
         guard impactCar==0,let engine=cars.first?.body,let layer else { return false }
         let origin=frame.origin
@@ -637,6 +658,7 @@ final class RailwayView:NSView {
         finishEncounter()
         for cleaner in cleaners.values { cleaner.remove() }
         cleaners.removeAll()
+        wagonHeat.clear()
         passengers.endTrip()
         conductor?.board()
         warningLight?.opacity=0
@@ -648,7 +670,7 @@ final class RailwayView:NSView {
         wreck=Derailment(in:layer,at:impact,bodies:bodies,direction:plan.direction,scale:rail.scale)
         return impact
     }
-    func step(_ dt:Double) {
+    func step(_ dt:Double,snow:SnowField?=nil) {
         guard !isHidden,bounds.width>8,bounds.height>8 else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -736,6 +758,7 @@ final class RailwayView:NSView {
                 rod.position=CGPoint(x:44+4*cos(angle),y:9.6+4*sin(angle))
             }
         }
+        wagonHeat.step(dt,rail:rail,direction:d,snow:snow,offset:frame.minX)
         passengers.updateQueue(dt,depots:depots,rail:rail,rush:rushHour,blocked:blockedTime,closed:repairs.keys)
         passengers.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         let smoking=breakdown?.smoking == true

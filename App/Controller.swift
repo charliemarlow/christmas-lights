@@ -491,6 +491,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         let pointer = eraserEnabled && power.on && power.retraction == 0 && power.warmth == 1 ? cursor : nil
         // Both copies of a spanning railway need the cursor height on its actual display.
         var heating=false
+        var wagonJet:(FlameJet,CGRect)?
         let cursorPanel=panels.first { $0.frame.contains(cursor) }
         for (panel,stage) in zip(panels,stages) {
             let frame = panel.frame
@@ -531,9 +532,17 @@ final class Controller: NSObject, NSApplicationDelegate {
             if let touch,toolActive,!overFire,snowSettings.tool == .flamethrower {
                 let jet=FlameJet(origin:touch,radius:snowSettings.values[5])
                 heating=stage.rail.hitByFlame(jet,within:stage.bounds)
+                let x = -stage.rail.frame.minX
+                wagonJet=(FlameJet(origin:CGPoint(x:touch.x+x,y:touch.y),radius:jet.radius),
+                          stage.bounds.offsetBy(dx:x,dy:0))
                 stage.world.flame(jet,dt:elapsed)
             }
             if erasing || changedPower || changedEdge { view.redrawBorder() }
+        }
+        if let (jet,screen)=wagonJet {
+            for stage in stages where stage.rail.trackPointer != nil {
+                stage.rail.heatWagons(jet,dt:elapsed,screen:screen)
+            }
         }
         // Apply the visible hit to both copies of a spanning locomotive.
         var explode=false

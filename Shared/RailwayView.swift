@@ -49,6 +49,8 @@ final class RailwayView:NSView {
     private var blockedTime=0.0
     private var conductor:Conductor?
     private var warningLight:CALayer?
+    private var hotMetal:CALayer?
+    private(set) var engineHeat=0.0
     private var trail:CGImage?
     private var stamp=""
     private var configured=CGSize.zero
@@ -94,6 +96,8 @@ final class RailwayView:NSView {
         blockedTime=0
         conductor=nil
         warningLight=nil
+        hotMetal=nil
+        engineHeat=0
         breakdown=nil
         wreck=nil
         cars.removeAll()
@@ -245,6 +249,7 @@ final class RailwayView:NSView {
     }
     private func loadFreight(demo:Bool=false,rebuilding:Bool=false) {
         guard festive,let layer,let plan=run else { return }
+        coolEngine()
         let mixed=look.string("trainCargo")=="Mixed"
         let seed=Self.seed+trip*197
         var rng=WinterRandom(seed)
@@ -335,6 +340,7 @@ final class RailwayView:NSView {
                 run=plan
             }
             elapsed=plan.arrival
+            coolEngine()
             plumes.forEach { $0.steam.removeFromSuperlayer() }
             plumes.removeAll()
             plumeTime=0
@@ -396,6 +402,47 @@ final class RailwayView:NSView {
         breakdown=EngineBreakdown()
         plumeTime=0
     }
+    func hitByFlame(_ jet:FlameJet,within screen:CGRect)->Bool {
+        guard impactCar==0,let engine=cars.first?.body,let layer else { return false }
+        let origin=frame.origin
+        // Sample the cab, boiler and running gear in the same coordinates as the snow tool.
+        for x in stride(from:16,through:100,by:12) {
+            for y in stride(from:10,through:42,by:8) {
+                var point=engine.convert(CGPoint(x:x,y:y),to:layer)
+                point.x+=origin.x
+                point.y+=origin.y
+                if screen.contains(point) && jet.contains(point) { return true }
+            }
+        }
+        return false
+    }
+
+    private func coolEngine() {
+        hotMetal?.removeFromSuperlayer()
+        hotMetal=nil
+        engineHeat=0
+    }
+
+    func heatEngine(_ dt:Double,heating:Bool) {
+        guard heating || engineHeat>0 else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        guard impactCar==0,let engine=cars.first?.body else { coolEngine();return }
+        engineHeat=min(1,max(0,engineHeat+dt*(heating ? 1.0/3 : -0.75)))
+        if engineHeat==0 { coolEngine();return }
+        if hotMetal==nil {
+            hotMetal=sprite("Red hot boiler",Self.boilerGlow,164,112,x:60,y:34,z:1,parent:engine)
+        }
+        hotMetal?.opacity=Float(min(1,engineHeat*1.35))
+    }
+
+    private static let boilerGlow=Ink.bitmap(164,112) { p in
+        for x:CGFloat in [47,84,110] { p.glow(x,52,54,p.rgb(0xFF2600,0.95)) }
+        p.rect(59,42,64,24,p.rgb(0xFF2400),9)
+        p.rect(63,54,55,7,p.rgb(0xFFAA38),3)
+        for x:CGFloat in [69,91,106,117] { p.rect(x,42,3,24,p.rgb(0xFFDA65),1) }
+    }
+
     var readyForCrash:Bool {
         guard manualHold==0,breakdown==nil,wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
         return x>bounds.width*0.18 && x<bounds.width*0.82
@@ -420,6 +467,7 @@ final class RailwayView:NSView {
         impact.y+=26*rail.scale
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        coolEngine()
         plumes.forEach { $0.steam.removeFromSuperlayer() }
         plumes.removeAll()
         breakdown=nil

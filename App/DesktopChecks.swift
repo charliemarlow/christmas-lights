@@ -7,6 +7,7 @@ enum DesktopChecks {
         let rails=makeRails(look)
         try checkRoute(rails,look)
         try checkPointer(rails)
+        try checkHeat(rails)
         try checkCrashes(rails)
         try checkPassengers(look)
         try checkRepairs(look)
@@ -108,11 +109,28 @@ enum DesktopChecks {
         print("PASS gradual cursor braking, headlight flash, conductor walk, outburst and return before departure in both directions across displays")
     }
 
+    private static func checkHeat(_ rails:[RailwayView]) throws {
+        let right=rails[1]
+        let screen=CGRect(x:0,y:0,width:1800,height:1169)
+        let jet=FlameJet(origin:CGPoint(x:85,y:right.centers[0].y+70),radius:52)
+        try expect(right.hitByFlame(jet,within:screen) && !rails[0].hitByFlame(jet,within:screen))
+        for rail in rails {
+            rail.heatEngine(0.6,heating:true)
+            rail.heatEngine(0.5,heating:false)
+            try expect(rail.engineHeat==0)
+            rail.heatEngine(2.8,heating:true)
+            try expect(rail.engineHeat>0.8 && rail.engineHeat<1)
+            rail.heatEngine(0.3,heating:true)
+            try expect(rail.engineHeat==1)
+        }
+        print("PASS flame aiming at the display seam, cooldown and sustained heat")
+    }
+
     private static func checkCrashes(_ rails:[RailwayView]) throws {
         for r in rails {
             let bridge=r.layer?.sublayers?.first { $0.name=="Snowbound viaduct" }
             let hit=r.derail()!
-            try expect(abs(hit.x-1920)<10 && r.derail()==nil)
+            try expect(abs(hit.x-1920)<10 && r.derail()==nil && r.engineHeat==0)
             let before=r.trip
             for _ in 0..<60 { r.step(0.1) }
             try expect(r.trip==before+1 && r.vehicles==6)
@@ -256,6 +274,13 @@ enum DesktopChecks {
         let bodies=globes.layer!.sublayers!.filter { $0.contents != nil }
         try expect(bodies.count==1)
         let initial=bodies[0].position
+        let center=bodies[0].convert(CGPoint(x:66,y:86),to:globes.layer)
+        globes.track(center,now:0)
+        globes.track(CGPoint(x:center.x+21,y:center.y),now:0.1)
+        try expect(!globes.shaking)
+        globes.track(center,now:0.2)
+        try expect(globes.shaking)
+        print("PASS a cursor reversal shakes the globe and a single pass does not")
         var melted=field
         let nozzle=CGPoint(x:440,y:115)
         for _ in 0..<30 { melted.work(.flamethrower,at:nozzle,from:nil,radius:50,dt:1.0/60) }

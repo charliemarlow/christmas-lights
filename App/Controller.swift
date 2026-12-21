@@ -450,6 +450,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         let toolActive = power.on && snowEnabled && (!snowSettings.holdShift || shift) && snowSettings.tool != .off
         let pointer = eraserEnabled && power.on && power.retraction == 0 && power.warmth == 1 ? cursor : nil
         // Both copies of a spanning railway need the cursor height on its actual display.
+        var heating=false
         let cursorPanel=panels.first { $0.frame.contains(cursor) }
         for (panel,stage) in zip(panels,stages) {
             let frame = panel.frame
@@ -473,9 +474,22 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
             stage.rail.forecastImage=snowEnabled ? forecast.image:nil
             stage.weather=weather
+            stage.globes.track(power.on && panel === cursorPanel ? local(cursor):nil,now:now)
             stage.frame(elapsed,pointer:touch,prior:start)
+            if let touch,toolActive,!overFire,snowSettings.tool == .flamethrower {
+                let jet=FlameJet(origin:touch,radius:snowSettings.values[5])
+                heating=stage.rail.hitByFlame(jet,within:stage.bounds)
+            }
             if erasing || changedPower || changedEdge { view.redrawBorder() }
         }
+        // Apply the visible hit to both copies of a spanning locomotive.
+        var explode=false
+        for stage in stages where heating || stage.rail.engineHeat>0 {
+            let rail=stage.rail
+            rail.heatEngine(elapsed,heating:heating && rail.trackPointer != nil)
+            if rail.engineHeat>=1 { explode=true }
+        }
+        if explode { derail(overheatedOnly:true) }
         previousPointer = pointer
         lastSnowPointer = toolActive ? cursor : nil
     }
@@ -580,10 +594,11 @@ final class Controller: NSObject, NSApplicationDelegate {
         default: preview.show(event,on:stages)
         }
     }
-    private func derail() {
+    private func derail(overheatedOnly:Bool=false) {
         guard stages.contains(where:{ $0.rail.impactCar != nil }) else { return }
         crashRequested=false
         for stage in stages {
+            if overheatedOnly && stage.rail.engineHeat<1 { continue }
             guard let impact=stage.rail.derail() else { continue }
             let local=impact.x+stage.rail.frame.minX
             stage.snow.blast(at:local)

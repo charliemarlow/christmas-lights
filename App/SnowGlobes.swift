@@ -9,6 +9,31 @@ final class SnowGlobes:NSView {
         var phase:Double
     }
     private var globe:Globe?
+    private var anchor:CGPoint?
+    private var motion=CGVector.zero
+    private var lastMove=0.0
+    var shaking:Bool { (globe?.shake ?? 0)>0.1 }
+
+    func track(_ cursor:CGPoint?,now:Double) {
+        guard let cursor,let body=globe?.body,let layer,
+              abs(cursor.x-body.position.x)<85 else { anchor=nil;return }
+        let point=body.convert(cursor,from:layer)
+        guard hypot(point.x-66,point.y-86)<=66 else { anchor=nil;return }
+        // Measure in screen points so a rocking globe can't shake itself.
+        guard let start=anchor,now-lastMove<0.4 else {
+            anchor=cursor
+            motion = .zero
+            lastMove=now
+            return
+        }
+        let delta=CGVector(dx:cursor.x-start.x,dy:cursor.y-start.y)
+        guard hypot(delta.dx,delta.dy)>=10 else { return }
+        if delta.dx*motion.dx+delta.dy*motion.dy < -50 { shake() }
+        motion=delta
+        anchor=cursor
+        lastMove=now
+    }
+
     func configure(size:CGSize,seed:Int) {
         wantsLayer=true
         var rng=WinterRandom(seed)

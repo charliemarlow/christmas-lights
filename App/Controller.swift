@@ -16,12 +16,14 @@ final class Controller: NSObject, NSApplicationDelegate {
     var snowSettings: SnowSettings { look.snow }
     var snowToolRows = [NSButton]()
     private var dynamicWeather = UserDefaults.standard.object(forKey:"dynamicWeather") as? Bool ?? true
-    private var forecast=StationForecast()
     private var blizzardStart:Double?
     private var crashRequested=false
     private var preview=EventPreview()
     private var toolShift=ToolShift()
     private var nextBreakdown=Double.random(in:2700...4500)
+    private var nextEncounter=Double.random(in:900...1800)
+    private var nextVisitor=Double.random(in:2700...5400)
+    private var plowCooldown=0.0
     private var nextCrash=Double.random(in:1800...3600)
     var snowEnabled: Bool { look.flag("snowfall") }
     var theme: LightsTheme { look.theme }
@@ -39,6 +41,8 @@ final class Controller: NSObject, NSApplicationDelegate {
     var tick: Timer?
     let preferences = NSPopover()
     var preferencePages = [NSView]()
+    var eventCategoryPages=[NSView]()
+    var eventRows=[NSButton]()
     var powerMenuRow: NSButton?
     var launchScreenSaver: (URL, @escaping (Error?) -> Void) -> Void = { url, completion in
         let configuration = NSWorkspace.OpenConfiguration()
@@ -138,6 +142,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         shapeRows.removeAll()
         themeRows.removeAll()
         snowToolRows.removeAll()
+        eventRows.removeAll();eventCategoryPages.removeAll()
         labels.removeAll()
         let controller = NSViewController()
         let shell = NSView(frame:NSRect(x:0,y:0,width:428,height:501))
@@ -221,16 +226,23 @@ final class Controller: NSObject, NSApplicationDelegate {
         prefLabel("Open Events to trigger a blizzard or a train crash.",frame:NSRect(x:0,y:9,width:388,height:21),
                   size:12,color:.secondaryLabelColor,into:snow)
 
-        section("Railway","tram",at:340,into:events)
-        section("Winter weather","snowflake",at:222,into:events)
-        section("Holiday scenes","sparkles",at:134,into:events)
-        let rows=[309,279,249,191,161,103,73,43]
-        for event in DesktopEvent.allCases {
-            let i=event.rawValue
-            let (title,symbol)=event.label
-            let button=prefButton(title,symbol,#selector(triggerEvent(_:)),
-                NSRect(x:(i%2)*199,y:rows[i/2],width:event == .elves ? 388:189,height:28),into:events)
-            button.tag=i
+        section("Living desktop events","sparkles",at:340,into:events)
+        let eventTabs=NSSegmentedControl(labels:["Railway","Weather","Rare"],trackingMode:.selectOne,
+                                         target:self,action:#selector(showEventCategory(_:)))
+        eventTabs.frame=NSRect(x:0,y:303,width:388,height:27);eventTabs.selectedSegment=0;events.addSubview(eventTabs)
+        let groups:[[DesktopEvent]]=[
+            [.train,.passengers,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain,.bell],
+            [.blizzard,.gust,.lightning,.avalanche,.trees,.globes,.wildlife,.snowmen,.elves,.snowball],
+            [.santa,.star,.aurora,.fire,.santaCrash,.yeti,.ufo,.penguin]
+        ]
+        for (pageIndex,group) in groups.enumerated() {
+            let page=NSView(frame:NSRect(x:0,y:32,width:388,height:262));page.isHidden=pageIndex != 0;events.addSubview(page);eventCategoryPages.append(page)
+            for (index,event) in group.enumerated() {
+                let (title,symbol)=event.label
+                let button=prefButton(title,symbol,#selector(triggerEvent(_:)),
+                    NSRect(x:CGFloat(index%2)*199,y:226-CGFloat(index/2)*36,width:189,height:28),into:page)
+                button.tag=event.rawValue;button.isEnabled=power.on && event.available(look);eventRows.append(button)
+            }
         }
         prefLabel("Dimmed events need their scene enabled in Workshop.",
                   frame:NSRect(x:0,y:9,width:388,height:22),size:12,color:.secondaryLabelColor,into:events)
@@ -270,6 +282,9 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
     @objc private func showPreferencePage(_ sender:NSSegmentedControl) {
         for (i,page) in preferencePages.enumerated() { page.isHidden = i != sender.selectedSegment }
+    }
+    @objc private func showEventCategory(_ sender:NSSegmentedControl) {
+        for (index,page) in eventCategoryPages.enumerated() { page.isHidden=index != sender.selectedSegment }
     }
     @objc private func closePreferences(_ sender:Any?) { preferences.performClose(sender) }
     @objc private func startScreenSaver(_ sender: NSButton) {
@@ -326,6 +341,7 @@ final class Controller: NSObject, NSApplicationDelegate {
                 button.state = checked ? .on : .off
             }
         }
+        for button in eventRows { button.isEnabled=power.on && DesktopEvent(rawValue:button.tag)?.available(look)==true }
         refreshPowerControl()
     }
     private func syncSound() {
@@ -431,12 +447,31 @@ final class Controller: NSObject, NSApplicationDelegate {
         let snowSettings=stages.first?.snowSettings ?? look.snow
         preview.step(elapsed,stages:stages)
         let weatherTime=Date.timeIntervalSinceReferenceDate
-        var weather=snowEnabled ? DesktopWeather(snowSettings,time:weatherTime,
-                                                automatic:dynamicWeather,manualStart:blizzardStart):nil
-        if preview.gust>0 { weather?.snow.values[3]+=220*sin(preview.gust*Double.pi/6) }
+        let front=DesktopWeather(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
+        if power.on && snowEnabled {
+            nextVisitor-=elapsed
+            if nextVisitor<=0 {
+                let rare:[DesktopEvent]=[.yeti,.ufo,.penguin,.santaCrash]
+                stages.randomElement()?.world.trigger(rare.randomElement()!)
+                nextVisitor=Double.random(in:3600...7200)
+            }
+        }
         if power.on && look.flag("railway") {
-            if snowEnabled && look.flag("trainStation") {
-                forecast.update(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
+            nextEncounter-=elapsed
+            plowCooldown-=elapsed
+            if stages.allSatisfy({ $0.rail.availableForEncounter }) {
+                if snowEnabled && front.snow.storm>0.85 && plowCooldown<=0 {
+                    for s in stages { s.rail.trigger(.plow) }
+                    plowCooldown=900
+                } else if nextEncounter<=0 && stages.first?.rail.readyForCrash==true {
+                    let roll=Double.random(in:0...1)
+                    var event:DesktopEvent = .deer
+                    if roll<0.05 { event = .goldTrain }
+                    else if roll<0.15 { event = .robbers }
+                    else if roll<0.52 { event = .fallenTree }
+                    for s in stages { s.rail.trigger(event) }
+                    nextEncounter=Double.random(in:900...1800)
+                }
             }
             nextCrash-=elapsed
             nextBreakdown-=elapsed
@@ -472,13 +507,26 @@ final class Controller: NSObject, NSApplicationDelegate {
                 view.electricity = power.warmth
                 stage.fadeScenery(1-power.slide)
             }
-            stage.rail.forecastImage=snowEnabled ? forecast.image:nil
-            stage.weather=weather
+            if snowEnabled {
+                let offset=front.frontDelay(x:stage.rail.frame.minX,width:stage.rail.bounds.width,screen:frame.width)
+                var localWeather=offset==0 ? front:DesktopWeather(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart)
+                if preview.gust>0 { localWeather.snow.values[3]+=220*sin(preview.gust*Double.pi/6) }
+                stage.weather=localWeather
+                if stage.rail.hasStations {
+                    stage.forecast.update(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart)
+                    stage.rail.forecastImage=stage.forecast.image
+                }
+            } else { stage.weather=nil;stage.rail.forecastImage=nil }
             stage.globes.track(power.on && panel === cursorPanel ? local(cursor):nil,now:now)
+            stage.world.observe(pointer:power.on && !toolActive && panel === cursorPanel ? local(cursor):nil)
             stage.frame(elapsed,pointer:touch,prior:start)
+            if let position=stage.rail.plowPosition {
+                stage.snow.plow(at:position+stage.rail.frame.minX,direction:stage.rail.plowDirection)
+            }
             if let touch,toolActive,!overFire,snowSettings.tool == .flamethrower {
                 let jet=FlameJet(origin:touch,radius:snowSettings.values[5])
                 heating=stage.rail.hitByFlame(jet,within:stage.bounds)
+                stage.world.flame(jet,dt:elapsed)
             }
             if erasing || changedPower || changedEdge { view.redrawBorder() }
         }
@@ -588,9 +636,15 @@ final class Controller: NSObject, NSApplicationDelegate {
             guard !stages.contains(where:{ $0.rail.crashing }) else { return }
             crashRequested=true
             derail()
-        case .train,.passengers,.breakdown,.conductor,.repairs:
+        case .train,.passengers,.breakdown,.conductor,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain:
             for stage in stages { stage.rail.trigger(event) }
+            if event == .plow { plowCooldown=900 }
             if event == .breakdown { nextBreakdown=Double.random(in:2700...4500) }
+        case .avalanche:
+            for stage in stages { stage.snow.avalanche();stage.world.trigger(event) }
+        case .bell,.snowball,.lightning,.wildlife,.snowmen,.santaCrash,.yeti,.ufo,.penguin:
+            let host=panels.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            if stages.indices.contains(host) { stages[host].world.trigger(event) }
         default: preview.show(event,on:stages)
         }
     }
@@ -603,6 +657,10 @@ final class Controller: NSObject, NSApplicationDelegate {
             let local=impact.x+stage.rail.frame.minX
             stage.snow.blast(at:local)
             stage.globes.shake(near:local)
+            let point=CGPoint(x:local,y:impact.y)
+            stage.world.impact(at:point,power:overheatedOnly ? 1.25:1)
+            stage.village.impact(at:point,radius:overheatedOnly ? 330:250)
+            stage.lights.damage(near:point,radius:overheatedOnly ? 300:235)
         }
         nextCrash=Double.random(in:1800...3600)
     }

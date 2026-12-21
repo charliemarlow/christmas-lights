@@ -119,6 +119,34 @@ struct SnowField {
         }
         flakes.removeAll { hypot($0.x-x,$0.y)<radius }
     }
+    mutating func clearTrack(at x:CGFloat,direction:CGFloat) {
+        for i in column(x-8)...column(x+8) where heights[i]>2 && airborne.count<1600 {
+            let y=height(i)
+            let grain=pop(i)
+            airborne.append(Grain(x:CGFloat(i)*Self.cell,y:y,vx:direction*(65+random()*120),
+                                  vy:105+random()*115,shade:grain,life:2))
+        }
+    }
+
+    // Move real grains down both sides of a steep bank instead of painting an
+    // avalanche over the scene.  The normal settling pass finishes the fan.
+    mutating func avalanche(at point:CGFloat?) {
+        guard heights.count>8 else { return }
+        let center=point.map(column) ?? heights.indices.max(by:{ heights[$0]<heights[$1] }) ?? heights.count/2
+        let radius=min(70,max(12,heights.count/8))
+        for offset in 0..<radius {
+            let source=min(heights.count-1,max(0,center+(offset%2==0 ? offset/2:-offset/2)))
+            guard heights[source]>2 else { continue }
+            let direction=source<center ? -1:1
+            let destination=min(heights.count-1,max(0,source+direction*(3+offset/5)))
+            let count=min(5,max(0,heights[source]-heights[destination]-1))
+            for _ in 0..<count {
+                let grain=pop(source)
+                if !add(grain,to:destination,cap:Self.rows) { _=add(grain,to:source,cap:Self.rows) }
+            }
+        }
+        for _ in 0..<12 { settle(cohesion:1) }
+    }
     mutating func clear() {
         heights = Array(repeating:0,count:heights.count)
         cells = Array(repeating:0,count:cells.count)

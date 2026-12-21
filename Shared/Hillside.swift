@@ -157,6 +157,23 @@ final class Hillside {
         return true
     }
 
+    func perch(near x:CGFloat)->CGPoint? {
+        guard let tree=trees.filter({ !$0.layer.isHidden && $0.growth*$0.size>45 }).min(by:{ abs($0.x-x)<abs($1.x-x) }) else { return nil }
+        return CGPoint(x:tree.x,y:tree.layer.position.y+tree.size*tree.growth*0.86)
+    }
+
+    func impact(at x:CGFloat,radius:CGFloat) {
+        for i in trees.indices where abs(trees[i].x-x)<radius {
+            let strength=1-abs(trees[i].x-x)/radius
+            if strength>0.48 {
+                trees[i].cutUntil=max(trees[i].cutUntil,lastSurface+18+Double(strength)*22)
+                trees[i].growth*=max(0.12,1-strength)
+                trees[i].layer.setAffineTransform(CGAffineTransform(rotationAngle:(trees[i].x<x ? -1:1)*strength*0.55))
+            }
+        }
+        lastSurface = -1
+    }
+
     func update(field:SnowField,configuration:SnowSettings) {
         guard !foreground.isHidden else { return }
         let time = field.clock

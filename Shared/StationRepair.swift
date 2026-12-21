@@ -5,13 +5,21 @@ final class StationRepair {
     private let damage=CALayer()
     private var crew=[(elf:CALayer,hammer:CALayer)]()
     private var age=0.0
-    private static let duration=45.0
+    private let duration:Double
+    func remove() { damage.removeFromSuperlayer() }
 
-    init() {
-        damage.name="Station repairs"
+    init(cleanup:Bool=false) {
+        duration=cleanup ? 9:45
+        damage.name=cleanup ? "Window cleanup":"Station repairs"
         damage.bounds=CGRect(x:0,y:0,width:132,height:124)
         damage.position=CGPoint(x:66,y:62)
         damage.contents=Ink.bitmap(132,124,scale:3) { p in
+            if cleanup {
+                for x:CGFloat in [39,93] {
+                    for i in 0...6 { p.dot(x+CGFloat(i*7%17)-8,44+CGFloat(i%3)*4,6,p.rgb(0xF2FAFF)) }
+                }
+                return
+            }
             let coal=p.rgb(0x251B24),wood=p.rgb(0xCD8343)
             p.glow(60,77,46,p.rgb(0x21141B,0.96))
             p.line([(61,112),(66,100),(59,94),(71,83),(64,75),(77,63)],coal,3)
@@ -33,14 +41,19 @@ final class StationRepair {
             p.rect(0,14,16,8,p.rgb(0x182D40),1)
             p.rect(1,16,14,5,p.rgb(0xC7D9E2),1)
         }
-        for _ in 0..<2 {
+        let broom=Ink.bitmap(16,24,scale:3) { p in
+            p.line([(8,1),(8,23)],p.rgb(0xA35927),2.5)
+            p.poly([(1,1),(15,1),(12,8),(4,8)],p.rgb(0xE1B64D))
+            for x:CGFloat in [3,6,9,12] { p.line([(x,1),(x+1,7)],p.rgb(0x8B5D2C),1) }
+        }
+        for _ in 0..<(cleanup ? 1:2) {
             let worker=CALayer(),tool=CALayer()
-            worker.name="Repair elf"
+            worker.name=cleanup ? "Annoyed broom elf":"Repair elf"
             worker.bounds=CGRect(x:0,y:0,width:26,height:33)
             worker.contents=elf
             worker.isHidden=true
             tool.bounds=CGRect(x:0,y:0,width:12,height:17)
-            tool.contents=hammer
+            tool.contents=cleanup ? broom:hammer
             tool.anchorPoint=CGPoint(x:0.5,y:0)
             tool.position=CGPoint(x:24,y:11)
             worker.addSublayer(tool)
@@ -57,12 +70,12 @@ final class StationRepair {
 
     func step(_ dt:Double)->Bool {
         age+=dt
-        if age>=Self.duration {
+        if age>=duration {
             damage.removeFromSuperlayer()
             return true
         }
         for (i,member) in crew.enumerated() {
-            let approach=min(1,(age-6-Double(i)*0.6)/1.5,(Self.duration-age)/1.5)
+            let approach=min(1,(age-(duration==9 ? 1:6)-Double(i)*0.6)/1.5,(duration-age)/1.5)
             member.elf.isHidden=approach<=0
             guard approach>0 else { continue }
             let side:Double=i==0 ? -1:1

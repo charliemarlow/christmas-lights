@@ -67,6 +67,17 @@ final class SnowCanvas: NSView {
     func blast(at x:CGFloat) {
         field.blast(at:x,radius:245)
         hillside.boughs.shake(near:x)
+        hillside.impact(at:x,radius:245)
+        elapsedBank=1
+    }
+    func avalanche(at x:CGFloat? = nil) {
+        field.avalanche(at:x)
+        hillside.boughs.jostle()
+        elapsedBank=1
+    }
+    func plow(at x:CGFloat,direction:CGFloat) {
+        guard x>=0,x<bounds.width,!field.heights.isEmpty else { return }
+        field.clearTrack(at:x,direction:direction)
         elapsedBank=1
     }
     private var field = SnowField()
@@ -199,7 +210,9 @@ final class HolidayStage: NSView {
     let desktop: Bool
     #if !SAVER
     let tool = ToolIndicator()
+    let world=LivingWorld()
     let globes=SnowGlobes()
+    var forecast=StationForecast()
     var weather:DesktopWeather?
     override func resetCursorRects() {
         super.resetCursorRects()
@@ -254,6 +267,9 @@ final class HolidayStage: NSView {
         #endif
         addSubview(sleigh)
         addSubview(snow)
+        #if !SAVER
+        if desktop { world.frame=bounds;addSubview(world) }
+        #endif
         addSubview(village.street)
         addSubview(rail)
         addSubview(theatre)
@@ -270,6 +286,7 @@ final class HolidayStage: NSView {
         rail.alphaValue=opacity
         #if !SAVER
         globes.alphaValue=opacity
+        world.alphaValue=opacity
         #endif
         village.alphaValue = opacity
         village.street.alphaValue = opacity
@@ -289,6 +306,9 @@ final class HolidayStage: NSView {
         theatre.apply(next)
         if !desktop { night.look = next }
         snow.look = next
+        #if !SAVER
+        if desktop { world.apply(next) }
+        #endif
         snowSettings = next.snow
         #if SAVER
         snowSettings.tool = .off
@@ -305,6 +325,9 @@ final class HolidayStage: NSView {
         phase = 0
         sinceLight = 1
         snow.reset()
+        #if !SAVER
+        world.reset()
+        #endif
         northern.reset()
         rail.reset()
         hearth.reset()
@@ -329,6 +352,10 @@ final class HolidayStage: NSView {
         if !snow.isHidden { snow.step(dt,settings:conditions,pointer:pointer,prior:prior) }
         #if !SAVER
         if desktop {
+            world.step(dt,snow:snow,rail:rail,lights:lights,weather:conditions)
+            village.liveWind=conditions.values[3]
+            village.daylight=world.daylight
+            lights.stepDamage(dt)
             globes.step(dt,field:snow.isHidden ? nil:snow.model,storm:snow.isHidden ? 0:conditions.storm)
         }
         #endif

@@ -15,6 +15,7 @@ enum DesktopChecks {
         try checkShift()
         try checkGlobes()
         try checkElves()
+        try checkLivingScene(look)
         try checkWeather(look,rails[0])
     }
 
@@ -297,6 +298,29 @@ enum DesktopChecks {
         field.blast(at:450,radius:245)
         try expect(field.height(field.column(450))==0 && field.height(10)==80 && !field.airborne.isEmpty)
         print("PASS local snow clearing and airborne debris")
+    }
+
+    private static func checkLivingScene(_ look:Look) throws {
+        try expect(LivingWorld.daylight(at:12)==1 && LivingWorld.daylight(at:0)==0)
+        try expect(LivingWorld.daylight(at:5)<LivingWorld.daylight(at:7))
+        let front=DesktopWeather(look.snow,time:20,automatic:false,manualStart:0)
+        let left=front.frontDelay(x:0,width:3720,screen:1920)
+        let right=front.frontDelay(x:-1920,width:3720,screen:1800)
+        try expect(front.snow.values[3]>0 ? left<right:right<left)
+        for event in [DesktopEvent.deer,.fallenTree] {
+            let rails=makeRails(look)
+            for rail in rails { rail.trigger(event) }
+            var stopped=false,resumed=false
+            for _ in 0..<800 {
+                for rail in rails { rail.step(0.05) }
+                try expect(rails[0].centers==rails[1].centers)
+                let r=rails[0]
+                if r.state?.speed==0 && r.state?.phase=="rolling" { stopped=true }
+                if stopped && (r.state?.speed ?? 0)>0 && r.availableForEncounter { resumed=true;break }
+            }
+            try expect(stopped && resumed)
+        }
+        print("PASS daylight, moving fronts and synchronized braking and recovery for deer and fallen trees")
     }
 
     private static func checkElves() throws {

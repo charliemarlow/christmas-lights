@@ -2,6 +2,13 @@ import AppKit
 import QuartzCore
 
 final class RailwayView:NSView {
+    private enum Hazard { case deer,tree,plow,robbers,gold }
+    private struct RailEvent {
+        let kind:Hazard,layer:CALayer
+        var age:Double
+        let x:CGFloat
+        var stopped=0.0
+    }
     private struct Axle {
         let image:CALayer
         let radius:Double
@@ -35,6 +42,17 @@ final class RailwayView:NSView {
     private var firstWagon:CGImage?
     private var manualHold=0.0
     private var repairs=[Int:StationRepair]()
+    private var railEvent:RailEvent?
+    var rushHour=false
+    var hasStations:Bool { !depots.isEmpty }
+    var visibleEngineX:CGFloat? { guard impactCar==0 else { return nil };return cars[0].body.position.x }
+    var availableForEncounter:Bool { railEvent==nil && !isHidden && wreck==nil && breakdown==nil && conductor?.outside != true }
+    private var cleaners=[Int:StationRepair]()
+    private var plowed=Set<Int>()
+    private var specialPaint:CALayer?
+    private var hiddenLoads=[CALayer]()
+    private(set) var plowDirection=1.0
+    private(set) var plowPosition:CGFloat?
     var forecastImage:CGImage? {
         didSet {
             guard oldValue !== forecastImage else { return }
@@ -111,6 +129,8 @@ final class RailwayView:NSView {
         manualHold=0
         depots.removeAll()
         repairs.removeAll()
+        railEvent?.layer.removeFromSuperlayer();railEvent=nil;plowPosition=nil
+        cleaners.removeAll();plowed.removeAll();specialPaint=nil;hiddenLoads.removeAll()
         run=nil
         route=nil
         state=nil
@@ -249,11 +269,12 @@ final class RailwayView:NSView {
     }
     private func loadFreight(demo:Bool=false,rebuilding:Bool=false) {
         guard festive,let layer,let plan=run else { return }
+        finishEncounter()
         coolEngine()
         let mixed=look.string("trainCargo")=="Mixed"
         let seed=Self.seed+trip*197
         var rng=WinterRandom(seed)
-        let selected=demo || look.string("trainCargo")=="Passengers" || (mixed && plan.stops && rng.next()<0.45)
+        let selected=demo || look.string("trainCargo")=="Passengers" || (mixed && plan.stops && rng.next()<(rushHour ? 0.78:0.45))
         let coach=cars.count>1 && (rebuilding ? passengers.hasCoach:selected)
         if cars.count>1 {
             if coach && look.string("trainCargo") != "Passengers" {
@@ -303,6 +324,12 @@ final class RailwayView:NSView {
             }) { damageStation(i) }
             return
         }
+        finishEncounter()
+        if event == .deer { start(.deer);return }
+        if event == .fallenTree { start(.tree);return }
+        if event == .plow { start(.plow);return }
+        if event == .robbers { start(.robbers);return }
+        if event == .goldTrain { start(.gold);return }
         conductor?.board()
         breakdown=nil
         manualHold=0
@@ -349,9 +376,144 @@ final class RailwayView:NSView {
     }
     #endif
 
+    private func finishEncounter() {
+        railEvent?.layer.removeFromSuperlayer()
+        railEvent=nil
+        specialPaint?.removeFromSuperlayer()
+        specialPaint=nil
+        for load in hiddenLoads { load.isHidden=false }
+        hiddenLoads.removeAll()
+        plowPosition=nil
+        plowed.removeAll()
+    }
+
+    private func start(_ kind:Hazard) {
+        guard let rail=route,let plan=run,let scene=layer,let engine=cars.first?.body else { return }
+        let direction=plan.direction
+        let center=engine.position.x
+        if impactCar != 0 || (kind != .plow && (direction>0 ? rail.width-center:center)<300) {
+            elapsed=max(0,plan.arrival-plan.brake-1.5)
+            step(0)
+        }
+        let x=min(rail.width-70,max(70,engine.position.x+direction*min(225,rail.width*0.23)))
+        let event=CALayer()
+        event.name="Railway event"
+        event.anchorPoint=CGPoint(x:0.5,y:0)
+        event.zPosition=9
+        event.position=CGPoint(x:x,y:rail.point(x).y)
+        scene.addSublayer(event)
+        switch kind {
+        case .deer:
+            event.contents=Self.deerFamily
+            event.bounds=CGRect(x:0,y:0,width:92,height:58)
+            if frame.minX==0 { NSSound(named:"Blow")?.play() }
+        case .tree:
+            event.contents=Self.fallenTree
+            event.bounds=CGRect(x:0,y:0,width:142,height:54)
+            for side:CGFloat in [-1,1] {
+                let elf=sprite("Tree crew",FestiveCargo.elf.art(),29,38,x:71+side*28,y:200,z:2,parent:event)
+                _=sprite("Canopy",ElfVisit.canopies[side<0 ? 0:1],62,52,x:14,y:44,z:1,parent:elf)
+            }
+        case .plow:
+            plowDirection=direction
+            engine.addSublayer(event)
+            event.position=CGPoint(x:115,y:2)
+            event.contents=Self.plowBlade
+            event.bounds=CGRect(x:0,y:0,width:42,height:33)
+            for _ in 0..<16 {
+                _=sprite("Snow spray",nil,4,4,parent:event)
+                event.sublayers?.last?.backgroundColor=Ink.rgb(0xE5F9FF)
+                event.sublayers?.last?.cornerRadius=2
+            }
+        case .robbers,.gold:
+            let car=cars.last!.body
+            car.addSublayer(event)
+            event.position=CGPoint(x:car.bounds.midX,y:27)
+            hiddenLoads=(car.sublayers ?? []).filter { $0.name=="Freight" }
+            for load in hiddenLoads { load.isHidden=true }
+            if kind == .gold {
+                let gold=Look(look.values.merging(["trainPaint":"#FFAC0E","trainTrim":"#FFEE77"]) { _,new in new })
+                specialPaint=sprite("Golden locomotive",TrainArt.locomotive(gold),120,68,x:60,y:34,z:0.5,parent:engine)
+                event.bounds=CGRect(x:0,y:0,width:99,height:151)
+                event.contents=Self.goldTree
+            } else {
+                event.bounds=CGRect(x:0,y:0,width:104,height:112)
+                event.contents=Self.robbers
+                _=sprite("Gift crate",FestiveCargo.gifts.art(),48,49,x:52,y:18,z:2,parent:event)
+                _=sprite("Escape chute",ElfVisit.canopies[0],125,103,x:52,y:124,z:3,parent:event)
+            }
+        }
+        railEvent=RailEvent(kind:kind,layer:event,age:0,x:x)
+    }
+
+    private func updateEncounter(_ dt:Double,rail:RailRoute) {
+        guard var event=railEvent else { return }
+        event.age+=dt
+        if pace==0 || event.age>22 { event.stopped+=dt }
+        railEvent=event
+        let t=event.age,body=event.layer
+        switch event.kind {
+        case .deer:
+            let cross=min(1,event.stopped/3)
+            body.position.x=event.x+cross*74
+            body.position.y=rail.point(event.x).y+abs(sin(t*6))*4+cross*38
+            body.opacity=Float(max(0,min(1,4-event.stopped)))
+            if event.stopped>=4 { finishEncounter() }
+        case .tree:
+            for (i,worker) in (body.sublayers ?? []).enumerated() {
+                let air=max(0,1-(t-Double(i)*0.4)/4)
+                worker.position.y=27+air*bounds.height+abs(sin(t*9))*4
+                worker.sublayers?.first?.isHidden=air<=0
+            }
+            if event.stopped>2 { body.contents=Self.treeClearance }
+            body.opacity=Float(min(1,max(0,5-event.stopped)))
+            if event.stopped>5 { finishEncounter() }
+        case .plow:
+            guard let x=visibleEngineX else { plowPosition=nil;return }
+            let blade=x+plowDirection*60*rail.scale
+            plowPosition=(state?.speed ?? 0)>0 ? blade:nil
+            for (i,flake) in (body.sublayers ?? []).enumerated() {
+                let f=(t*2.1+Double(i)/16).truncatingRemainder(dividingBy:1)
+                flake.position=CGPoint(x:34+f*52,y:8+sin(f*3.14)*Double(30+i%5*9))
+                flake.opacity=plowPosition==nil ? 0:Float(1-f)
+            }
+            for (i,depot) in depots.enumerated() where abs(depot.position.x-blade)<28 && repairs[i]==nil && plowed.insert(i).inserted {
+                let cleanup=StationRepair(cleanup:true)
+                cleanup.attach(to:depot)
+                cleaners[i]=cleanup
+            }
+        case .robbers:
+            guard let parts=body.sublayers,parts.count==2 else { return }
+            let drop=max(0,1-t/2)*180
+            parts[0].position.y=18-drop
+            parts[1].isHidden=t<3.2
+            if t<3.2 { body.position.y=27+drop }
+            else if let layer {
+                if let car=body.superlayer,car !== layer {
+                    let release=car.convert(body.position,to:layer)
+                    layer.addSublayer(body)
+                    body.position=release
+                }
+                body.position.x-=dt*42
+                body.position.y+=dt*(t<5.6 ? 79:-47)
+                body.opacity=Float(min(1,max(0,9-t)))
+                if t>9 { hiddenLoads.removeAll();finishEncounter() }
+            }
+        case .gold:
+            body.opacity=Float(0.87+0.13*sin(t*8))
+        }
+    }
+
     // Measure the gap in timetable seconds so station ramps and curved track still apply.
     private func timeToCursor(_ rail:RailRoute,_ plan:TrainRun)->Double? {
-        guard let cursor=trackPointer,cursor.x>=0,cursor.x<=rail.width else { return nil }
+        let cursor=trackPointer.flatMap { timeTo(point:$0,rail:rail,plan:plan) }
+        guard let event=railEvent,event.kind == .deer || event.kind == .tree else { return cursor }
+        let hazard=CGPoint(x:event.x,y:rail.point(event.x).y+10)
+        guard let obstacle=timeTo(point:hazard,rail:rail,plan:plan) else { return cursor }
+        return min(cursor ?? obstacle,obstacle)
+    }
+    private func timeTo(point cursor:CGPoint,rail:RailRoute,plan:TrainRun)->Double? {
+        guard cursor.x>=0,cursor.x<=rail.width else { return nil }
         let height=cursor.y-rail.point(cursor.x).y
         guard height >= -10,height<=60*rail.scale+10 else { return nil }
         let now=plan.pose(elapsed)
@@ -472,6 +634,9 @@ final class RailwayView:NSView {
         plumes.removeAll()
         breakdown=nil
         manualHold=0
+        finishEncounter()
+        for cleaner in cleaners.values { cleaner.remove() }
+        cleaners.removeAll()
         passengers.endTrip()
         conductor?.board()
         warningLight?.opacity=0
@@ -504,6 +669,8 @@ final class RailwayView:NSView {
         }
         if bounds.size != configured && breakdown==nil && manualHold==0 { build() }
         guard let rail=route,var plan=run else { return }
+        for (i,cleaner) in cleaners where cleaner.step(dt) { cleaners.removeValue(forKey:i) }
+        updateEncounter(dt,rail:rail)
         let previousTime=elapsed
         if var fault=breakdown {
             let before=fault.pace
@@ -541,7 +708,7 @@ final class RailwayView:NSView {
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
-        conductor?.step(dt,wait:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
+        conductor?.step(dt,wait:railEvent?.kind == .deer || railEvent?.kind == .tree ? 0:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"
         for (i,signal) in signals.enumerated() {
@@ -569,6 +736,7 @@ final class RailwayView:NSView {
                 rod.position=CGPoint(x:44+4*cos(angle),y:9.6+4*sin(angle))
             }
         }
+        passengers.updateQueue(dt,depots:depots,rail:rail,rush:rushHour,blocked:blockedTime,closed:repairs.keys)
         passengers.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         let smoking=breakdown?.smoking == true
         let puff=smoking ? EngineBreakdown.soot:trail
@@ -607,4 +775,17 @@ final class RailwayView:NSView {
             plumes[i]=p
         }
     }
+
+    private static let deerFamily=Ink.bitmap(92,58,scale:3) { p in
+        for (i,x): (Int,CGFloat) in [18,48,72].enumerated() { let s:CGFloat=i==1 ? 1:0.72;p.ellipse(x,21,16*s,8*s,p.rgb(0x9B6038));p.line([(x+8*s,24),(x+14*s,39)],p.rgb(0x714129),4*s);p.dot(x+15*s,42,6*s,p.rgb(0x9B6038));p.line([(x-8*s,16),(x-10*s,3)],p.rgb(0x533526),2*s);p.line([(x+5*s,16),(x+8*s,3)],p.rgb(0x533526),2*s);p.line([(x+15*s,46),(x+10*s,55)],p.rgb(0x533526),1.5*s);p.line([(x+15*s,46),(x+20*s,55)],p.rgb(0x533526),1.5*s) }
+    }
+    private static let fallenTree=Ink.bitmap(142,54,scale:3) { p in p.line([(8,10),(132,30)],p.rgb(0x64402C),13);for x:CGFloat in [28,55,82,108]{p.line([(x,18),(x-18,43)],p.rgb(0x17593F),14);p.line([(x,18),(x+13,48)],p.rgb(0x247153),11)} }
+    private static let treeClearance=Ink.bitmap(142,54,scale:3) { p in p.line([(6,9),(56,17)],p.rgb(0x64402C),10);p.line([(92,26),(137,33)],p.rgb(0x64402C),10);for x:CGFloat in [67,82]{p.poly([(x-8,8),(x,32),(x+8,8)],p.rgb(0x16805B));p.dot(x,35,5,p.rgb(0xF0C29A));p.line([(x,24),(71,19)],p.rgb(0xF4C445),2)} }
+    private static let plowBlade=Ink.bitmap(42,33,scale:3) { p in
+        p.poly([(1,2),(14,31),(41,1)],p.rgb(0xCC1724))
+        p.line([(2,2),(40,2),(14,31)],p.rgb(0xFFE096),3)
+        for x:CGFloat in [9,16,23] { p.line([(x,5),(x+3,12)],p.rgb(0xFFCA34),3) }
+    }
+    private static let robbers=Ink.bitmap(104,112,scale:3) { p in p.poly([(5,107),(52,82),(99,107)],p.rgb(0xD94A58));p.line([(5,107),(52,82),(99,107)],p.rgb(0xFFF4D5),3);for x:CGFloat in [28,72]{p.line([(x,110),(x,57)],p.rgb(0xD8E6ED),1.5);p.poly([(x-12,35),(x,68),(x+12,35)],p.rgb(0x2D3244));p.dot(x,73,7,p.rgb(0xE6B48D));p.rect(x-8,68,16,5,p.rgb(0x202536),2);p.rect(x-10,18,20,16,p.rgb(0xC83C4D),4)} }
+    private static let goldTree=Ink.bitmap(82,126,scale:3) { p in p.glow(41,68,38,p.rgb(0xFFD65B,0.48));for i in 0..<4{let y:CGFloat=18+CGFloat(i)*20,r:CGFloat=36-CGFloat(i)*7;p.poly([(41-r,y),(41,y+46),(41+r,y)],p.rgb(i%2==0 ? 0x176A4E:0x1D805A))};p.star(41,116,10,p.rgb(0xFFE278));for i in 0..<18{p.dot(18+CGFloat(i*23%48),28+CGFloat(i*31%72),2.4,p.rgb(i%2==0 ? 0xFFD65B:0xFF5561))} }
 }

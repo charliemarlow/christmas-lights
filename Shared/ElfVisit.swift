@@ -8,7 +8,7 @@ final class ElfVisit {
     private let elves=[CALayer(),CALayer()],chutes=[CALayer(),CALayer()]
     private static let suits:[UInt32]=[0xDB2435,0x008555]
     private static let poses=suits.map { color in (0..<6).map { elf(color,$0) } }
-    private static let canopies=suits.map(canopy)
+    static let canopies=suits.map(canopy)
     private(set) var finished=false
 
     init(index:Int,start:Double) {

@@ -2,6 +2,11 @@ import AppKit
 
 struct DesktopWeather {
     var snow:SnowSettings
+    private let eastbound:Bool
+    func frontDelay(x:Double,width:Double,screen:Double)->Double {
+        let distance=eastbound ? -x:width+x-screen
+        return min(12,max(0,distance/360))
+    }
 
     init(_ base:SnowSettings, time:Double, automatic:Bool, manualStart:Double?) {
         // One continuous forecast for all displays, independent of frame rate and sleep.
@@ -12,6 +17,7 @@ struct DesktopWeather {
             let t=max(0,min(1,min(age/10,(48-age)/16)))
             return t*t*(3-2*t)
         }
+        eastbound=random.next()>=0.5
         let scheduled=automatic ? envelope(time.truncatingRemainder(dividingBy:period)-center) : 0
         let storm=max(scheduled,manualStart.map { envelope(time-$0) } ?? 0)
         var s=base
@@ -25,7 +31,7 @@ struct DesktopWeather {
             s.spindrift=max(s.spindrift,0.34*abs(front))
         }
         if storm>0 {
-            let wind=(random.next()<0.5 ? -1.0:1.0)*(256+38*sin(time*1.7))
+            let wind=(eastbound ? 1.0:-1.0)*(256+38*sin(time*1.7))
             s.values[0]+=(19-s.values[0])*storm
             s.values[1]+=(3.3-s.values[1])*storm
             s.values[3]+=(wind-s.values[3])*storm

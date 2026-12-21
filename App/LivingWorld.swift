@@ -3,20 +3,17 @@ import AppKit
 // One transparent desktop layer per display. Local scenery follows that display's
 // drift, while the controller schedules events shared by a whole train.
 final class LivingWorld: NSView {
-    private let cabin = CALayer(), windows = CALayer(), silhouette = CALayer(), pond = CALayer()
-    private let cracks = CAShapeLayer(), prints = CAShapeLayer(), bell = CALayer(), bolt = CALayer()
-    private let smoke = (0..<5).map { _ in CALayer() }
-    private let skaters = [CALayer(), CALayer()]
+    private let prints = CAShapeLayer(), bolt = CALayer()
     private var ice = [CALayer]()
     private var footprints = [CGPoint]()
     private var clock = 0.0, lastMinute = -1.0
-    private var flash = 0.0, thaw = 0.0, damage = 0.0, ring = 0.0, scatter = 0.0
+    private var flash = 0.0, scatter = 0.0
     private var nextLightning = Double.random(in: 12...29), nextSlide = Double.random(in: 16...30)
-    private var wildlife = 26.0, nextBuilder = Double.random(in: 80...210), nextIce = 25.0
+    private var nextBuilder = Double.random(in: 80...210), nextIce = 25.0
     private var lastPointer: CGPoint?, motion = CGVector.zero, lastMotion = 0.0
     private var pointer: CGPoint?, roll: CALayer?, rolled = 0.0
     private var throwTime = 0.0
-    private var perch: CGPoint?
+    var hasFox: Bool { visitors.contains { $0.kind == .fox } }
     private var configured = CGSize.zero
     private var lightsMask = 0
     private var railOrigin: CGFloat = 0
@@ -27,7 +24,7 @@ final class LivingWorld: NSView {
     private(set) var daylight = 0.0
 
     private enum Kind {
-        case fox, rabbit, bird, owl, squirrel, worker, climber, snowman, yeti, penguin, santa, ufo, fighter
+        case fox, worker, climber, snowman, yeti, penguin, santa, ufo, fighter
     }
     private struct Visitor {
         let kind: Kind, body: CALayer, origin: CGPoint
@@ -59,10 +56,7 @@ final class LivingWorld: NSView {
         rolled = 0
         configured = .zero
         clock = 0
-        ring = 0
-        thaw = 0
         flash = 0
-        damage = 0
     }
 
     @discardableResult
@@ -80,21 +74,9 @@ final class LivingWorld: NSView {
     private func setup() {
         reset()
         configured = bounds.size
-        place(cabin, WinterArt.cabinArt, 108, 92)
-        place(windows, WinterArt.cabinGlow, 80, 60, 4)
-        place(silhouette, WinterArt.shadow, 8, 15, 5)
-        for puff in smoke { place(puff, WinterArt.puff, 30, 26, 2) }
-        place(pond, WinterArt.pondArt, 190, 54, 1)
-        place(bell, WinterArt.bellArt, 23, 33, 7)
-        bell.anchorPoint.y = 1
         place(bolt, WinterArt.lightningArt, 300, 260, 9)
-        cracks.zPosition = 2
-        cracks.strokeColor = Ink.rgb(0x315E86)
-        cracks.fillColor = nil
         prints.fillColor = Ink.rgb(0x456895, 0.48)
-        layer?.addSublayer(cracks)
         layer?.addSublayer(prints)
-        for skater in skaters { place(skater, WinterArt.skaterArt, 26, 33) }
         let count = max(2, min(30, Int(bounds.width / 90)))
         for i in 0..<(count * 2) {
             let item = place(CALayer(), WinterArt.icicleArt, 11, 28, 5)
@@ -102,26 +84,14 @@ final class LivingWorld: NSView {
             item.position.x = (CGFloat(i % count) + 0.45) * bounds.width / CGFloat(count)
             ice.append(item)
         }
-        animals()
     }
 
-    private func animals() {
-        let w = bounds.width
-        add(.fox, at: w * 0.31, speed: 19, life: 65)
-        add(.rabbit, at: w * 0.82, speed: -24, life: 55)
-        if !visitors.contains(where: { $0.kind == .owl }) { add(.owl, at: w * 0.44, life: 120) }
-        for i in 0..<4 { add(.bird, at: w * 0.38 + Double(i) * 19, life: 48) }
-    }
     private func add(_ kind: Kind, at x: CGFloat, speed: CGFloat = 0, life: Double = 15) {
         guard visitors.count < 32 else { return }
         let body = CALayer()
         body.name = String(describing: kind)
         switch kind {
         case .fox: place(body, WinterArt.fox, 54, 36)
-        case .rabbit: place(body, WinterArt.rabbit, 31, 30)
-        case .squirrel: place(body, WinterArt.squirrel, 28, 30)
-        case .owl: place(body, WinterArt.owlArt, 26, 31)
-        case .bird: place(body, WinterArt.birdArt, 19, 14)
         case .yeti: place(body, WinterArt.yetiArt, 86, 117)
         case .penguin: place(body, WinterArt.penguinArt, 170, 145)
         case .ufo:
@@ -153,11 +123,13 @@ final class LivingWorld: NSView {
         guard !isHidden else { return }
         let w = bounds.width
         switch event {
-        case .wildlife: animals()
+        case .fox:
+            guard !hasFox else { return }
+            let east = Bool.random()
+            add(.fox, at: east ? -27 : w + 27, speed: east ? 38 : -38, life: (w + 60) / 38)
         case .lightning: flash = 0.55
         case .snowmen: build(at: w * 0.49)
         case .snowball: add(.fighter, at: w * 0.41, life: 26)
-        case .bell: ringBell()
         case .santaCrash:
             add(.santa, at: w * 0.4, life: 16)
             for side: CGFloat in [-1, 1] { add(.worker, at: w * 0.4 + side * 51, speed: 4, life: 12) }
@@ -197,15 +169,12 @@ final class LivingWorld: NSView {
         for item in ice
         where force(CGPoint(x: item.position.x + (item.superlayer === layer ? 0 : railOrigin), y: item.position.y)) > 0
         { drop(item) }
-        if force(pond.position) > 0 { thaw = 18 }
-        damage = max(damage, force(cabin.position) * 18)
         if bounds.contains(p) {
             for side: CGFloat in [-1, 1] { add(.worker, at: p.x + side * 40, life: 14) }
         }
     }
 
     func flame(_ jet: FlameJet, dt: Double) {
-        if jet.contains(pond.position) { thaw = 15 }
         for i in visitors.indices where visitors[i].kind == .snowman {
             let body = visitors[i].body
             if jet.contains(CGPoint(x: body.position.x, y: body.position.y + 24)) {
@@ -216,10 +185,6 @@ final class LivingWorld: NSView {
         }
     }
 
-    private func ringBell() {
-        if ring <= 0 { NSSound(named: "Tink")?.play() }
-        ring = 1.3
-    }
     func observe(pointer: CGPoint?) { self.pointer = pointer }
     private func gestures(_ snow: SnowCanvas) {
         guard let p = pointer else {
@@ -238,13 +203,10 @@ final class LivingWorld: NSView {
         let distance = hypot(dx, dy)
         guard distance > 9 else { return }
         if dx * motion.dx + dy * motion.dy < -48 {
-            if !bell.isHidden && hypot(p.x - bell.position.x, p.y - bell.position.y + 15) < 37 {
-                ringBell()
-            } else if let top = snow.hillside.perch(near: p.x), abs(p.x - top.x) < 32, p.y < top.y + 20,
+            if let top = snow.hillside.perch(near: p.x), abs(p.x - top.x) < 32, p.y < top.y + 20,
                 p.y > snow.model.surface(p.x)
             {
                 snow.hillside.boughs.shake(near: p.x)
-                if Int.random(in: 0..<5) == 0 { add(.squirrel, at: p.x, speed: 70, life: 4) }
             }
         }
         if clock < throwTime && distance > 22, let elf = visitors.first(where: { $0.kind == .fighter }) {
@@ -377,54 +339,8 @@ final class LivingWorld: NSView {
             let track = route?.point(min(rail.bounds.width, max(0, x - rail.frame.minX))).y ?? 0
             return max(track + 4, field.surface(x, radius: 5) - 2)
         }
-        let station = route?.platforms.first(where: { $0 + railOrigin > 0 && $0 + railOrigin < w }).map {
-            $0 + railOrigin
-        }
-        bell.isHidden = station == nil || !rail.hasStations
-        if let x = station, let route {
-            bell.position = CGPoint(x: x + 50 * route.scale, y: route.point(x - rail.frame.minX).y + 119 * route.scale)
-        }
-        ring = max(0, ring - dt)
-        bell.setAffineTransform(CGAffineTransform(rotationAngle: min(1, ring) * sin(clock * 24) * 0.53))
         if clock - lastMotion > 0.65 { clearRoll() }
         gestures(snow)
-        let home = w * 0.085
-        cabin.position = CGPoint(x: home, y: ground(home) - 7)
-        damage = max(0, damage - dt)
-        cabin.setAffineTransform(CGAffineTransform(rotationAngle: min(0.16, damage * 0.025)))
-        cabin.opacity = Float(0.76 + 0.24 * daylight)
-        windows.position = CGPoint(x: home, y: cabin.position.y + 5)
-        windows.opacity = damage > 0 ? 0 : Float((1 - daylight) * (0.72 + 0.25 * sin(clock * 0.37)))
-        silhouette.position = CGPoint(x: home + 19 + 8 * sin(clock), y: cabin.position.y + 23)
-        silhouette.isHidden = damage > 0 || sin(clock * 0.36) < 0.32
-        for (i, puff) in smoke.enumerated() {
-            let t = (clock / 3.4 + Double(i) / 5).truncatingRemainder(dividingBy: 1)
-            puff.position = CGPoint(x: home + 24 + weather.values[3] * t * 0.5, y: cabin.position.y + 63 + 42 * t)
-            puff.opacity = Float((1 - t) * 0.68)
-        }
-        let water = w * 0.78
-        pond.position = CGPoint(x: water, y: ground(water) - 24)
-        thaw = max(0, thaw - dt)
-        cracks.position = CGPoint(x: water, y: pond.position.y + 24)
-        if thaw > 0 && cracks.path == nil {
-            let path = CGMutablePath()
-            for i in 0..<9 {
-                let a = Double(i) * 0.7
-                path.move(to: .zero)
-                path.addLine(to: CGPoint(x: cos(a) * 23, y: sin(a) * 7))
-                path.addLine(to: CGPoint(x: cos(a + 0.19) * 65, y: sin(a + 0.19) * 15))
-            }
-            cracks.path = path
-        } else if thaw == 0 {
-            cracks.path = nil
-        }
-        for (i, skater) in skaters.enumerated() {
-            let t = clock * 0.9 + Double(i) * Double.pi
-            let edge = min(1, thaw / 2)
-            let x = cos(t) * 56 * (1 - edge) + (i == 0 ? -86.0 : 86.0) * edge
-            skater.position = CGPoint(x: water + x, y: pond.position.y + 26 + 10 * sin(t))
-            skater.setAffineTransform(CGAffineTransform(scaleX: sin(t) > 0 ? 1 : -1, y: 1))
-        }
         if weather.storm > 0.75 {
             nextSlide -= dt
             nextLightning -= dt
@@ -469,12 +385,7 @@ final class LivingWorld: NSView {
             item.setAffineTransform(
                 CGAffineTransform(scaleX: 0.85, y: min(1, max(0.01, age / 110)) * (0.56 + Double(i % 4) * 0.13)))
         }
-        wildlife -= dt
         nextBuilder -= dt
-        if wildlife <= 0 {
-            animals()
-            wildlife = Double.random(in: 40...80) * (1.6 - daylight * 0.6)
-        }
         if nextBuilder <= 0 && field.surface(w * 0.45) > 15 {
             let x = Double.random(in: w * 0.3...w * 0.9)
             if Int.random(in: 0...2) == 0 { add(.fighter, at: x, life: 25) } else { build(at: x) }
@@ -488,6 +399,10 @@ final class LivingWorld: NSView {
             a.age += dt
             let t = a.age
             if t >= a.life {
+                if a.kind == .fox {
+                    footprints.removeAll()
+                    prints.path = nil
+                }
                 body.removeFromSuperlayer()
                 visitors.remove(at: i)
                 continue
@@ -495,8 +410,7 @@ final class LivingWorld: NSView {
             var x = body.position.x + a.speed * dt
             var y = ground(x)
             switch a.kind {
-            case .fox, .rabbit, .squirrel, .bird, .owl:
-                let flying = a.kind == .bird || a.kind == .owl
+            case .fox:
                 if a.startled == 0 {
                     var danger = engine.flatMap { abs($0 - x) < 115 ? $0 : nil }
                     if let p = pointer, hypot(p.x - x, p.y - body.position.y - 15) < 95 { danger = p.x }
@@ -506,30 +420,13 @@ final class LivingWorld: NSView {
                         a.startled = 2.5
                     }
                 }
-                if flying {
-                    if a.startled > 0 {
-                        y = body.position.y + dt * 92
-                    } else if a.kind == .owl {
-                        if Int(t * 3) != Int((t - dt) * 3) || t <= dt { perch = snow.hillside.perch(near: a.origin.x) }
-                        if let top = perch {
-                            x = top.x
-                            y = top.y - 5
-                        } else {
-                            x = home
-                            y = cabin.position.y + 82
-                        }
-                    } else {
-                        y += 9 + 4 * sin(t * 5 + x)
-                    }
-                } else {
-                    y += abs(sin(t * 8)) * min(9, abs(a.speed) * 0.15)
-                    if Int(t * 3) != Int((t - dt) * 3) {
-                        footprints.append(CGPoint(x: x, y: ground(x)))
-                        if footprints.count > 60 { footprints.removeFirst() }
-                        let path = CGMutablePath()
-                        for p in footprints { path.addEllipse(in: CGRect(x: p.x, y: p.y, width: 4, height: 2)) }
-                        prints.path = path
-                    }
+                y += abs(sin(t * 8)) * min(9, abs(a.speed) * 0.15)
+                if Int(t * 3) != Int((t - dt) * 3) {
+                    footprints.append(CGPoint(x: x, y: ground(x)))
+                    if footprints.count > 60 { footprints.removeFirst() }
+                    let path = CGMutablePath()
+                    for p in footprints { path.addEllipse(in: CGRect(x: p.x, y: p.y, width: 4, height: 2)) }
+                    prints.path = path
                 }
                 body.setAffineTransform(
                     CGAffineTransform(scaleX: a.speed < 0 ? -1 : 1, y: 1).rotated(by: 0.08 * sin(t * 9)))

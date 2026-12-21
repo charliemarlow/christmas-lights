@@ -4,8 +4,8 @@ enum DesktopEvent:Int,CaseIterable {
     case train,passengers,breakdown,conductor,crash,repairs
     case deer,plow,fallenTree,robbers,goldTrain
     case blizzard,gust,lightning,avalanche,trees,globes
-    case wildlife,snowmen,santa,star,aurora,fire,elves
-    case santaCrash,yeti,ufo,penguin,bell,snowball
+    case fox,snowmen,santa,star,aurora,fire,elves
+    case santaCrash,yeti,ufo,penguin,snowball
 
     var label:(String,String) {
         switch self {
@@ -15,7 +15,6 @@ enum DesktopEvent:Int,CaseIterable {
         case .conductor: return ("Angry conductor","exclamationmark.bubble")
         case .crash: return ("Trigger crash","flame.fill")
         case .repairs: return ("Station repairs","hammer.fill")
-        case .bell: return ("Station bell","bell.fill")
         case .snowball: return ("Snowball fight","snowflake")
         case .deer: return ("Deer crossing","hare.fill")
         case .plow: return ("Dispatch plow","train.side.front.car")
@@ -33,7 +32,7 @@ enum DesktopEvent:Int,CaseIterable {
         case .aurora: return ("Northern lights","moon.stars.fill")
         case .elves: return ("Parachute elves","wind")
         case .fire: return ("Stoke fire","flame")
-        case .wildlife: return ("Woodland parade","pawprint.fill")
+        case .fox: return ("Fox visit","pawprint.fill")
         case .snowmen: return ("Build snowmen","snowman")
         case .santaCrash: return ("Santa crash landing","cross.case.fill")
         case .yeti: return ("Yeti visit","figure.hiking")
@@ -45,10 +44,9 @@ enum DesktopEvent:Int,CaseIterable {
     func available(_ look:Look)->Bool {
         switch self {
         case .train,.breakdown,.conductor,.crash,.deer,.plow,.fallenTree,.robbers,.goldTrain: return look.flag("railway")
-        case .bell: return look.flag("snowfall") && look.flag("railway") && look.flag("trainStation")
         case .repairs: return look.flag("railway") && look.flag("trainStation")
         case .passengers: return look.flag("railway") && look.flag("trainStation") && look.int("trainCars")>0 && look.number("stationWait")>0
-        case .snowball,.blizzard,.gust,.lightning,.avalanche,.wildlife,.snowmen,.santaCrash,.yeti,.ufo,.penguin: return look.flag("snowfall")
+        case .snowball,.blizzard,.gust,.lightning,.avalanche,.fox,.snowmen,.santaCrash,.yeti,.ufo,.penguin: return look.flag("snowfall")
         case .elves: return look.flag("snowfall") && look.flag("forest") && look.number("snowDriftDepth")>0
         case .trees: return look.flag("snowfall") && look.flag("forest") && look.flag("branchSnow") && look.number("snowDriftDepth")>0
         default: return true

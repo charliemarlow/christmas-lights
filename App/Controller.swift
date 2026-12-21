@@ -22,6 +22,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var toolShift=ToolShift()
     private var nextBreakdown=Double.random(in:2700...4500)
     private var nextEncounter=Double.random(in:900...1800)
+    private var nextFox=Double.random(in:40...90)
     private var nextVisitor=Double.random(in:2700...5400)
     private var plowCooldown=0.0
     private var nextCrash=Double.random(in:1800...3600)
@@ -231,8 +232,8 @@ final class Controller: NSObject, NSApplicationDelegate {
                                          target:self,action:#selector(showEventCategory(_:)))
         eventTabs.frame=NSRect(x:0,y:303,width:388,height:27);eventTabs.selectedSegment=0;events.addSubview(eventTabs)
         let groups:[[DesktopEvent]]=[
-            [.train,.passengers,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain,.bell],
-            [.blizzard,.gust,.lightning,.avalanche,.trees,.globes,.wildlife,.snowmen,.elves,.snowball],
+            [.train,.passengers,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain],
+            [.blizzard,.gust,.lightning,.avalanche,.trees,.globes,.fox,.snowmen,.elves,.snowball],
             [.santa,.star,.aurora,.fire,.santaCrash,.yeti,.ufo,.penguin]
         ]
         for (pageIndex,group) in groups.enumerated() {
@@ -449,10 +450,14 @@ final class Controller: NSObject, NSApplicationDelegate {
         let weatherTime=Date.timeIntervalSinceReferenceDate
         let front=DesktopWeather(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
         if power.on && snowEnabled {
+            nextFox-=elapsed
+            if nextFox<=0 {
+                if !stages.contains(where:{ $0.world.hasFox }) { stages.randomElement()?.world.trigger(.fox) }
+                nextFox=Double.random(in:120...240)
+            }
             nextVisitor-=elapsed
             if nextVisitor<=0 {
-                let rare:[DesktopEvent]=[.yeti,.ufo,.penguin,.santaCrash]
-                stages.randomElement()?.world.trigger(rare.randomElement()!)
+                if Bool.random() { stages.randomElement()?.world.trigger(.santaCrash) }
                 nextVisitor=Double.random(in:3600...7200)
             }
         }
@@ -465,11 +470,11 @@ final class Controller: NSObject, NSApplicationDelegate {
                     plowCooldown=900
                 } else if nextEncounter<=0 && stages.first?.rail.readyForCrash==true {
                     let roll=Double.random(in:0...1)
-                    var event:DesktopEvent = .deer
+                    var event:DesktopEvent?
                     if roll<0.05 { event = .goldTrain }
                     else if roll<0.15 { event = .robbers }
                     else if roll<0.52 { event = .fallenTree }
-                    for s in stages { s.rail.trigger(event) }
+                    if let event { for s in stages { s.rail.trigger(event) } }
                     nextEncounter=Double.random(in:900...1800)
                 }
             }
@@ -642,7 +647,8 @@ final class Controller: NSObject, NSApplicationDelegate {
             if event == .breakdown { nextBreakdown=Double.random(in:2700...4500) }
         case .avalanche:
             for stage in stages { stage.snow.avalanche();stage.world.trigger(event) }
-        case .bell,.snowball,.lightning,.wildlife,.snowmen,.santaCrash,.yeti,.ufo,.penguin:
+        case .snowball,.lightning,.fox,.snowmen,.santaCrash,.yeti,.ufo,.penguin:
+            if event == .fox && stages.contains(where:{ $0.world.hasFox }) { return }
             let host=panels.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
             if stages.indices.contains(host) { stages[host].world.trigger(event) }
         default: preview.show(event,on:stages)

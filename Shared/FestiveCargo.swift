@@ -16,7 +16,7 @@ enum FestiveCargo:CaseIterable {
     private static let sprites=Dictionary(uniqueKeysWithValues:allCases.map { ($0,$0.draw()) })
     func art()->CGImage { Self.sprites[self]! }
 
-    private static let browned=Dictionary(uniqueKeysWithValues:[Self.gingerbread,.fir,.gifts].map { kind in
+    private static let browned=Dictionary(uniqueKeysWithValues:[Self.gingerbread,.gifts].map { kind in
         (kind,(1...4).map { level in
             Ink.bitmap(36,46,scale:3) { p in
                 p.c.draw(kind.art(),in:CGRect(x:0,y:0,width:36,height:46))

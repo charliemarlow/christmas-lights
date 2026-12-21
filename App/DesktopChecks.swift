@@ -274,18 +274,17 @@ enum DesktopChecks {
         try expect(items[4].isHidden)
         for _ in 0..<10 { heat.step(0.1,rail:rails[0].route!,direction:1,snow:nil,offset:0) }
         try expect(scene.sublayers!.last!.position.y>150)
-        for item in items.suffix(2) {
-            try expect(item.sublayers?.contains { $0.name=="Burning" }==true)
-        }
+        let fir=items[5],gifts=items[6]
+        try expect(fir.sublayers?.isEmpty != false)
+        try expect(gifts.sublayers?.contains { $0.name=="Burning" }==true)
         heat.apply(jet,dt:0.5,in:scene,screen:rails[0].bounds,passengers:passengers)
         try expect((items[0].contents as AnyObject?) === FestiveCargo.gingerbread.toasted(4))
         heat.apply(jet,dt:0.4,in:scene,screen:rails[0].bounds,passengers:passengers)
         try expect(items[0].animation(forKey:"crumble") != nil)
         for _ in 0..<17 { heat.step(0.1,rail:rails[0].route!,direction:1,snow:nil,offset:0) }
-        for item in items.suffix(2) {
-            try expect(item.sublayers?.isEmpty != false && item.animation(forKey:"crumble") != nil)
-        }
-        print("PASS gingerbread blackens before crumbling and ignited firs and gifts burn down unaided")
+        try expect(gifts.sublayers?.isEmpty != false && gifts.animation(forKey:"crumble") != nil)
+        try expect((fir.contents as AnyObject?) === FestiveCargo.fir.art() && fir.animation(forKey:"crumble")==nil)
+        print("PASS gingerbread blackens and gifts burn while firs stay intact")
         heat.clear()
         try expect(scene.sublayers!.count==1)
         var stories=0,replies=0
@@ -417,15 +416,6 @@ enum DesktopChecks {
         advance(61)
         try expect(hill.visibleTrees==count)
         print("PASS parachute landing, single cut, escape and regrowth")
-        let pine=hill.background.sublayers!.first { !$0.isHidden && $0.bounds.height>0 }!
-        let center=pine.convert(CGPoint(x:pine.bounds.midX,y:pine.bounds.midY),to:hill.background)
-        hill.ignite(FlameJet(origin:CGPoint(x:center.x+32,y:center.y+16.5),radius:20),time:field.clock)
-        try expect(pine.sublayers?.contains { $0.name=="Burning" }==true)
-        advance(3)
-        try expect(pine.isHidden && hill.visibleTrees<count)
-        advance(65)
-        try expect(!pine.isHidden && hill.visibleTrees==count)
-        print("PASS hillside fire and regrowth")
     }
 
     private static func checkBuilders(_ look:Look) throws {

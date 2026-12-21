@@ -51,7 +51,8 @@ final class WagonHeat {
             case .gingerbread:
                 item.contents=FestiveCargo.gingerbread.toasted(Int(heat*6))
                 if heat>=1 { crumble(item) }
-            case .fir,.gifts:
+            case .fir: continue
+            case .gifts:
                 if heat>=0.18 {
                     target.heat=1
                     burning.append((target,Burn(on:item),0))

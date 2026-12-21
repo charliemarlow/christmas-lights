@@ -2,6 +2,12 @@
 
 Christmas Lights packs can bring a character you draw to the desk. An ornament has a stack of colored cutouts, a few poses and a clock. Try [The red visitor](../Packs/red-visitor.json) for a hopping cardinal. [Honey Moon](../Packs/honeymoon.json) layers a smiling crescent and three passing stars.
 
+## Give Rowan a quieter route
+
+Download [Rowan in the snow](https://raw.githubusercontent.com/jessmartin/christmas-lights/main/Examples/quiet-rowan.json) as `quiet-rowan.json`. In **Pointer → Open workshop**, click **Install pack…** and choose the file. Watch four short hops over 22 seconds before choosing **Apply to desktop**. This pack replaces only the paper cutouts. Existing paper actors such as the moon will be removed from that scene. Use **Pointer → Undo last edit** to restore them.
+
+The 46-point cardinal follows the snow. Its feet pause at each landing. The long move back to the starting position happens with the bird fully transparent. The [editable example](../Examples/quiet-rowan.json) works with the 3.2 disk image and the previous 3.1 app.
+
 ## Make something move without writing JSON
 
 In **Workshop**, choose **The First Wish**. Select **Paper theatre → Animated cutouts → Edit cutouts…**. The left menu chooses a drawing already on the stage. The right menu and **+** add a kite, cardinal, crescent moon or shooting star. Use **−** to remove the current drawing.

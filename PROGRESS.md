@@ -4,7 +4,7 @@
 
 | Release | Status | Details |
 | --- | --- | --- |
-| [3.2](CHANGELOG.md) · 19 Dec | Universal build and rollback verified | Steam train, snowbound station, 18 railway controls, two new looks, a CLI timetable and machine-readable test record |
+| [3.2](CHANGELOG.md) · 19 Dec | [Public Mac download](https://github.com/jessmartin/christmas-lights/releases/tag/v3.2) · 21 Dec | Steam train, snowbound station, 18 railway controls, two new looks, a CLI timetable and machine-readable test record |
 | [3.1](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Moving aurora, moon phases, shooting stars, 20 settings, two scenes, a twelfth mixer layer and a sky drawing benchmark |
 | [3.0](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Scene mixer, 11 layers, 108 appearance keys, editable recipes, standalone packs and source-aware MCP previews |
 | [2.9](CHANGELOG.md) · 19 Dec | Installed and verified on the original Mac | Native preset shelf, paired pictures, older settings export, exact profile recovery and a read-only MCP comparison |
@@ -28,6 +28,6 @@ The original app, saver, diagnostics and preferences were backed up privately ou
 3. Add woodland visitors and trails that respond to the terrain.
 4. Keep checking native controls, CLI, MCP, rollback and visual delivery on each build.
 
-## Sharing gates
+## Distribution
 
-The repository is private. The builds are ad-hoc signed. Public distribution, licensing and any Developer ID credentials belong to the owner. No marketplace submission or public publication has been made.
+The [Finder disk image](https://github.com/jessmartin/christmas-lights/releases/latest/download/Christmas-Lights.dmg) wraps the original tested 3.2 app. The [installation guide](Docs/Install.md) covers first open and updates. The [agent prompt](README.md#install-with-an-agent) pins the disk image checksum. Developer ID signing, notarization and licensing remain open. No marketplace submission has been made.

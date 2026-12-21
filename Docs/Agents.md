@@ -4,14 +4,24 @@ For older versions, [compare before a rollback](Keepsakes.md). `lights compatibi
 
 Start with the installed program. The CLI uses local files and needs neither a checkout nor an account. It cannot change login, sleep, lock or screen saver selection. If the user asks for an appearance change, keep those settings untouched.
 
-## Install and discover
+## Install on a Mac
+
+[Copy the install prompt](../README.md#install-with-an-agent) for an agent that has local file and app access. A chat-only assistant can guide the person through [Finder installation](Install.md).
+
+Use the [versioned DMG](https://github.com/jessmartin/christmas-lights/releases/download/v3.2/Christmas-Lights.dmg) and verify its SHA-256 against the [published value](Install.md#other-downloads). Check both `/Applications` and `~/Applications` for an existing app. Ask before replacing a copy. Preserve unsaved Workshop work, quarantine and any existing settings. For a fresh install, mount the verified image read-only, verify the bundle with `codesign --verify --deep --strict`, check `CFBundleIdentifier` is `local.jess.christmas-lights` and `CFBundleVersion` is `32`, then copy only `Christmas Lights.app` into `~/Applications`. Eject your image. Use LaunchServices to open the installed copy. If macOS blocks opening, let the person decide. Do not run the bundled executable to get around that decision.
+
+After a successful open, check `lights --version`. For a home-folder install, `lights doctor` should find the recognized app with one running menu process. For the shared Applications folder, check the running path and app version directly. Version 3.2’s doctor looks under the home folder by default. A DMG install omits the CLI shortcut and separate saver.
+
+## Discover the installed CLI
 
 For an MCP client, see [the local setup guide](MCP.md). Get a machine-specific JSON snippet from `lights mcp config` and use read-only mode first. For CLI support questions, `lights doctor` reports local bundle and settings health without dumping the settings.
 
-Use an archive from a source you trust, verify its checksum and read the included installer before running it. The source tree has `Scripts/install.sh`. The macOS archive has `install.sh` next to the two bundles. Use `--saver` to include the passive companion. The installer doesn’t launch anything. There is no need for root privileges.
+For the optional companion, verify the full ZIP checksum and read the included installer before running it. The source tree has `Scripts/install.sh`. The macOS archive has `install.sh` next to the two bundles. Use `--saver` to include the passive companion. The installer doesn’t launch anything. There is no need for root privileges.
 
 ```bash
-lights="$HOME/Applications/Christmas Lights.app/Contents/MacOS/lights"
+app="$HOME/Applications/Christmas Lights.app"
+[ -d "$app" ] || app="/Applications/Christmas Lights.app"
+lights="$app/Contents/MacOS/lights"
 "$lights" help --json
 "$lights" inspect
 "$lights" schema

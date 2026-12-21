@@ -26,6 +26,16 @@ python3 Tests/receipt.py build/my-test.log
 
 The second command pair reads the fixture left by the suite. It reports zero live captures without `--visible-fixtures` and no rates without `--cadence`. Keep the raw log and test folders private. A locally recompiled binary can have a different digest. Matching the record proves the files compared are identical to the test copies. Independently establish the origin of your download and follow [the signing checklist](Distribution.md).
 
+## 3.2 disk image · 21 December 2026
+
+The Finder image wraps the app from the tested 3.2 ZIP. On Apple silicon running macOS 15.7.7 the [packaging check](../Scripts/disk-image.py) verified the release tag, receipt, checksum, code signatures and universal slices. It mounted the compressed volume read-only, checked the Finder icon coordinates, background alias and Applications link, copied the app with `ditto` to a fresh temporary Applications folder and ejected the image. The copied app matched the release tree. Its CLI rendered the train and reproduced the 3.2 card byte for byte.
+
+[The disk image test](../Tests/disk-image.sh) launched the installed fixture with LaunchServices in hidden Workshop test mode. The native controls, illustrated card, album, overlays and preview passed. The CLI installed the [quiet Rowan example](../Examples/quiet-rowan.json), changed only the paper layer and rendered 96 APNG frames. The existing app and optional saver suite also passed in an isolated home, including 544 CLI checks, 71 mixer calls, 471 MCP checks, native panels, the passive saver view, update and rollback.
+
+The original visual probe measured 59.6 distinct snow-field frames per second over 20 seconds with the new bird over The red visitor, and 57.8 over eight seconds with The Holly Line. These measurements were taken in a 980 × 610-point saver preview behind other windows. They measure delivered snow pixels. The full-screen host was never started.
+
+The test used a local file copy and inspected Finder metadata. It did not simulate a mouse drag, accept a first-open warning or run on Intel. Gatekeeper’s execution assessment rejected the ad-hoc signature. The [installation guide](Install.md) explains the limits and the user’s first-open decision.
+
 ## 3.2 · 19 December 2026
 
 [The fixture report](Checks/3.2.json) covers 544 CLI checks, 71 mixer calls over 145 settings, 471 MCP checks and 28 individual window captures. The Apple silicon Mac ran macOS 15.7.7. Both targets contain arm64 and x86_64 slices. Native runtime tests ran on Apple silicon. The 14-card album, new release dismissal, restart and page turns passed.

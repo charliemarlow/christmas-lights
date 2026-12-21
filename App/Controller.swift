@@ -452,7 +452,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         if power.on && snowEnabled {
             nextFox-=elapsed
             if nextFox<=0 {
-                if !stages.contains(where:{ $0.world.hasFox }) { stages.randomElement()?.world.trigger(.fox) }
+                if !stages.contains(where:{ $0.world.hasFox }) { stages.randomElement()?.world.visitFox(rest:Int.random(in:0..<3)==0) }
                 nextFox=Double.random(in:120...240)
             }
             nextVisitor-=elapsed

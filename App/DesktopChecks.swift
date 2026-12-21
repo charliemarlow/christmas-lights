@@ -16,6 +16,7 @@ enum DesktopChecks {
         try checkShift()
         try checkGlobes()
         try checkElves()
+        try checkFoxDen()
         try checkBuilders(look)
         try checkShoveling(look)
         try checkLivingScene(look)
@@ -417,6 +418,64 @@ enum DesktopChecks {
         advance(61)
         try expect(hill.visibleTrees==count)
         print("PASS parachute landing, single cut, escape and regrowth")
+    }
+
+    private static func checkFoxDen() throws {
+        let look=Look(["railway":true,"railBridge":true,"railHeight":24,"railRise":0.56,
+                       "snowfall":true,"terrain":true,"snowDriftDepth":120,"snowTool":"Shovel"])
+        for (i,rail) in makeRails(look).enumerated() {
+            let frame=CGRect(x:0,y:0,width:rail.segments[i].width,height:900)
+            let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
+            world.apply(look)
+            snow.look=look
+            try expect(FoxDen(rail:rail,snow:snow,east:true)==nil)
+            snow.step(0.05,settings:look.snow)
+            var weather=look.snow
+            func step(_ point:CGPoint?=nil,tool:CGPoint?=nil) {
+                world.observe(pointer:point)
+                world.step(0.1,snow:snow,rail:rail,lights:lights,weather:weather,toolPointer:tool)
+            }
+            step()
+            world.trigger(.fox)
+            let fox=world.layer!.sublayers!.first { $0.name=="fox" }!
+            func burrow()->CALayer? { world.layer!.sublayers!.first { $0.name=="Fox burrow" } }
+            for _ in 0..<500 where burrow()==nil { step() }
+            try expect(burrow() != nil)
+            for _ in 0..<36 { step() }
+            let x=fox.position.x
+            let span=(x-rail.frame.minX)/rail.route!.spanWidth
+            try expect(abs(span-floor(span)-0.5)<0.001 && fox.position.y<5)
+            let left=CGPoint(x:x-10,y:10),right=CGPoint(x:x+10,y:10)
+            step(CGPoint(x:x-50,y:10))
+            step(CGPoint(x:x-68,y:10))
+            step(left)
+            step(right)
+            for _ in 0..<12 { step() }
+            try expect(burrow() != nil && fox.position.x==x)
+            if i==0 {
+                step(left)
+                step(right)
+                step(left)
+            } else {
+                snow.step(0.05,settings:look.snow,pointer:right)
+                step(tool:right)
+            }
+            for _ in 0..<12 { step() }
+            try expect(burrow()==nil && abs(fox.position.x-x)>15)
+            for _ in 0..<250 where world.hasFox { step() }
+            try expect(!world.hasFox)
+            if i==0 {
+                weather.tool = .snowmaker
+                world.trigger(.fox)
+                for _ in 0..<500 where burrow()==nil { step() }
+                for _ in 0..<35 { step() }
+                let center=burrow()!.position.x
+                for dx:CGFloat in [-10,10,-10] { step(tool:CGPoint(x:center+dx,y:10)) }
+                for _ in 0..<12 { step() }
+                try expect(burrow()==nil)
+            }
+        }
+        print("PASS fox naps between bridge columns on either display and wakes to a shake or shovel")
     }
 
     private static func checkBuilders(_ look:Look) throws {

@@ -8,6 +8,12 @@ struct RailRoute {
     private let map:[Double]
     private let dx:Double
     private let docks:[CGRect]
+    var spanCount:Int { max(1,min(240,Int(round(width/(85*scale))))) }
+    var spanWidth:Double { width/Double(spanCount) }
+    func archHeight(at x:Double)->Double {
+        if docks.contains(where:{ x >= $0.minX-spanWidth/2 && x <= $0.maxX+spanWidth/2 }) { return 0 }
+        return max(0,point(x).y-10*scale)
+    }
     var peak:Double { height+max(0,lift)+(docks.map(\.height).max() ?? 0) }
     private static func rise(_ x:Double,_ docks:[CGRect],above base:Double)->Double {
         for dock in docks where abs(x-dock.midX)<dock.width/2+190 {

@@ -285,8 +285,8 @@ enum TrainArt {
         let h=Int(ceil(route.peak+6))
         let factor=route.width/Double(w)
         let z=route.scale
-        let count=max(1,min(240,Int(round(route.width/(85*z)))))
-        let span=route.width/Double(count)
+        let count=route.spanCount
+        let span=route.spanWidth
         return Ink.bitmap(w,h,scale:w<=2048 ? 2:1) { p in
             p.c.scaleBy(x:1/factor,y:1)
             let dark=p.rgb(0x263449),shadow=p.rgb(0x34465C),stone=p.rgb(0x54627A)

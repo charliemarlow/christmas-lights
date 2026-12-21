@@ -352,7 +352,7 @@ final class HolidayStage: NSView {
         if !snow.isHidden { snow.step(dt,settings:conditions,pointer:pointer,prior:prior) }
         #if !SAVER
         if desktop {
-            world.step(dt,snow:snow,rail:rail,lights:lights,weather:conditions)
+            world.step(dt,snow:snow,rail:rail,lights:lights,weather:conditions,toolPointer:pointer)
             village.liveWind=conditions.values[3]
             village.daylight=world.daylight
             lights.stepDamage(dt)

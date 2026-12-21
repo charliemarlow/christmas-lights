@@ -13,6 +13,8 @@ final class LivingWorld: NSView {
     private var lastPointer: CGPoint?, motion = CGVector.zero, lastMotion = 0.0
     private var pointer: CGPoint?, roll: CALayer?, rolled = 0.0
     private var throwTime = 0.0
+    private var seekDen = false
+    private var den: FoxDen?
     var hasFox: Bool { visitors.contains { $0.kind == .fox } }
     private var configured = CGSize.zero
     private var lightsMask = 0
@@ -48,6 +50,8 @@ final class LivingWorld: NSView {
         lastCover = 0
         clearedThrough = nil
         for item in ice { item.removeFromSuperlayer() }
+        den = nil
+        seekDen = false
         visitors.removeAll()
         layer?.sublayers = nil
         ice.removeAll()
@@ -121,14 +125,19 @@ final class LivingWorld: NSView {
         visitors.append(Visitor(kind: kind, body: body, origin: body.position, life: life, speed: speed))
     }
 
+    func visitFox(rest: Bool) {
+        guard !isHidden, !hasFox else { return }
+        let east = Bool.random()
+        let w = bounds.width
+        add(.fox, at: east ? -27 : w + 27, speed: east ? 38 : -38, life: (w + 60) / 38)
+        seekDen = rest
+    }
+
     func trigger(_ event: DesktopEvent) {
         guard !isHidden else { return }
         let w = bounds.width
         switch event {
-        case .fox:
-            guard !hasFox else { return }
-            let east = Bool.random()
-            add(.fox, at: east ? -27 : w + 27, speed: east ? 38 : -38, life: (w + 60) / 38)
+        case .fox: visitFox(rest: true)
         case .lightning: flash = 0.55
         case .snowmen: build(at: w * 0.49)
         case .snowball: add(.fighter, at: w * 0.41, life: 26)
@@ -195,8 +204,9 @@ final class LivingWorld: NSView {
     }
 
     func observe(pointer: CGPoint?) { self.pointer = pointer }
-    private func gestures(_ snow: SnowCanvas) {
-        guard let p = pointer else {
+    private func gestures(_ snow: SnowCanvas, toolPointer: CGPoint?) {
+        let overDen = toolPointer.flatMap { den?.contains($0) == true ? $0 : nil }
+        guard let p = pointer ?? overDen else {
             lastPointer = nil
             motion = .zero
             return
@@ -211,7 +221,16 @@ final class LivingWorld: NSView {
         let dy = p.y - last.y
         let distance = hypot(dx, dy)
         guard distance > 9 else { return }
-        if dx * motion.dx + dy * motion.dy < -48 {
+        let reversed = dx * motion.dx + dy * motion.dy < -48
+        motion = CGVector(dx: dx, dy: dy)
+        lastPointer = p
+        lastMotion = clock
+        if let den, den.contains(p) {
+            if reversed && den.contains(last) { den.wake() }
+            clearRoll()
+            return
+        }
+        if reversed {
             if let top = snow.hillside.perch(near: p.x), abs(p.x - top.x) < 32, p.y < top.y + 20,
                 p.y > snow.model.surface(p.x)
             {
@@ -236,9 +255,6 @@ final class LivingWorld: NSView {
         } else {
             clearRoll()
         }
-        motion = CGVector(dx: dx, dy: dy)
-        lastPointer = p
-        lastMotion = clock
     }
     private func clearRoll() {
         roll?.removeFromSuperlayer()
@@ -323,7 +339,7 @@ final class LivingWorld: NSView {
         trackSnow.path = path
     }
 
-    func step(_ dt: Double, snow: SnowCanvas, rail: RailwayView, lights: Lights, weather: SnowSettings) {
+    func step(_ dt: Double, snow: SnowCanvas, rail: RailwayView, lights: Lights, weather: SnowSettings, toolPointer: CGPoint? = nil) {
         guard !isHidden, bounds.width > 100 else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -349,7 +365,7 @@ final class LivingWorld: NSView {
             return max(track + 4, field.surface(x, radius: 5) - 2)
         }
         if clock - lastMotion > 0.65 { clearRoll() }
-        gestures(snow)
+        gestures(snow, toolPointer: toolPointer)
         if weather.storm > 0.75 {
             nextSlide -= dt
             nextLightning -= dt
@@ -409,6 +425,8 @@ final class LivingWorld: NSView {
             let t = a.age
             if t >= a.life {
                 if a.kind == .fox {
+                    den?.remove()
+                    den = nil
                     footprints.removeAll()
                     prints.path = nil
                 }
@@ -420,7 +438,30 @@ final class LivingWorld: NSView {
             var y = ground(x)
             switch a.kind {
             case .fox:
-                if a.startled == 0 {
+                if seekDen {
+                    den = FoxDen(rail: rail, snow: snow, east: a.speed > 0)
+                    seekDen = false
+                }
+                if let den {
+                    let direction: CGFloat = a.speed > 0 ? 1 : -1
+                    if a.startled > 0 || scatter > 0 || route == nil { den.wake() }
+                    if den.entered || (x - den.x) * direction >= 0 {
+                        let shovel = weather.tool == .shovel ? toolPointer : nil
+                        if den.step(dt, body: body, direction: direction, ground: ground(den.x),
+                                    snow: snow, shovel: shovel, radius: weather.values[5]) {
+                            a.life += dt
+                            visitors[i] = a
+                            continue
+                        }
+                        den.remove()
+                        self.den = nil
+                        a.speed = direction * 90
+                        a.startled = 1
+                    } else if a.startled > 0 || route == nil {
+                        self.den = nil
+                    }
+                }
+                if a.startled == 0 && den == nil {
                     var danger = engine.flatMap { abs($0 - x) < 115 ? $0 : nil }
                     if let p = pointer, hypot(p.x - x, p.y - body.position.y - 15) < 95 { danger = p.x }
                     if scatter > 0 { danger = w / 2 }

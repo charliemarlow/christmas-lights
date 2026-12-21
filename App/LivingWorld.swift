@@ -24,7 +24,7 @@ final class LivingWorld: NSView {
     private(set) var daylight = 0.0
 
     private enum Kind {
-        case fox, worker, climber, snowman, yeti, penguin, santa, ufo, fighter
+        case fox, builder, worker, climber, snowman, yeti, penguin, santa, ufo, fighter
     }
     private struct Visitor {
         let kind: Kind, body: CALayer, origin: CGPoint
@@ -102,10 +102,11 @@ final class LivingWorld: NSView {
             place(body, SleighArt.sleigh(Look(), wave: 1), 135, 90, 6)
             place(CALayer(), SleighArt.deer(0, phase: 4), 80, 69, 1, parent: body).position = CGPoint(x: 175, y: 3)
         case .snowman: place(body, WinterArt.snowmanArt, 52, 76)
-        case .worker, .climber, .fighter:
+        case .builder, .worker, .climber, .fighter:
             place(body, FestiveCargo.elf.art(), 31, 40, 7)
-            if kind == .worker {
-                place(CALayer(), ElfVisit.canopies[0], 65, 60, 2, parent: body).position = CGPoint(x: 15, y: 21)
+            if kind == .worker || kind == .builder {
+                let canopy = kind == .builder && speed > 0 ? 1 : 0
+                place(CALayer(), ElfVisit.canopies[canopy], 65, 60, 2, parent: body).position = CGPoint(x: 15, y: 21)
             }
             if kind == .climber {
                 let rope = CALayer()
@@ -141,8 +142,9 @@ final class LivingWorld: NSView {
         }
     }
     private func build(at x: CGFloat) {
-        add(.worker, at: x - 32, life: 10)
-        add(.worker, at: x + 32, life: 10)
+        for side: CGFloat in [-1, 1] {
+            add(.builder, at: x + side * 32, speed: side * ElfVisit.runSpeed, life: .infinity)
+        }
         add(.snowman, at: x, life: 320)
     }
 
@@ -434,12 +436,25 @@ final class LivingWorld: NSView {
             case .yeti:
                 y += abs(sin(t * 3)) * 6
                 body.setAffineTransform(CGAffineTransform(rotationAngle: 0.1 * sin(t * 3)))
-            case .worker:
-                let landing = t - a.speed
+            case .builder, .worker:
+                let landing = a.kind == .builder ? t : t - a.speed
                 x = a.origin.x
                 y = ground(x) + max(0, 1 - landing / 3.2) * bounds.height + abs(sin(t * 7)) * 2
                 body.sublayers?.first?.isHidden = landing > 3.2
-                body.setAffineTransform(CGAffineTransform(rotationAngle: 0.2 * sin(t * 7)))
+                if a.kind == .builder {
+                    let run = max(0, t - 8.6)
+                    let index = a.speed < 0 ? 0 : 1
+                    body.contents = ElfVisit.pose(index, airborne: landing < 3.2, run: run)
+                    if run > 0 {
+                        x = body.position.x + min(dt, run) * a.speed
+                        y = ground(x) + abs(sin(run * 16 + Double(index))) * 4
+                        body.setAffineTransform(CGAffineTransform(scaleX: a.speed < 0 ? -1 : 1, y: 1))
+                        if x < -20 || x > w + 20 { a.life = t }
+                        break
+                    }
+                }
+                let facing: CGFloat = a.kind == .builder && a.speed > 0 ? -1 : 1
+                body.setAffineTransform(CGAffineTransform(scaleX: facing, y: 1).rotated(by: 0.2 * sin(t * 7)))
                 if landing > 3.2 && Int(t * 2) != Int((t - dt) * 2) {
                     let sparkle = place(CALayer(), WinterArt.spark, 14, 14, 9)
                     sparkle.position = CGPoint(x: x + 14, y: y + 19)

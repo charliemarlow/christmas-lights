@@ -11,6 +11,12 @@ final class ElfVisit {
     static let canopies=suits.map(canopy)
     private(set) var finished=false
 
+    static let runSpeed:CGFloat=162
+    static func pose(_ index:Int,airborne:Bool,run:Double)->CGImage {
+        let stride=run>0 ? 1+Int(run*15+Double(index))%4:0
+        return poses[index][airborne ? 5:stride]
+    }
+
     init(index:Int,start:Double) {
         self.index=index
         self.start=start
@@ -64,14 +70,13 @@ final class ElfVisit {
             let air=max(0,-landing/3.6)
             let offset=23+Double(i)*33
             let sway=sin(t*2.6+Double(i))*min(1,air*4)
-            let x=tree.x+exit*(offset+run*162+air*Double(i)*38)+sway*18
+            let x=tree.x+exit*(offset+run*Self.runSpeed+air*Double(i)*38)+sway*18
             let y=field.surface(x)
             let bounce=run>0 ? abs(sin(run*16+Double(i)))*4:0
             body.position=CGPoint(x:x,y:y-2+air*(field.size.height-y)+bounce)
             let facing=run>0 ? exit : -exit
             body.setAffineTransform(CGAffineTransform(rotationAngle:sway*0.16).scaledBy(x:facing,y:1))
-            let pose=run>0 ? 1+Int(run*15+Double(i))%4:0
-            body.contents=Self.poses[i][landing<0 ? 5:pose]
+            body.contents=Self.pose(i,airborne:landing<0,run:run)
             chute.isHidden=landing>0.38
             if !chute.isHidden {
                 let open=min(1,max(0.01,1-landing/0.38))

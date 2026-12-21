@@ -16,6 +16,7 @@ enum DesktopChecks {
         try checkShift()
         try checkGlobes()
         try checkElves()
+        try checkBuilders(look)
         try checkLivingScene(look)
         try checkWeather(look,rails[0])
     }
@@ -404,6 +405,31 @@ enum DesktopChecks {
         advance(61)
         try expect(hill.visibleTrees==count)
         print("PASS parachute landing, single cut, escape and regrowth")
+    }
+
+    private static func checkBuilders(_ look:Look) throws {
+
+        let frame=CGRect(x:0,y:0,width:1920,height:900)
+        let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
+        let rail=makeRails(look)[0]
+        world.apply(look)
+        func advance(_ seconds:Double) {
+            world.step(seconds,snow:snow,rail:rail,lights:lights,weather:look.snow)
+        }
+        advance(0)
+        world.trigger(.snowmen)
+        let builders=world.layer!.sublayers!.filter { $0.name=="builder" }
+        try expect(builders.count==2)
+        advance(8)
+        let start=builders.map { $0.position.x }
+        advance(3)
+        try expect(builders[0].position.x<start[0]-300 && builders[1].position.x>start[1]+300)
+        try expect(builders.allSatisfy { $0.opacity==1 })
+        advance(5)
+        advance(0.1)
+        try expect(builders.allSatisfy { $0.superlayer==nil })
+        try expect(world.layer!.sublayers!.contains { $0.name=="snowman" && !$0.isHidden })
+        print("PASS both builders run offscreen and leave the snowman behind")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

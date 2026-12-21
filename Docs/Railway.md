@@ -14,13 +14,17 @@ The live controls only affect your preview. **Apply to desktop** saves your draf
 
 Side-by-side displays share a route with a station on each display. The track rises over the estimated footprint of a bottom Dock. Choose mixed cargo to see a different load on each trip.
 
+Open **Events** in the menu bar popover to call a train or trigger a breakdown, a conductor visit, a crash or station repairs. **Passenger train** brings a coach to the first stop with one passenger boarding and another getting off. It requires a station, at least one car and a positive boarding time.
+
+On regular trips, mixed trains sometimes include a passenger coach. Watch the station windows before and after a stop. Some passengers wait inside, walk out with luggage and take a seat. Others step off and appear inside the station. Some trips leave the windows empty.
+
 Hold the pointer on the track ahead of the engine to make it brake. The headlight flashes first. After three seconds at a standstill the conductor climbs down to complain. Move the pointer away and the train waits for him to walk back before setting off.
 
-With snowfall enabled, the station sign shows current weather on the left and the outlook two and five minutes ahead. Orange-red streaks warn of a blizzard. **Dynamic weather** in the menu bar app’s **Snow** tab varies wind and snowfall over time. **Trigger blizzard** starts a burst of fast accumulation up to your drift limit.
+With snowfall enabled, the station sign shows current weather on the left and the outlook two and five minutes ahead. Orange-red streaks warn of a blizzard. **Dynamic weather** in the menu bar app’s **Snow** tab varies wind and snowfall over time. **Trigger blizzard** in **Events** starts a burst of fast accumulation up to your drift limit.
 
 The engine occasionally coughs black smoke and sputters to a stop. The conductor climbs down with a wrench, fixes it and climbs back aboard. The next breakdown is scheduled after 45–75 minutes with the railway powered on and waits for a clear stretch of track.
 
-An occasional derailment scatters the cargo and clears nearby snow. **Trigger crash** in the same tab starts one at the train’s current position. If the train is completely offscreen, the effect waits for its return.
+An occasional derailment scatters the cargo and clears nearby snow. **Trigger crash** in **Events** starts one at the train’s current position. If the train is completely offscreen, the effect waits for its return.
 
 A blast within 245 points of a station closes its platform. Look for an amber signal, boarded windows and a cracked clock. Two elves arrive after six seconds and the station reopens 45 seconds after impact. A train skips the stop if the platform is still closed when braking would begin.
 

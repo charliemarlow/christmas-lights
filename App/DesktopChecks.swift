@@ -8,6 +8,7 @@ enum DesktopChecks {
         try checkRoute(rails,look)
         try checkPointer(rails)
         try checkCrashes(rails)
+        try checkPassengers(look)
         try checkRepairs(look)
         try checkBreakdown(look)
         try checkShift()
@@ -118,7 +119,7 @@ enum DesktopChecks {
             let layers=r.layer?.sublayers ?? []
             try expect(!layers.contains { $0.name=="Freight" || $0.zPosition==12 })
             let loads=layers.flatMap { $0.sublayers ?? [] }.filter { $0.name=="Freight" }
-            try expect(loads.count==10 && loads.allSatisfy { $0.superlayer?.opacity==1 })
+            try expect((loads.count==10 || loads.count==8) && loads.allSatisfy { $0.superlayer?.opacity==1 })
         }
         print("PASS continuous east/west crossing, Dock rise, seam collision, recovery")
         for r in rails {
@@ -176,6 +177,25 @@ enum DesktopChecks {
         }
         try expect(rails[0].centers==rails[1].centers)
         print("PASS synchronized breakdown, soot, roadside repair and departure")
+    }
+
+    private static func checkPassengers(_ look:Look) throws {
+        let rail=makeRails(look)[0]
+        rail.trigger(.passengers)
+        let coach=rail.layer!.sublayers!.first { $0.name=="Holiday car 1" }!
+        let seats=coach.sublayers!.filter { $0.name=="Coach passenger" }
+        let walkers=rail.layer!.sublayers!.filter { $0.name=="Boarding passenger" }
+        let windows=rail.layer!.sublayers!.first { $0.name=="Clock station" }!.sublayers!.filter { $0.name=="Waiting passenger" }
+        try expect(seats.count==2 && windows.count==2 && !windows[0].isHidden && seats[0].isHidden)
+        for _ in 0..<350 {
+            rail.step(0.1)
+            if walkers.filter({ !$0.isHidden }).count==2 { break }
+        }
+        try expect(rail.canLeave && walkers.filter({ !$0.isHidden }).count==2)
+        for _ in 0..<70 where rail.canLeave { rail.step(0.1) }
+        try expect(windows[0].isHidden && !windows[1].isHidden && !seats[0].isHidden && seats[1].isHidden)
+        try expect(walkers.allSatisfy { $0.isHidden })
+        print("PASS passenger train, window occupancy, boarding and drop-off")
     }
 
     private static func checkRepairs(_ look:Look) throws {

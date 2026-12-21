@@ -31,6 +31,9 @@ final class RailwayView:NSView {
     var segments=[CGRect]()
     private var signs=[CALayer]()
     private var depots=[CALayer]()
+    private var passengers:StationPassengers?
+    private var firstWagon:CGImage?
+    private var manualHold=0.0
     private var repairs=[Int:StationRepair]()
     var forecastImage:CGImage? {
         didSet {
@@ -100,6 +103,9 @@ final class RailwayView:NSView {
         rng=WinterRandom(44)
         signals.removeAll()
         signs.removeAll()
+        passengers=nil
+        firstWagon=nil
+        manualHold=0
         depots.removeAll()
         repairs.removeAll()
         run=nil
@@ -186,6 +192,7 @@ final class RailwayView:NSView {
                 if let existing=cache[key] { image=existing }
                 else { image=TrainArt.wagon(look,kind:kind,last:last);cache[key]=image }
             }
+            if index==1 { firstWagon=image }
             let group=sprite(head ? "Steam locomotive":"Holiday car \(index)",image,width,68,z:head ? 4:3)
             group.anchorPoint=CGPoint(x:0.5,y:0)
             var axles=[Axle]()
@@ -234,12 +241,26 @@ final class RailwayView:NSView {
             }
         }
     }
-    private func loadFreight() {
-        guard festive,look.string("trainCargo")=="Mixed" else { return }
+    private func loadFreight(demo:Bool=false) {
+        guard festive,let layer,let plan=run else { return }
+        let mixed=look.string("trainCargo")=="Mixed"
+        let seed=Self.seed+trip*197
+        var rng=WinterRandom(seed)
+        let coach=cars.count>1 && (demo || look.string("trainCargo")=="Passengers" || (mixed && plan.stops && rng.next()<0.45))
+        if cars.count>1 {
+            if coach && look.string("trainCargo") != "Passengers" {
+                cars[1].body.contents=TrainArt.wagon(look,kind:"Passengers",last:cars.count==2)
+            } else { cars[1].body.contents=firstWagon }
+        }
+        passengers?.clear()
+        passengers=StationPassengers(scene:layer,depots:depots,coach:coach ? cars[1].body:nil,
+                                     plan:plan,seed:seed+37,demo:demo)
+        guard mixed else { return }
         let manifest=FestiveCargo.manifest(trip:trip,seed:Self.seed)
         for (index,car) in cars.dropFirst().enumerated() {
             let group=car.body
             for load in group.sublayers ?? [] where load.name=="Freight" { load.removeFromSuperlayer() }
+            if index==0 && coach { continue }
             let kind=manifest[index%manifest.count]
             let art=kind.art()
             for side:CGFloat in [-1,1] {
@@ -262,6 +283,42 @@ final class RailwayView:NSView {
         }
     }
     #if !SAVER
+    func trigger(_ event:DesktopEvent) {
+        guard !isHidden,wreck==nil else { return }
+        step(0)
+        guard let plan=run,let rail=route else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let x=cars.first?.body.position.x ?? 0
+        if event == .repairs {
+            if let i=depots.indices.filter({ repairs[$0]==nil }).min(by:{
+                abs(depots[$0].position.x-x)<abs(depots[$1].position.x-x)
+            }) { damageStation(i) }
+            return
+        }
+        conductor?.board()
+        breakdown=nil
+        manualHold=0
+        pace=1
+        blockedTime=0
+        if event == .train || event == .passengers {
+            if elapsed>=plan.arrival { trip+=1 }
+            let next=TrainRun(rail,look,trip:trip)
+            run=next
+            elapsed=max(0,next.arrival-next.brake-0.8)
+            loadFreight(demo:event == .passengers)
+        } else {
+            let end=rail.sample(plan.distance(0,at:plan.pose(elapsed+2))).point.x
+            if x<70 || x>rail.width-70 || end<70 || end>rail.width-70 || state?.phase=="waiting" {
+                elapsed=plan.arrival
+            }
+            if event == .breakdown {
+                breakdown=EngineBreakdown()
+                plumeTime=0
+            } else if event == .conductor { manualHold=10 }
+        }
+        step(0)
+    }
     func callTrain() {
         if !isHidden && (route==nil || configured != bounds.size) { step(0) }
         guard !isHidden,let rail=route,var plan=run else { return }
@@ -338,7 +395,7 @@ final class RailwayView:NSView {
         plumeTime=0
     }
     var readyForCrash:Bool {
-        guard breakdown==nil,wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
+        guard manualHold==0,breakdown==nil,wreck==nil,conductor?.outside != true,blockedTime==0,let x=centers.first?.x,state?.phase=="rolling" else { return false }
         return x>bounds.width*0.18 && x<bounds.width*0.82
     }
     var crashing:Bool { wreck != nil }
@@ -350,6 +407,11 @@ final class RailwayView:NSView {
             return !body.isHidden && body.position.x > -halfWidth && body.position.x < rail.width+halfWidth
         }
     }
+    private func damageStation(_ index:Int) {
+        let repair=StationRepair()
+        repair.attach(to:depots[index])
+        repairs[index]=repair
+    }
     func derail()->CGPoint? {
         guard let index=impactCar,let layer,let plan=run,let rail=route else { return nil }
         var impact=cars[index].body.position
@@ -359,12 +421,12 @@ final class RailwayView:NSView {
         plumes.forEach { $0.steam.removeFromSuperlayer() }
         plumes.removeAll()
         breakdown=nil
+        manualHold=0
+        passengers?.clear()
         conductor?.board()
         warningLight?.opacity=0
         for (i,depot) in depots.enumerated() where abs(depot.position.x-impact.x)<245 && repairs[i]==nil {
-            let repair=StationRepair()
-            repair.attach(to:depot)
-            repairs[i]=repair
+            damageStation(i)
         }
         var bodies=cars.map(\.body)
         bodies.swapAt(0,index)
@@ -390,14 +452,21 @@ final class RailwayView:NSView {
             if let route { run=TrainRun(route,look,trip:trip) }
             loadFreight()
         }
-        if bounds.size != configured && breakdown==nil { build() }
+        if bounds.size != configured && breakdown==nil && manualHold==0 { build() }
         guard let rail=route,var plan=run else { return }
+        let previousTime=elapsed
         if var fault=breakdown {
             let before=fault.pace
             fault.step(dt)
             pace=fault.pace
             elapsed+=min(0.15,dt)*(before+pace)/2
             breakdown=fault.finished ? nil:fault
+        } else if manualHold>0 {
+            manualHold=max(0,manualHold-dt)
+            let before=pace
+            pace=max(0,pace-dt/1.5)
+            elapsed+=dt*(before+pace)/2
+            if pace==0 { blockedTime+=dt }
         } else if conductor?.outside == true {
             // Keep the brakes on until the conductor is back aboard.
             blockedTime=timeToCursor(rail,plan)==0 ? blockedTime+dt:0
@@ -411,17 +480,18 @@ final class RailwayView:NSView {
         if elapsed>=plan.period {
             elapsed-=plan.period
             trip+=1
-            loadFreight()
             plan=TrainRun(rail,look,trip:trip)
             run=plan
+            loadFreight()
         }
         if !repairs.isEmpty {
-            plan.bypassClosedStations(at:elapsed,closed:repairs.keys)
+            plan.bypassClosedStations(from:previousTime,at:elapsed,closed:repairs.keys)
             run=plan
         }
         var now=plan.pose(elapsed)
         if pace<1 { now=TrainRun.State(travel:now.travel,speed:now.speed*pace,phase:now.phase) }
         state=now
+        passengers?.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         conductor?.step(dt,wait:blockedTime,breakdown:breakdown,rail:rail,plan:plan,state:now)
         let d=plan.direction,z=rail.scale
         let halt=now.atStation || now.phase=="braking"

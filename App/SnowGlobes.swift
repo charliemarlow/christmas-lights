@@ -36,6 +36,7 @@ final class SnowGlobes:NSView {
         }
         globe=Globe(body:body,dust:dust,scale:scale,phase:rng.range(0,6))
     }
+    func shake() { globe?.shake=1 }
     func shake(near x:CGFloat) {
         if let body=globe?.body,abs(body.position.x-x)<550 { globe?.shake=1 }
     }

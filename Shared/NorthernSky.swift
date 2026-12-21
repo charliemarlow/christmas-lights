@@ -133,7 +133,7 @@ final class NorthernSky:NSView {
     }
     #if !SAVER
     func wish() {
-        guard enabled,!desktop else { return }
+        guard enabled else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         addStar(at:clock)
         CATransaction.commit()

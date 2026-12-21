@@ -19,6 +19,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var forecast=StationForecast()
     private var blizzardStart:Double?
     private var crashRequested=false
+    private var preview=EventPreview()
     private var toolShift=ToolShift()
     private var nextBreakdown=Double.random(in:2700...4500)
     private var nextCrash=Double.random(in:1800...3600)
@@ -146,18 +147,20 @@ final class Controller: NSObject, NSApplicationDelegate {
         prefButton("Workshop","hammer",#selector(openWorkshop(_:)),NSRect(x:266,y:465,width:105,height:27),into:shell)
         let close = prefButton("","xmark",#selector(closePreferences(_:)),NSRect(x:374,y:467,width:34,height:24),into:shell)
         close.setAccessibilityLabel("Close preferences"); close.toolTip = "Close preferences"
-        let tabs = NSSegmentedControl(labels:["Lights","Snow","Pointer"],trackingMode:.selectOne,target:self,action:#selector(showPreferencePage(_:)))
+        let titles=["Lights","Snow","Pointer","Events"]
+        let tabs = NSSegmentedControl(labels:titles,trackingMode:.selectOne,target:self,action:#selector(showPreferencePage(_:)))
         tabs.frame = NSRect(x:20,y:428,width:388,height:28)
-        for (i,symbol) in ["lightbulb","snowflake","cursorarrow"].enumerated() {
-            tabs.setImage(icon(symbol,["Lights","Snow","Pointer"][i]),forSegment:i)
-            tabs.setWidth(129,forSegment:i)
+        for (i,symbol) in ["lightbulb","snowflake","cursorarrow","bolt.fill"].enumerated() {
+            tabs.setImage(icon(symbol,titles[i]),forSegment:i)
+            tabs.setWidth(96,forSegment:i)
         }
         tabs.selectedSegment = 0
         shell.addSubview(tabs)
         let lights = NSView(frame:NSRect(x:20,y:53,width:388,height:362))
         let snow = NSView(frame:lights.frame)
         let pointer = NSView(frame:lights.frame)
-        preferencePages = [lights,snow,pointer]
+        let events=NSView(frame:lights.frame)
+        preferencePages = [lights,snow,pointer,events]
         for (i,page) in preferencePages.enumerated() {
             page.isHidden = i != 0
             shell.addSubview(page)
@@ -215,8 +218,22 @@ final class Controller: NSObject, NSApplicationDelegate {
         let t = SnowSettings.sliders[5]
         addSlider(to:snow,x:0,width:186,y:47,tag:35,label:t.0,range:t.2,value:snowSettings.values[5],display:snowSettings.caption(5))
         prefCheck("Hold Shift to use tool",on:snowSettings.holdShift,at:NSRect(x:199,y:48,width:188,height:24),action:#selector(toggleSnowShift(_:)),into:snow)
-        prefButton("Trigger blizzard","wind.snow",#selector(blizzard(_:)),NSRect(x:0,y:7,width:186,height:29),into:snow)
-        prefButton("Trigger crash","flame",#selector(crash(_:)),NSRect(x:202,y:7,width:186,height:29),into:snow)
+        prefLabel("Open Events to trigger a blizzard or a train crash.",frame:NSRect(x:0,y:9,width:388,height:21),
+                  size:12,color:.secondaryLabelColor,into:snow)
+
+        section("Railway","tram",at:340,into:events)
+        section("Winter weather","snowflake",at:211,into:events)
+        section("Holiday scenes","sparkles",at:114,into:events)
+        let rows=[305,273,241,176,144,79,47]
+        for event in DesktopEvent.allCases {
+            let i=event.rawValue
+            let (title,symbol)=event.label
+            let button=prefButton(title,symbol,#selector(triggerEvent(_:)),
+                NSRect(x:(i%2)*199,y:rows[i/2],width:189,height:28),into:events)
+            button.tag=i
+        }
+        prefLabel("Dimmed events need their scene enabled in Workshop.",
+                  frame:NSRect(x:0,y:9,width:388,height:22),size:12,color:.secondaryLabelColor,into:events)
 
         section("Push the light cord","cursorarrow.rays",at:332,into:pointer)
         prefCheck("Move lights out of the way with the pointer",on:eraserEnabled,
@@ -297,8 +314,9 @@ final class Controller: NSObject, NSApplicationDelegate {
                 case #selector(toggleEdge(_:)): checked = (edgeMask & (1 << button.tag)) != 0
                 case #selector(toggleSteady(_:)): checked = steady
                 case #selector(toggleWeather(_:)): checked = dynamicWeather
-                case #selector(blizzard(_:)): button.isEnabled = snowEnabled && power.on; continue
-                case #selector(crash(_:)): button.isEnabled = look.flag("railway") && power.on; continue
+                case #selector(triggerEvent(_:)):
+                    button.isEnabled=power.on && DesktopEvent(rawValue:button.tag)?.available(look)==true
+                    continue
                 case #selector(toggleSnow(_:)): checked = snowEnabled
                 case #selector(selectSnowTool(_:)): checked = button.title == snow.tool.rawValue
                 case #selector(toggleSnowShift(_:)): checked = snow.holdShift
@@ -411,9 +429,11 @@ final class Controller: NSObject, NSApplicationDelegate {
             return
         }
         let snowSettings=stages.first?.snowSettings ?? look.snow
+        preview.step(elapsed,stages:stages)
         let weatherTime=Date.timeIntervalSinceReferenceDate
-        let weather=snowEnabled ? DesktopWeather(snowSettings,time:weatherTime,
+        var weather=snowEnabled ? DesktopWeather(snowSettings,time:weatherTime,
                                                 automatic:dynamicWeather,manualStart:blizzardStart):nil
+        if preview.gust>0 { weather?.snow.values[3]+=220*sin(preview.gust*Double.pi/6) }
         if power.on && look.flag("railway") {
             if snowEnabled && look.flag("trainStation") {
                 forecast.update(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
@@ -545,15 +565,20 @@ final class Controller: NSObject, NSApplicationDelegate {
         UserDefaults.standard.set(dynamicWeather,forKey:"dynamicWeather")
         if !dynamicWeather { blizzardStart=nil }
     }
-    @objc private func blizzard(_ sender:NSButton) {
-        blizzardStart=Date.timeIntervalSinceReferenceDate-6
+    @objc private func triggerEvent(_ sender:NSButton) {
+        guard let event=DesktopEvent(rawValue:sender.tag),power.on,event.available(look) else { return }
         preferences.performClose(sender)
-    }
-    @objc private func crash(_ sender:NSButton) {
-        preferences.performClose(sender)
-        guard !stages.contains(where:{ $0.rail.crashing }) else { return }
-        crashRequested=true
-        derail()
+        switch event {
+        case .blizzard: blizzardStart=Date.timeIntervalSinceReferenceDate-6
+        case .crash:
+            guard !stages.contains(where:{ $0.rail.crashing }) else { return }
+            crashRequested=true
+            derail()
+        case .train,.passengers,.breakdown,.conductor,.repairs:
+            for stage in stages { stage.rail.trigger(event) }
+            if event == .breakdown { nextBreakdown=Double.random(in:2700...4500) }
+        default: preview.show(event,on:stages)
+        }
     }
     private func derail() {
         guard stages.contains(where:{ $0.rail.impactCar != nil }) else { return }

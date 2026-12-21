@@ -1,7 +1,7 @@
 import AppKit
 
 struct DesktopWeather {
-    let snow:SnowSettings
+    var snow:SnowSettings
 
     init(_ base:SnowSettings, time:Double, automatic:Bool, manualStart:Double?) {
         // One continuous forecast for all displays, independent of frame rate and sleep.

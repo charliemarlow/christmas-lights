@@ -121,17 +121,20 @@ struct TrainRun {
         ends=length/v+Double(distances.count)*(ramp+dwell)
         period=ends+look.number("trainInterval")
     }
+    func arrivalTime(at index:Int)->Double {
+        let prior=index-skipped.filter { $0<index }.count
+        return stopsAt[index]/speed+brake/2+Double(prior)*(brake+departure-arrival)
+    }
     // Commit to passing through only at the braking point. A repaired station
     // can still take this train if it reopens before the approach.
-    mutating func bypassClosedStations(at time:Double,closed:some Sequence<Int>) {
+    mutating func bypassClosedStations(from previous:Double=0,at time:Double,closed:some Sequence<Int>) {
         guard stops else { return }
         let delay=brake+departure-arrival
         for platform in closed {
             let index=direction>0 ? platform:stopsAt.count-1-platform
             guard !skipped.contains(index) else { continue }
-            let prior=index-skipped.filter { $0<index }.count
-            let approach=stopsAt[index]/speed-brake/2+Double(prior)*delay
-            if time>=approach {
+            let approach=arrivalTime(at:index)-brake
+            if previous<=approach && time>=approach {
                 skipped.insert(index)
                 ends-=delay
                 period-=delay

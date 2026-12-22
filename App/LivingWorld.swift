@@ -187,9 +187,6 @@ final class LivingWorld: NSView {
         for item in ice
         where force(CGPoint(x: item.position.x + (item.superlayer === layer ? 0 : railOrigin), y: item.position.y)) > 0
         { drop(item) }
-        if bounds.contains(p) {
-            for side: CGFloat in [-1, 1] { add(.worker, at: p.x + side * 40, life: 14) }
-        }
     }
 
     func flame(_ jet: FlameJet, dt: Double) {

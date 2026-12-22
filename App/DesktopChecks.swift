@@ -729,13 +729,18 @@ enum DesktopChecks {
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {
-        var storms=0,previous=false
+        var storms=0,previous=false, sunny=false
         for time in stride(from:0.0,to:86400.0,by:5) {
             let weather=DesktopWeather(look.snow,time:time,automatic:true,manualStart:nil)
+            if weather.snow.sunshine>0 {
+                let hour=Calendar.current.component(.hour,from:Date(timeIntervalSinceReferenceDate:time))
+                try expect((7..<17).contains(hour) && weather.snow.storm==0)
+                sunny=true
+            }
             if weather.snow.storm>0 && !previous { storms+=1 }
             previous=weather.snow.storm>0
         }
-        try expect(storms==16)
+        try expect(storms==16 && sunny)
         var forecast=StationForecast()
         for (time,index) in [(0.0,2),(180.0,1),(280.0,0)] {
             forecast.update(look.snow,time:time,automatic:false,manualStart:260)
@@ -759,6 +764,20 @@ enum DesktopChecks {
         let depth=Double(bank.heights.reduce(0,+))*SnowField.cell/Double(bank.heights.count)
         try expect(depth>50 && bank.flakes.count>2500 && bank.heights.max()!<=SnowField.rows)
         print("PASS peak storm after 5s from bare ground:",bank.flakes.count,"flakes, mean depth",depth)
+        var calm=look.snow
+        calm.values[4]=120
+        calm.terrain=true
+        forecast.update(calm,time:20,automatic:false,manualStart:nil,sunStart:0)
+        try expect(forecast.icons.first == .sun)
+        var thawed=bank
+        for i in 0..<1500 {
+            let weather=DesktopWeather(calm,time:Double(i)/20,automatic:false,manualStart:nil,sunStart:0)
+            thawed.tick(0.05,settings:weather.snow,pointer:nil,prior:nil)
+            if i==600 { try expect(thawed.flakes.isEmpty) }
+        }
+        let loss=Double(bank.mass-thawed.mass)*SnowField.cell/Double(bank.heights.count)
+        try expect(loss>15 && loss<36 && !thawed.flakes.isEmpty)
+        print("PASS sunny spell, daylight scheduling, station sign and snowfall returning, mean depth lost",loss)
         let center=bank.surface(960,radius:10)
         heavy.tool = .melt
         for _ in 0..<60 { bank.tick(1.0/60,settings:heavy,pointer:CGPoint(x:960,y:center),prior:nil) }

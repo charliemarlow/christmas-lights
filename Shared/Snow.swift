@@ -24,7 +24,7 @@ struct SnowSettings {
     var riderScale = 1.15
     var branchSnow=false, branchCapacity=6
     var branchCatch=0.82,branchShake=76.0,branchRecoil=1.0,spindrift=0.0
-    var storm=0.0
+    var storm=0.0, sunshine=0.0
     var streaks=0.0,crystals=0.0,crystalScale=1.0
     var tool = SnowTool.shovel
     var holdShift = true
@@ -50,6 +50,7 @@ struct SnowField {
     private var state:UInt64 = 0x192b28e58a195b7
     private var time:CGFloat = 0
     private var parity = false
+    private var meltCredit:CGFloat = 0
     private var toolCredit:CGFloat = 0
     var mass: Int { heights.reduce(0,+) + airborne.count }
     func shade(_ x:Int,_ y:Int) -> UInt8 { cells[x*Self.rows+y] }
@@ -406,18 +407,30 @@ struct SnowField {
         }
     }
 
+    // Sample the surface gradually. Leave a base that follows the local hills.
+    private mutating func thaw(_ warmth: CGFloat, dt: CGFloat, cap: Int) {
+        meltCredit += warmth * dt * CGFloat(heights.count * cap) / 240
+        while meltCredit >= 1 {
+            meltCredit -= 1
+            let i = Int(random() * CGFloat(heights.count))
+            let normal = snowfallLimits.isEmpty ? cap : snowfallLimits[i]
+            if heights[i] > max(1, normal / 3) { _ = pop(i) }
+        }
+    }
+
     mutating func tick(_ seconds:Double, settings:SnowSettings, pointer:CGPoint?, prior:CGPoint?,boughs:Boughs?=nil) {
         guard !heights.isEmpty else { return }
         let dt = CGFloat(min(0.065,max(0,seconds)))
         time += dt
         let area=min(190,max(24,size.width*size.height/13000))
-        let desired=min(530+Int(2670*settings.storm),max(7,Int(settings.values[0]*area)))
+        let desired=min(530+Int(2670*settings.storm),max(Int(7*(1-settings.sunshine)),Int(settings.values[0]*area)))
         // Each visible storm flake stands for a small cluster of windblown powder.
         let grains=1+Int((5*settings.storm).rounded())
         while flakes.count < desired { let f = flake(seed:true); flakes.append(f) }
         if flakes.count > desired { flakes.removeLast(flakes.count-desired) }
         let cap = Int(settings.values[4]/Double(Self.cell))
         prepareTerrain(settings,cap:cap)
+        if settings.sunshine>0 && cap>0 { thaw(settings.sunshine,dt:dt,cap:cap) }
         let wind = CGFloat(settings.values[3])
         let eddy = settings.gust * (0.62*sin(time*0.83) + 0.28*sin(time*1.32+1.9))
         if cap==0,let boughs,boughs.holds>0 { boughs.clear() }

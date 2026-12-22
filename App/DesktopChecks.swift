@@ -25,6 +25,7 @@ enum DesktopChecks {
         try checkSnowballFight(look)
         try checkIcicles(look)
         try checkLivingScene(look)
+        try checkRollingSnow()
         try checkCursorGust()
         try checkWeather(look,rails[0])
     }
@@ -727,6 +728,39 @@ enum DesktopChecks {
             try expect(item.animation(forKey:"drop") != nil && row[1].animation(forKey:"drop")==nil)
         }
         print("PASS cursor reversal drops only the shaken icicle on the upper edge and second display bridge")
+    }
+
+    private static func checkRollingSnow() throws {
+        var field = SnowField()
+        field.layout(CGSize(width: 1200, height: 800))
+        var settings = SnowSettings()
+        settings.values[0] = 0
+        settings.values[1] = 0
+        settings.values[4] = 120
+        func advance(_ frames: Int) {
+            for _ in 0..<frames { field.tick(0.05, settings: settings, pointer: nil, prior: nil) }
+        }
+        advance(1)
+        for i in field.heights.indices {
+            for _ in 0..<20 { field.add(2, to: i, cap: 48) }
+        }
+        advance(2)
+        let mass = field.mass
+        for x in stride(from: 100, to: 460, by: 20) {
+            field.rollSnow(from: CGFloat(x), to: CGFloat(x + 20))
+        }
+        try expect(field.ballRadius > 30 && field.surface(200) < 50 && field.mass == mass)
+        advance(20)
+        try expect(!field.crumbling && field.ballRadius > 0)
+        advance(22)
+        try expect(field.ballRadius == 0 && field.surface(460) > 55 && field.mass == mass)
+        for x in stride(from: 1150, to: 10, by: -20) {
+            field.rollSnow(from: CGFloat(x), to: CGFloat(x - 20))
+        }
+        try expect(field.crumbling && field.ballRadius >= 52)
+        advance(12)
+        try expect(field.ballRadius == 0 && field.mass == mass)
+        print("PASS rolling beyond 250 points, picking up snow and returning it after a pause or collapse")
     }
 
     private static func checkCursorGust() throws {

@@ -12,7 +12,7 @@ final class LivingWorld: NSView {
     private var nextBuilder = Double.random(in: 80...210), nextIce = 25.0
     private var lastPointer: CGPoint?, motion = CGVector.zero, lastMotion = 0.0
     private var pointer: CGPoint?, roll: CALayer?, rolled = 0.0
-    private var throwTime = 0.0
+    private var fight: SnowballFight?
     private var seekDen = false
     private var den: FoxDen?
     var hasFox: Bool { visitors.contains { $0.kind == .fox } }
@@ -53,6 +53,7 @@ final class LivingWorld: NSView {
         lastCover = 0
         clearedThrough = nil
         for item in ice { item.removeFromSuperlayer() }
+        fight = nil
         den = nil
         seekDen = false
         visitors.removeAll()
@@ -98,6 +99,7 @@ final class LivingWorld: NSView {
 
     private func add(_ kind: Kind, at x: CGFloat, speed: CGFloat = 0, life: Double = 15) {
         guard visitors.count < 32 else { return }
+        if kind == .fighter && visitors.contains(where: { $0.kind == .fighter }) { return }
         let body = CALayer()
         body.name = String(describing: kind)
         switch kind {
@@ -113,7 +115,7 @@ final class LivingWorld: NSView {
             place(CALayer(), SleighArt.deer(0, phase: 4), 80, 69, 1, parent: body).position = CGPoint(x: 175, y: 3)
         case .snowman: place(body, WinterArt.snowmanArt, 52, 76, parent: snowmanScene)
         case .builder, .worker, .climber, .fighter:
-            place(body, FestiveCargo.elf.art(), 31, 40, 7, parent: kind == .builder ? snowmanScene : nil)
+            place(body, FestiveCargo.elf.art(), 31, 40, 7, parent: kind == .builder || kind == .fighter ? snowmanScene : nil)
             if kind == .worker || kind == .builder {
                 let canopy = kind == .builder && speed > 0 ? 1 : 0
                 place(CALayer(), ElfVisit.canopies[canopy], 65, 60, 2, parent: body).position = CGPoint(x: 15, y: 21)
@@ -239,10 +241,6 @@ final class LivingWorld: NSView {
                 snow.hillside.boughs.shake(near: p.x)
             }
         }
-        if clock < throwTime && distance > 22, let elf = visitors.first(where: { $0.kind == .fighter }) {
-            snowball(from: p, to: elf.body.position)
-            throwTime = 0
-        }
         let bank = snow.model.surface(p.x)
         if p.y < bank + 10 && bank > 12 && abs(dx) < 75 && abs(dy) < 20 {
             if roll == nil { roll = place(CALayer(), WinterArt.snowballArt, 15, 15, 7) }
@@ -263,19 +261,6 @@ final class LivingWorld: NSView {
         roll = nil
         rolled = 0
     }
-    private func snowball(from: CGPoint, to: CGPoint) {
-        let ball = place(CALayer(), WinterArt.snowballArt, 14, 14, 10)
-        let path = CGMutablePath()
-        path.move(to: from)
-        path.addQuadCurve(to: to, control: CGPoint(x: (from.x + to.x) / 2, y: max(from.y, to.y) + 85))
-        let flight = CAKeyframeAnimation(keyPath: "position")
-        flight.path = path
-        flight.duration = 0.72
-        ball.position = to
-        ball.add(flight, forKey: "throw")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.73) { ball.removeFromSuperlayer() }
-    }
-
     private func spray(_ point: CGPoint, parent: CALayer? = nil) {
         for _ in 0..<7 {
             let shard = place(CALayer(), WinterArt.snowballArt, 6, 7, 9, parent: parent)
@@ -433,6 +418,10 @@ final class LivingWorld: NSView {
             a.age += dt
             let t = a.age
             if t >= a.life {
+                if a.kind == .fighter {
+                    fight?.remove()
+                    fight = nil
+                }
                 if a.kind == .fox {
                     den?.remove()
                     den = nil
@@ -522,9 +511,26 @@ final class LivingWorld: NSView {
                 body.sublayers?.first?.bounds = CGRect(x: 0, y: 0, width: 2, height: max(0, bounds.height - y - 30))
                 x = a.origin.x + sin(t * 12) * 2
             case .fighter:
-                if Int(t / 4) != Int((t - dt) / 4), let pointer {
-                    snowball(from: CGPoint(x: x, y: y + 24), to: pointer)
-                    throwTime = clock + 1.8
+                let cursor = pointer ?? toolPointer
+                let center = CGPoint(x: x, y: y + 21)
+                if let ball = fight {
+                    switch ball.step(dt, cursor: cursor, elf: center) {
+                    case .flying: break
+                    case .returned:
+                        a.life = max(a.life, t + 12)
+                    case .missed:
+                        ball.remove()
+                        fight = nil
+                    case .hit:
+                        spray(center, parent: snowmanScene)
+                        ball.remove()
+                        fight = nil
+                        body.removeFromSuperlayer()
+                        visitors.remove(at: i)
+                        continue
+                    }
+                } else if Int(t / 4) != Int((t - dt) / 4), let cursor, a.life - t > 1.3 {
+                    fight = SnowballFight(in: snowmanScene, from: center, toward: cursor)
                 }
             case .snowman:
                 if a.speed == 0, let route {

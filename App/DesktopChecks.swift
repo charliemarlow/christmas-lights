@@ -21,6 +21,7 @@ enum DesktopChecks {
         try checkFoxDen()
         try checkBuilders(look)
         try checkShoveling(look)
+        try checkSnowballFight(look)
         try checkLivingScene(look)
         try checkWeather(look,rails[0])
     }
@@ -610,6 +611,45 @@ enum DesktopChecks {
             try expect(departed && strokes.count==Conductor.scoopsNeeded)
         }
         print("PASS snowman in front of station, synchronized shoveling and departure in both directions")
+    }
+
+    private static func checkSnowballFight(_ look:Look) throws {
+        let frame=CGRect(x:0,y:0,width:1200,height:800)
+        let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
+        let rail=makeRails(look)[0]
+        world.apply(look)
+        let target=CGPoint(x:900,y:450)
+        func step(_ point:CGPoint,_ frames:Int=1) {
+            world.observe(pointer:point)
+            for _ in 0..<frames { world.step(0.02,snow:snow,rail:rail,lights:lights,weather:look.snow) }
+        }
+        step(target)
+        world.trigger(.snowball)
+        let scene=rail.layer!.sublayers!.first { $0.name=="Snowman scene" }!
+        let elf=scene.sublayers!.first { $0.name=="fighter" }!
+        func ball()->CALayer? { scene.sublayers!.first { $0.name=="Snowball" } }
+        step(target,212)
+        try expect(ball() != nil)
+        // A distant flick and a stationary cursor both let the shot expire.
+        step(CGPoint(x:1100,y:560))
+        step(target,60)
+        try expect(ball()==nil && elf.superlayer != nil)
+        step(target,180)
+        try expect(ball() != nil)
+        step(CGPoint(x:975,y:450))
+        step(target,8)
+        try expect(ball()!.position.x>target.x+80)
+        step(target,100)
+        try expect(ball()==nil && elf.superlayer != nil)
+        step(target,91)
+        try expect(ball() != nil)
+        let aimed=CGPoint(x:target.x+(elf.position.x-target.x)*0.2,y:target.y+(elf.position.y+21-target.y)*0.2)
+        step(CGPoint(x:target.x-5,y:target.y))
+        step(aimed)
+        try expect(elf.superlayer != nil)
+        step(aimed,40)
+        try expect(elf.superlayer==nil && ball()==nil)
+        print("PASS snowball contact, misdirected return, retry and aimed hit")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

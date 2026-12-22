@@ -20,6 +20,7 @@ final class LivingWorld: NSView {
     private var lightsMask = 0
     private var railOrigin: CGFloat = 0
     private let trackSnow = CAShapeLayer()
+    private let snowmanScene = CALayer()
     private var accumulation = 0.0, lastCover = 0.0
     private var clearedThrough: CGFloat?
     private var clearingEast = true
@@ -44,6 +45,8 @@ final class LivingWorld: NSView {
         if isHidden { reset() }
     }
     func reset() {
+        snowmanScene.removeFromSuperlayer()
+        snowmanScene.sublayers = nil
         trackSnow.removeFromSuperlayer()
         trackSnow.path = nil
         accumulation = 0
@@ -79,6 +82,8 @@ final class LivingWorld: NSView {
     private func setup() {
         reset()
         configured = bounds.size
+        snowmanScene.name = "Snowman scene"
+        snowmanScene.zPosition = 2
         place(bolt, WinterArt.lightningArt, 300, 260, 9)
         prints.fillColor = Ink.rgb(0x456895, 0.48)
         layer?.addSublayer(prints)
@@ -106,9 +111,9 @@ final class LivingWorld: NSView {
         case .santa:
             place(body, SleighArt.sleigh(Look(), wave: 1), 135, 90, 6)
             place(CALayer(), SleighArt.deer(0, phase: 4), 80, 69, 1, parent: body).position = CGPoint(x: 175, y: 3)
-        case .snowman: place(body, WinterArt.snowmanArt, 52, 76)
+        case .snowman: place(body, WinterArt.snowmanArt, 52, 76, parent: snowmanScene)
         case .builder, .worker, .climber, .fighter:
-            place(body, FestiveCargo.elf.art(), 31, 40, 7)
+            place(body, FestiveCargo.elf.art(), 31, 40, 7, parent: kind == .builder ? snowmanScene : nil)
             if kind == .worker || kind == .builder {
                 let canopy = kind == .builder && speed > 0 ? 1 : 0
                 place(CALayer(), ElfVisit.canopies[canopy], 65, 60, 2, parent: body).position = CGPoint(x: 15, y: 21)
@@ -178,7 +183,7 @@ final class LivingWorld: NSView {
             if visitors[i].kind == .snowman {
                 body.contents = WinterArt.damagedSnowmanArt
                 visitors[i].life = visitors[i].age + 3
-                spray(body.position)
+                spray(body.position, parent: snowmanScene)
             } else {
                 visitors[i].startled = 1 + f * 3
             }
@@ -271,9 +276,9 @@ final class LivingWorld: NSView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.73) { ball.removeFromSuperlayer() }
     }
 
-    private func spray(_ point: CGPoint) {
+    private func spray(_ point: CGPoint, parent: CALayer? = nil) {
         for _ in 0..<7 {
-            let shard = place(CALayer(), WinterArt.snowballArt, 6, 7, 9)
+            let shard = place(CALayer(), WinterArt.snowballArt, 6, 7, 9, parent: parent)
             shard.position = point
             let burst = CAKeyframeAnimation(keyPath: "position")
             let dx = Double.random(in: -55...55)
@@ -357,6 +362,13 @@ final class LivingWorld: NSView {
         railOrigin = rail.frame.minX
         coverTrack(dt, rail: rail, storm: weather.storm, field: field)
         let route = rail.isHidden ? nil : rail.route
+        // Preserve display-local positions between the station and the passing train.
+        let parent = route == nil ? layer : rail.layer
+        if snowmanScene.superlayer !== parent {
+            parent?.addSublayer(snowmanScene)
+        }
+        let localFrame = bounds.offsetBy(dx: route == nil ? 0 : -railOrigin, dy: 0)
+        if snowmanScene.frame != localFrame { snowmanScene.frame = localFrame }
         func ground(_ x: CGFloat) -> CGFloat {
             let track = route?.point(min(rail.bounds.width, max(0, x - rail.frame.minX))).y ?? 0
             return max(track + 4, field.surface(x, radius: 5) - 2)
@@ -501,7 +513,7 @@ final class LivingWorld: NSView {
                 let facing: CGFloat = a.kind == .builder && a.speed > 0 ? -1 : 1
                 body.setAffineTransform(CGAffineTransform(scaleX: facing, y: 1).rotated(by: 0.2 * sin(t * 7)))
                 if landing > 3.2 && Int(t * 2) != Int((t - dt) * 2) {
-                    let sparkle = place(CALayer(), WinterArt.spark, 14, 14, 9)
+                    let sparkle = place(CALayer(), WinterArt.spark, 14, 14, 9, parent: body.superlayer)
                     sparkle.position = CGPoint(x: x + 14, y: y + 19)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { sparkle.removeFromSuperlayer() }
                 }
@@ -520,7 +532,7 @@ final class LivingWorld: NSView {
                     y = route.point(trackX).y + 3
                     if let job = rail.shoveling, abs(job.x - trackX) < 0.1, job.scoops > a.scoops {
                         a.scoops = job.scoops
-                        spray(CGPoint(x: x, y: y + 12))
+                        spray(CGPoint(x: x, y: y + 12), parent: snowmanScene)
                         if a.scoops == Conductor.scoopsNeeded { a.life = t }
                     }
                 }

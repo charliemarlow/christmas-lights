@@ -549,7 +549,8 @@ enum DesktopChecks {
         }
         advance(0)
         world.trigger(.snowmen)
-        let builders=world.layer!.sublayers!.filter { $0.name=="builder" }
+        let scene=rail.layer!.sublayers!.first { $0.name=="Snowman scene" }!
+        let builders=scene.sublayers!.filter { $0.name=="builder" }
         try expect(builders.count==2)
         advance(8)
         let start=builders.map { $0.position.x }
@@ -559,13 +560,13 @@ enum DesktopChecks {
         advance(5)
         advance(0.1)
         try expect(builders.allSatisfy { $0.superlayer==nil })
-        try expect(world.layer!.sublayers!.contains { $0.name=="snowman" && !$0.isHidden })
+        try expect(scene.sublayers!.contains { $0.name=="snowman" && !$0.isHidden })
         print("PASS both builders run offscreen and leave the snowman behind")
     }
 
     private static func checkShoveling(_ look:Look) throws {
         for direction in ["Eastbound","Westbound"] {
-            let rails=makeRails(Look(look.values.merging(["trainDirection":direction]) { _,new in new }))
+            let rails=makeRails(Look(look.values.merging(["trainDirection":direction,"stationPosition":0.49]) { _,new in new }))
             let rail=rails[1]
             let frame=CGRect(x:0,y:0,width:1800,height:900)
             let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
@@ -577,7 +578,12 @@ enum DesktopChecks {
             world.trigger(.snowmen)
             animate(9)
             let figure=rail.layer!.sublayers!.first { $0.name=="Conductor" }!
-            let snowman=world.layer!.sublayers!.first { $0.name=="snowman" }!
+            let scene=rail.layer!.sublayers!.first { $0.name=="Snowman scene" }!
+            let snowman=scene.sublayers!.first { $0.name=="snowman" }!
+            let station=rail.layer!.sublayers!.last { $0.name=="Clock station" }!
+            let wagon=rail.layer!.sublayers!.first { $0.name=="Holiday car 1" }!
+            try expect(abs(scene.convert(snowman.position,to:rail.layer).x-station.position.x)<0.1)
+            try expect(scene.zPosition>station.zPosition && scene.zPosition<wagon.zPosition)
             var strokes=Set<Int>(),departed=false
             for _ in 0..<500 {
                 var obstacles=[CGFloat]()
@@ -603,7 +609,7 @@ enum DesktopChecks {
             }
             try expect(departed && strokes.count==Conductor.scoopsNeeded)
         }
-        print("PASS synchronized stops, shoveling and departure in both directions")
+        print("PASS snowman in front of station, synchronized shoveling and departure in both directions")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

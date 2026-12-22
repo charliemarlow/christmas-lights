@@ -3,7 +3,6 @@ import AppKit
 // One transparent desktop layer per display. Local scenery follows that display's
 // drift, while the controller schedules events shared by a whole train.
 final class LivingWorld: NSView {
-    private let sun = CALayer()
     private let prints = CAShapeLayer(), bolt = CALayer()
     private var ice = [CALayer]()
     private var footprints = [CGPoint]()
@@ -87,8 +86,6 @@ final class LivingWorld: NSView {
         configured = bounds.size
         snowmanScene.name = "Snowman scene"
         snowmanScene.zPosition = 2
-        place(sun, WinterArt.sun, 108, 108, 1)
-        sun.position = CGPoint(x: bounds.width * 0.83, y: bounds.height - 150)
         place(bolt, WinterArt.lightningArt, 300, 260, 9)
         prints.fillColor = Ink.rgb(0x456895, 0.48)
         layer?.addSublayer(prints)
@@ -393,7 +390,6 @@ final class LivingWorld: NSView {
             rail.rushHour = (7..<10).contains(hour) || (16..<19).contains(hour)
             lights.daylight = daylight
         }
-        sun.opacity = Float(weather.sunshine)
         let field = snow.model
         let w = bounds.width
         railOrigin = rail.frame.minX

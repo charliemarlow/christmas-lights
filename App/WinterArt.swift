@@ -1,17 +1,6 @@
 import AppKit
 
 enum WinterArt {
-    static let sun = Ink.bitmap(108, 108, scale: 2) { p in
-        let gold = p.rgb(0xFFBF43)
-        p.glow(54, 54, 54, p.rgb(0xFFCE60, 0.48))
-        for i in 0..<12 {
-            let angle = CGFloat(i) * .pi / 6
-            let x = cos(angle), y = sin(angle)
-            p.line([(54 + x * 20, 54 + y * 20), (54 + x * 26, 54 + y * 26)], gold, 3)
-        }
-        p.dot(54, 54, 16, gold)
-        p.dot(54, 55, 14, p.rgb(0xFFF293))
-    }
     static let beam = Ink.bitmap(92, 141) { p in
         p.poly([(0, 0), (34, 141), (58, 141), (92, 0)], p.rgb(0x75FBD6, 0.32))
         p.ellipse(46, 6, 44, 6, p.rgb(0xA1FFDD, 0.4))

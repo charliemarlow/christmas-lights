@@ -5,7 +5,8 @@ final class ElfVisit {
     let index:Int
     private let start:Double
     private let pine=CALayer(),axe=CALayer()
-    private let elves=[CALayer(),CALayer()],chutes=[CALayer(),CALayer()]
+    let elves=[CALayer(),CALayer()]
+    private let chutes=[CALayer(),CALayer()]
     private static let suits:[UInt32]=[0xDB2435,0x008555]
     private static let poses=suits.map { color in (0..<6).map { elf(color,$0) } }
     static let canopies=suits.map(canopy)
@@ -45,7 +46,7 @@ final class ElfVisit {
     }
 
     // Signal the cut once, while the detached crown falls independently.
-    func step(field:SnowField,tree:Hillside.Tree)->Bool {
+    func step(field:SnowField,tree:Hillside.Tree,bounds:CGRect?=nil,surface:((CGFloat)->CGFloat?)?=nil)->Bool {
         let t=field.clock-start
         let width=field.size.width
         let exit:CGFloat=tree.x<width/2 ? -1:1
@@ -71,7 +72,7 @@ final class ElfVisit {
             let offset=23+Double(i)*33
             let sway=sin(t*2.6+Double(i))*min(1,air*4)
             let x=tree.x+exit*(offset+run*Self.runSpeed+air*Double(i)*38)+sway*18
-            let y=field.surface(x)
+            let y=surface?(x) ?? field.surface(x)
             let bounce=run>0 ? abs(sin(run*16+Double(i)))*4:0
             body.position=CGPoint(x:x,y:y-2+air*(field.size.height-y)+bounce)
             let facing=run>0 ? exit : -exit
@@ -84,7 +85,7 @@ final class ElfVisit {
                 chute.setAffineTransform(CGAffineTransform(scaleX:open,y:open))
                 chute.opacity=Float(open)
             }
-            if i==0 && run>0 && (x < -40 || x > width+40) && fall>2.2 { finished=true }
+            if i==0 && run>0 && (x < (bounds?.minX ?? 0)-40 || x > (bounds?.maxX ?? width)+40) && fall>2.2 { finished=true }
         }
         axe.isHidden=t<4.2 || run>0
         let swing=(t-4.2)*2*Double.pi/0.7

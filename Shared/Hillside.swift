@@ -20,6 +20,9 @@ final class Hillside {
     private let spray = CAShapeLayer()
     private var trees = [Tree]()
     private var visit:ElfVisit?
+    var travelBounds: CGRect?
+    var neighboringSurface: ((CGFloat) -> CGFloat?)?
+    var visitingElves: [CALayer] { visit?.elves ?? [] }
     var visiting:Bool { visit != nil }
     private var figures = [CALayer]()
     private var poses = [Int:CGImage]()
@@ -179,7 +182,7 @@ final class Hillside {
         let time = field.clock
         if let visit {
             let i=visit.index
-            if visit.step(field:field,tree:trees[i]) {
+            if visit.step(field:field,tree:trees[i],bounds:travelBounds,surface:neighboringSurface) {
                 boughs.shake(near:trees[i].x)
                 trees[i].cutUntil=time+60
                 trees[i].growth=0

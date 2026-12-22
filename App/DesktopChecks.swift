@@ -19,6 +19,7 @@ enum DesktopChecks {
         try checkGlobes()
         try checkElves()
         try checkFoxDen()
+        try checkCrossings()
         try checkBuilders(look)
         try checkShoveling(look)
         try checkSnowballFight(look)
@@ -538,6 +539,47 @@ enum DesktopChecks {
             }
         }
         print("PASS fox naps between bridge columns on either display and wakes to a shake or shovel")
+    }
+
+    private static func checkCrossings() throws {
+        let look = Look(["railway":false,"snowfall":true])
+        let screens = [CGRect(x:0,y:0,width:800,height:600), CGRect(x:800,y:0,width:1000,height:700)]
+        let stages = screens.map { screen in
+            let stage = HolidayStage(frame:CGRect(origin:.zero,size:screen.size),desktop:true)
+            stage.rail.frame = Controller.railFrame(screen,in:screens)
+            stage.rail.segments = screens
+            stage.apply(look)
+            return stage
+        }
+        func step(_ seconds: Double) {
+            for s in stages {
+                s.world.step(seconds,snow:s.snow,rail:s.rail,lights:s.lights,weather:look.snow)
+            }
+            for s in stages { s.world.drawVisitors(from:s.snow.hillside) }
+        }
+        for s in stages { s.world.connect(s,to:stages) }
+        step(0)
+        let left = stages[0].world, right = stages[1].world
+        right.visitFox(east:true)
+        right.trigger(.snowmen)
+        step(13)
+        let scene = left.layer!.sublayers!.first { $0.name == "Snowman scene" }!
+        try expect(scene.sublayers?.contains { $0.name == "builder" && $0.position.x > 0 } == true)
+        step(827.0/38 - 13)
+        func fox(_ world: LivingWorld) -> CALayer? { world.layer?.sublayers?.first { $0.name == "fox" } }
+        try expect(abs((fox(left)?.position.x ?? 0) - 800) < 0.01 && abs(fox(right)!.position.x) < 0.01)
+        step(24)
+        let spot = fox(right)!.position.x
+        try expect(fox(left) == nil && (200...800).contains(spot))
+        step(300)
+        try expect(fox(right)?.position.x == spot)
+        step(610)
+        step(1)
+        step(1)
+        step(15)
+        step(0.1)
+        try expect(!right.hasFox && fox(left) == nil)
+        print("PASS westbound builder, eastbound fox at seam, surface nap and departure")
     }
 
     private static func checkBuilders(_ look:Look) throws {

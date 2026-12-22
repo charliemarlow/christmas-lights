@@ -119,6 +119,14 @@ struct SnowField {
         }
         flakes.removeAll { hypot($0.x-x,$0.y)<radius }
     }
+    mutating func scatterSnowball(at point:CGPoint) {
+        guard lastCap>0 else { return }
+        for _ in 0..<24 where airborne.count<1800 {
+            airborne.append(Grain(x:point.x,y:point.y,vx:random()*130-65,vy:random()*95,
+                                  shade:UInt8(1+Int(random()*3)),life:3))
+        }
+    }
+
     mutating func clearTrack(at x:CGFloat,direction:CGFloat) {
         for i in column(x-8)...column(x+8) where heights[i]>2 && airborne.count<1600 {
             let y=height(i)

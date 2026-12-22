@@ -619,6 +619,7 @@ enum DesktopChecks {
         let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
         let rail=makeRails(look)[0]
         world.apply(look)
+        snow.step(0.05,settings:look.snow)
         let target=CGPoint(x:900,y:450)
         func step(_ point:CGPoint,_ frames:Int=1) {
             world.observe(pointer:point)
@@ -631,26 +632,33 @@ enum DesktopChecks {
         func ball()->CALayer? { scene.sublayers!.first { $0.name=="Snowball" } }
         step(target,212)
         try expect(ball() != nil)
-        // A distant flick and a stationary cursor both let the shot expire.
+        // A distant flick leaves the ball to fall, bounce and scatter into the snow.
         step(CGPoint(x:1100,y:560))
         step(target,60)
-        try expect(ball()==nil && elf.superlayer != nil)
-        step(target,180)
+        try expect(ball() != nil && ball()!.position.y<target.y)
+        var rose=false
+        for _ in 0..<82 {
+            let previous=ball()?.position.y
+            step(target)
+            if let previous,let y=ball()?.position.y,y>previous { rose=true }
+        }
+        try expect(rose && ball()==nil && elf.superlayer != nil && !snow.model.airborne.isEmpty)
+        step(target,98)
         try expect(ball() != nil)
         step(CGPoint(x:975,y:450))
         step(target,8)
         try expect(ball()!.position.x>target.x+80)
         step(target,100)
         try expect(ball()==nil && elf.superlayer != nil)
-        step(target,91)
-        try expect(ball() != nil)
-        let aimed=CGPoint(x:target.x+(elf.position.x-target.x)*0.2,y:target.y+(elf.position.y+21-target.y)*0.2)
+        step(target,108)
+        try expect(ball() != nil && ball()!.position.y<target.y)
+        let aimed=CGPoint(x:target.x-14,y:target.y-9)
         step(CGPoint(x:target.x-5,y:target.y))
         step(aimed)
         try expect(elf.superlayer != nil)
         step(aimed,40)
         try expect(elf.superlayer==nil && ball()==nil)
-        print("PASS snowball contact, misdirected return, retry and aimed hit")
+        print("PASS snowball fall, bounce, snow deposits, misdirected return and assisted late hit")
     }
 
     private static func checkIcicles(_ look:Look) throws {

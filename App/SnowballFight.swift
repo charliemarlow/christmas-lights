@@ -2,14 +2,18 @@ import AppKit
 
 final class SnowballFight {
     private let ball = CALayer()
-    private var start: CGPoint
+    private let start: CGPoint
     private let target: CGPoint
     private var previousPointer: CGPoint?
     private var swipe: (origin: CGPoint, time: Double)?
     private var age = 0.0
     private var velocity: CGVector?
+    private var returned = false
+    private var bounced = false
+    private let gravity = 900.0
+    private let throwDuration = 1.22
 
-    enum Result { case flying, returned, missed, hit }
+    enum Result { case flying, returned, missed, landed(CGPoint), hit }
 
     init(in scene: CALayer, from hand: CGPoint, toward cursor: CGPoint) {
         start = hand
@@ -17,7 +21,7 @@ final class SnowballFight {
         previousPointer = cursor
         ball.name = "Snowball"
         ball.contents = WinterArt.snowballArt
-        ball.bounds = CGRect(x: 0, y: 0, width: 18, height: 18)
+        ball.bounds = CGRect(x: 0, y: 0, width: 22, height: 22)
         ball.position = hand
         ball.zPosition = 10
         ball.shadowColor = Ink.rgb(0x24446A)
@@ -37,26 +41,43 @@ final class SnowballFight {
         return hypot(from.x + t * dx - point.x, from.y + t * dy - point.y)
     }
 
-    func step(_ dt: Double, cursor: CGPoint?, elf: CGPoint) -> Result {
+    func step(_ dt: Double, cursor: CGPoint?, elf: CGPoint, width: CGFloat,
+              ground: (CGFloat) -> CGFloat) -> Result {
         let before = ball.position
         age += dt
-        if let velocity {
-            let p = CGPoint(x: start.x + velocity.dx * age,
-                            y: start.y + velocity.dy * age - 240 * age * age)
-            ball.position = p
-            if nearest(before, p, to: elf) <= 24 { return .hit }
-            if age > 1.5 || p.y < -10 { return .missed }
-            return .flying
+        var p = before
+        if velocity == nil {
+            let t = min(1, age / throwDuration)
+            let f = t * (2 - t)
+            p.x = start.x + (target.x - start.x) * f
+            p.y = start.y + (target.y - start.y) * f + 300 * f * (1 - f)
+            if t >= 1 { velocity = .zero }
         }
-
-        let t = min(1, age / 1.05)
-        let f = t * (2 - t)
-        let p = CGPoint(x: start.x + (target.x - start.x) * f,
-                        y: start.y + (target.y - start.y) * f + 300 * f * (1 - f))
+        if var speed = velocity {
+            let h = returned || bounced ? dt : min(dt, age - throwDuration)
+            p.x += speed.dx * h
+            p.y += speed.dy * h - 0.5 * gravity * h * h
+            speed.dy -= gravity * h
+            velocity = speed
+        }
+        guard p.x >= -11, p.x <= width + 11 else { return .missed }
+        if returned && nearest(before, p, to: elf) <= 26 { return .hit }
+        let floor = ground(p.x) + 10
+        if p.y <= floor && p.y <= before.y {
+            p.y = floor
+            if bounced { return .landed(p) }
+            let impact = velocity?.dy ?? (p.y - before.y) / max(dt, 0.001)
+            velocity = CGVector(dx: (velocity?.dx ?? 0) * 0.45, dy: min(205, max(65, -impact * 0.3)))
+            bounced = true
+        }
         ball.position = p
+        guard !returned else { return .flying }
+        return swat(from: before, to: p, dt: dt, cursor: cursor, elf: elf)
+    }
+
+    private func swat(from before: CGPoint, to p: CGPoint, dt: Double, cursor: CGPoint?, elf: CGPoint) -> Result {
         defer { previousPointer = cursor }
-        if let swipe, age - swipe.time > 0.09 { self.swipe = nil }
-        guard age <= 1.22 || swipe != nil else { return .missed }
+        if let swipe, age - swipe.time > 0.16 { self.swipe = nil }
         guard let cursor, let last = previousPointer else {
             swipe = nil
             return .flying
@@ -64,22 +85,27 @@ final class SnowballFight {
         if swipe == nil {
             let a = CGPoint(x: last.x - before.x, y: last.y - before.y)
             let b = CGPoint(x: cursor.x - p.x, y: cursor.y - p.y)
-            guard hypot(cursor.x - last.x, cursor.y - last.y) >= max(1, dt * 110),
-                  nearest(a, b, to: .zero) <= 23 else { return .flying }
+            guard hypot(cursor.x - last.x, cursor.y - last.y) >= max(1, dt * 75),
+                  nearest(a, b, to: .zero) <= 36 else { return .flying }
             swipe = (last, age)
         }
         // Measure a short stroke instead of taking the first few pixels as the aim.
         guard let swipe else { return .flying }
         let dx = cursor.x - swipe.origin.x, dy = cursor.y - swipe.origin.y
         let length = hypot(dx, dy)
-        guard length >= 22 else { return .flying }
+        guard length >= 14 else { return .flying }
 
-        // Compensate for gravity at the range of the elf. Aim comes from the swipe.
-        let range = hypot(elf.x - p.x, elf.y - p.y)
+        // Give near misses a 14-degree aim assist, leaving wider swipes free to miss.
+        let range = max(1, hypot(elf.x - p.x, elf.y - p.y))
+        let toward = CGVector(dx: (elf.x - p.x) / range, dy: (elf.y - p.y) / range)
+        var aim = CGVector(dx: dx / length, dy: dy / length)
+        if aim.dx * toward.dx + aim.dy * toward.dy >= cos(14 * Double.pi / 180) {
+            aim = toward
+        }
         let speed = max(650, range / 0.7)
-        velocity = CGVector(dx: speed * dx / length, dy: speed * dy / length + 240 * range / speed)
-        start = p
-        age = 0
+        velocity = CGVector(dx: speed * aim.dx, dy: speed * aim.dy + 0.5 * gravity * range / speed)
+        returned = true
+        bounced = false
         return .returned
     }
 }

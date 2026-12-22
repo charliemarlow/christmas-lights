@@ -429,11 +429,8 @@ final class LivingWorld: NSView {
             let body = a.body
             a.age += dt
             let t = a.age
+            if a.kind == .fighter && fight != nil { a.life = max(a.life, t + 0.6) }
             if t >= a.life {
-                if a.kind == .fighter {
-                    fight?.remove()
-                    fight = nil
-                }
                 if a.kind == .fox {
                     den?.remove()
                     den = nil
@@ -526,10 +523,15 @@ final class LivingWorld: NSView {
                 let cursor = pointer ?? toolPointer
                 let center = CGPoint(x: x, y: y + 21)
                 if let ball = fight {
-                    switch ball.step(dt, cursor: cursor, elf: center) {
+                    switch ball.step(dt, cursor: cursor, elf: center, width: w, ground: ground) {
                     case .flying: break
                     case .returned:
                         a.life = max(a.life, t + 12)
+                    case .landed(let point):
+                        snow.scatterSnowball(at: point)
+                        spray(point, parent: snowmanScene)
+                        ball.remove()
+                        fight = nil
                     case .missed:
                         ball.remove()
                         fight = nil

@@ -63,6 +63,7 @@ final class SnowCanvas: NSView {
     let weather=CrystalLayer()
     let grove = NSView(frame:.zero)
     var model: SnowField { field }
+    func scatterSnowball(at point:CGPoint) { field.scatterSnowball(at:point) }
     func clearSnow() { field.clear();hillside.boughs.clear(); elapsedBank = 1 }
     func blast(at x:CGFloat) {
         field.blast(at:x,radius:245)

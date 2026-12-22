@@ -267,13 +267,21 @@ struct CordPhysics {
 }
 
 final class Lights: NSView {
+    private struct Outage { let point:CGPoint,radius:CGFloat;var remaining:Double }
+    private var outages=[Outage]()
     private var cord = CordPhysics()
     private var look = Look()
     private var cachedGlass: CGPath?
     private var cachedColors = [NSColor]()
+    private var bulbFrames=[Int:CGImage]()
+    private var stockGlass=true
+    var daylight=0.0 { didSet { if oldValue != daylight { bulbFrames.removeAll() } } }
+    var flash=0.0
     var borderDepth: CGFloat { max(44, ceil(13 + look.number("cordSag") + (6 + look.number("glowRadius")) * bulbSize)) }
     func configure(_ next: Look, animateEdges: Bool = false) {
         look = next
+        bulbFrames.removeAll()
+        stockGlass=(next.values["bulbPath"] as? [[Any]])?.isEmpty == true
         cachedGlass = next.glass
         cachedColors = next.palette
         theme = next.theme
@@ -311,6 +319,20 @@ final class Lights: NSView {
     func resetEraser() {
         cord = CordPhysics(hold:cord.hold,spring:cord.spring,tensionScale:cord.tensionScale)
         redrawBorder()
+    }
+    func damage(near point:CGPoint,radius:CGFloat,duration:Double=12) {
+        outages.append(Outage(point:point,radius:radius,remaining:duration))
+        if outages.count>5 { outages.removeFirst() }
+        redrawBorder()
+    }
+    func stepDamage(_ dt:Double) {
+        guard !outages.isEmpty else { return }
+        var changed=false
+        for i in outages.indices.reversed() {
+            outages[i].remaining-=dt
+            if outages[i].remaining<=0 { outages.remove(at:i);changed=true }
+        }
+        if changed { redrawBorder() }
     }
     func updateEraser(global:CGPoint, previous:CGPoint?, frame:NSRect, now:Double) -> Bool {
         guard edgeMask != 0 && bounds.width > 100 && bounds.height > 100 else { return false }
@@ -361,7 +383,7 @@ final class Lights: NSView {
         let wire = look.color("cordColor",theme.wire), wireWidth = look.number("cordWidth")
         let socket = look.color("socketColor",.darkGray)
         let glow = look.number("glowOpacity"), radius = look.number("glowRadius")
-        let brightness = look.number("bulbBrightness"), mode = look.string("twinkleMode")
+        let brightness = look.number("bulbBrightness")*(1-0.21*daylight+flash), mode = look.string("twinkleMode")
         let warm = look.number("filamentHeat"), cool = look.number("filamentCool")
         let reach = max(radius,8) * bulbSize + 2
         let left: CGFloat = 10, right = bounds.width - 10, bottom: CGFloat = 9, top = bounds.height - 9
@@ -399,6 +421,7 @@ final class Lights: NSView {
                 let color = colors[(j+side)%colors.count]
                 let bx = pt.x + ix*5*bulbSize, by = pt.y + iy*5*bulbSize
                 guard dirtyRect.intersects(CGRect(x:bx-reach,y:by-reach,width:reach*2,height:reach*2)) else { continue }
+                let knockedOut=outages.contains { hypot($0.point.x-bx,$0.point.y-by)<$0.radius }
                 let rawHeat: Double
                 switch mode {
                 case "Chase": rawHeat = 0.36 + 0.64 * pow((1 + cos(phase * 3 - Double(j+side) * 0.71)) * 0.5,3)
@@ -407,13 +430,30 @@ final class Lights: NSView {
                 case "Sparkle": rawHeat = 0.52 + 0.48 * pow(max(0,cos(phase * (1.9 + 0.21 * Double(j%7)) + Double(j*37+side))),12)
                 default: rawHeat = Self.heat(time:phase,bulb:j,side:side,warm:warm,cool:cool)
                 }
-                let heat = Double(edgeElectricity) * (paused ? 1.0 : 1 - intensity * (1 - rawHeat))
+                let heat = knockedOut ? 0:Double(edgeElectricity) * (paused ? 1.0 : 1 - intensity * (1 - rawHeat))
                 c.saveGState()
                 c.translateBy(x:bx,y:by)
                 c.rotate(by:atan2(-ix, iy))
                 c.scaleBy(x:bulbSize,y:bulbSize)
-                GlassPainter.draw(c,shell:cachedGlass ?? shape.path(),color:color,socket:socket,heat:heat,
-                                  edgeElectricity:edgeElectricity,brightness:brightness,glow:glow,radius:radius)
+                // Share fully powered desktop bulbs across the strand. Preserve vector output
+                // for exports, custom shapes, and the power-up and power-down transitions.
+                if flash==0 && stockGlass && window != nil && edgeElectricity==1 && radius<=16 && colors.count<=12 {
+                    let level=Int((heat*48).rounded())
+                    let key=((j+side)%colors.count)*49+level
+                    let r=Int(max(8,radius).rounded(.up))+1
+                    let box=CGRect(x:-r,y:-r,width:r*2,height:r*2)
+                    if bulbFrames[key]==nil {
+                        bulbFrames[key]=Ink.bitmap(2*r,2*r,scale:3) { p in
+                            p.c.translateBy(x:CGFloat(r),y:CGFloat(r))
+                            GlassPainter.draw(p.c,shell:cachedGlass ?? shape.path(),color:color,socket:socket,
+                                              heat:Double(level)/48,edgeElectricity:1,brightness:brightness,glow:glow,radius:radius)
+                        }
+                    }
+                    if let frame=bulbFrames[key] { c.draw(frame,in:box) }
+                } else {
+                    GlassPainter.draw(c,shell:cachedGlass ?? shape.path(),color:color,socket:socket,heat:heat,
+                                      edgeElectricity:edgeElectricity,brightness:brightness,glow:glow,radius:radius)
+                }
                 c.restoreGState()
             }
         }

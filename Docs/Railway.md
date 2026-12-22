@@ -10,6 +10,24 @@ Select **Railway** in the section menu. **Call train** brings the next train to 
 
 The live controls only affect your preview. **Apply to desktop** saves your draft. Desktop trains pass clicks through to your windows. The passive saver follows the timetable without buttons, pointer tools or sound. The train starts off. To turn the layer off, uncheck **Railway → Holiday railway** and apply the change, or run `lights set railway false`. As with other pack settings, applying a different pack leaves unmentioned keys alone.
 
+## On the desktop
+
+Side-by-side displays share a route with a station on each display. The track rises over the estimated footprint of a bottom Dock. Choose mixed cargo to see a different load on each trip.
+
+Open **Events** in the menu bar popover to call a train or trigger a breakdown, a conductor visit, a crash or station repairs. **Passenger train** brings a coach to the first stop. Waiting riders board, and arriving riders fill empty windows. It requires a station, at least one car and a positive boarding time.
+
+On regular trips, mixed trains sometimes include a passenger coach. Watch the station windows before and after a stop. Some passengers wait inside, walk out with luggage and take a seat. Others step off and appear inside the station. Windows can stay empty for several trips. Changing cargo, rerouting around the Dock and recovering from crashes preserve each station’s occupants.
+
+Hold the pointer on the track ahead of the engine to make it brake. The headlight flashes first. After three seconds at a standstill the conductor climbs down to complain. Move the pointer away and the train waits for him to walk back before setting off.
+
+With snowfall enabled, the station sign shows current weather on the left and the outlook two and five minutes ahead. Orange-red streaks warn of a blizzard. **Dynamic weather** in the menu bar app’s **Snow** tab varies wind and snowfall over time. **Trigger blizzard** in **Events** starts a burst of fast accumulation up to your drift limit.
+
+The engine occasionally coughs black smoke and sputters to a stop. The conductor climbs down with a wrench, fixes it and climbs back aboard. The next breakdown is scheduled after 45–75 minutes with the railway powered on and waits for a clear stretch of track.
+
+An occasional derailment scatters the cargo and clears nearby snow. **Trigger crash** in **Events** starts one at the train’s current position. If the train is completely offscreen, the effect waits for its return.
+
+A blast within 245 points of a station closes its platform. Look for an amber signal, boarded windows and a cracked clock. Two elves arrive after six seconds and the station reopens 45 seconds after impact. A train skips the stop if the platform is still closed when braking would begin.
+
 ## Take the local
 
 Try **Gingerbread Local** for a five-car westbound train on timber trestles below the village. There is no scheduled stop on this run. **Call train** skips to the middle of a pass. In **Mix scenes…**, borrow just the Railway layer from one of the two packs and set the sky, lights and village separately.

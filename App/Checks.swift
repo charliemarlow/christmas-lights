@@ -87,7 +87,8 @@ enum AppChecks {
         try require(stage.lights.paused,"Steady failed.")
         try click(shell,"Keep lights steady")
         guard let tabs = shell.subviews.compactMap({$0 as? NSSegmentedControl}).first else { throw LightError("test","Missing tab bar.") }
-        for i in 0..<3 {
+        try require(tabs.segmentCount==4,"Missing Events tab.")
+        for i in 0..<tabs.segmentCount {
             tabs.selectedSegment = i
             tabs.sendAction(tabs.action,to:tabs.target)
             let page = controller.preferencePages[i]
@@ -238,6 +239,7 @@ enum AppChecks {
             try MixerChecks.run(workshop,store:store,capture:capture)
             try SkyChecks.run(workshop,store:store,capture:capture)
             try RailChecks.run(workshop,store:store,capture:capture)
+            try DesktopChecks.run()
         }
     }
 }

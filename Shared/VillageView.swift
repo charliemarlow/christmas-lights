@@ -30,6 +30,9 @@ final class VillageView: NSView {
     private var time:CGFloat = 0
     private var streetScale:CGFloat = 1
     private var configuredSize = CGSize.zero
+    private var damaged=[Int:Double]()
+    var liveWind:CGFloat?
+    var daylight=0.0
     var houseCount: Int { plots.count }
     var foundations: [CGFloat] { plots.map(\.foundation) }
     var positions: [CGFloat] { walkers.map(\.x) }
@@ -70,6 +73,7 @@ final class VillageView: NSView {
         nextTracks = 0
         configuredSize = .zero
         time = 0
+        damaged.removeAll()
     }
     private func sprite(_ image:CGImage,_ w:CGFloat,_ h:CGFloat,_ z:CGFloat) -> CALayer {
         let part = CALayer()
@@ -138,8 +142,8 @@ final class VillageView: NSView {
         if configuredSize != bounds.size { build(surface:surface) }
         let delta = CGFloat(min(0.1,max(0,dt)))
         time += delta
-        let wind = CGFloat(scene.number("snowWind"))
-        let brightness = scene.number("windowGlow")
+        let wind = liveWind ?? CGFloat(scene.number("snowWind"))
+        let brightness = scene.number("windowGlow")*(0.42+0.58*(1-daylight))
         let haze = scene.number("chimneySmoke")
         for i in plots.indices {
             var plot = plots[i]
@@ -150,6 +154,15 @@ final class VillageView: NSView {
             else { plot.foundation += (target-plot.foundation)*min(1,delta*4.3) }
             let y = plot.foundation
             plot.cottage.position = CGPoint(x:x,y:y+56*s)
+            if let until=damaged[i] {
+                let remaining=until-Double(time)
+                if remaining<=0 {
+                    damaged.removeValue(forKey:i)
+                    plot.cottage.setAffineTransform(.identity)
+                } else {
+                    plot.cottage.setAffineTransform(CGAffineTransform(rotationAngle:(i%2==0 ? -1:1)*min(0.18,CGFloat(remaining)*0.012)))
+                }
+            }
             plot.glow.position = CGPoint(x:x,y:y+21*s)
             plot.glow.opacity = Float(min(1,brightness*(0.4+0.21*sin(time*2+CGFloat(i)*4.8)+0.1*sin(time*5+CGFloat(i)))))
             if let lantern = plot.lantern {
@@ -203,6 +216,16 @@ final class VillageView: NSView {
                 marks[fade].addEllipse(in:CGRect(x:dot.x-width/2,y:dot.y,width:width,height:width*0.40))
             }
             for (track,path) in zip(tracks,marks) { track.path = path }
+        }
+    }
+
+    func impact(at point:CGPoint,radius:CGFloat) {
+        for i in plots.indices where abs(plots[i].x-point.x)<radius {
+            damaged[i]=Double(time)+Double(8+radius/30)
+        }
+        for i in walkers.indices where abs(walkers[i].x-point.x)<radius {
+            walkers[i].direction=walkers[i].x<point.x ? -1:1
+            walkers[i].x+=walkers[i].direction*min(50,radius*0.25)
         }
     }
 }

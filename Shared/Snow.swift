@@ -3,6 +3,7 @@ import QuartzCore
 
 enum SnowTool: String, CaseIterable {
     case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp", snowmaker = "Snowmaker", plow = "Plow"
+    case flamethrower = "Flamethrower"
 }
 struct SnowSettings {
     static let sliders: [(String,String,ClosedRange<Double>,Double)] = [
@@ -23,6 +24,7 @@ struct SnowSettings {
     var riderScale = 1.15
     var branchSnow=false, branchCapacity=6
     var branchCatch=0.82,branchShake=76.0,branchRecoil=1.0,spindrift=0.0
+    var storm=0.0
     var streaks=0.0,crystals=0.0,crystalScale=1.0
     var tool = SnowTool.shovel
     var holdShift = true
@@ -98,7 +100,60 @@ struct SnowField {
                 _ = add(g,to:to,cap:Self.rows)
             }
         }
-        // Melt cells only when explicitly using the heat lamp or clearing snow.
+    }
+    mutating func blast(at x:CGFloat,radius:CGFloat) {
+        guard !heights.isEmpty else { return }
+        for i in heights.indices {
+            let px=(CGFloat(i)+0.5)*Self.cell
+            let offset=(px-x)/radius
+            guard abs(offset)<1 else { continue }
+            let floor=Int(pow(abs(offset),4)*CGFloat(Self.rows))
+            while heights[i]>floor {
+                let y=height(i)
+                let shade=pop(i)
+                if airborne.count<1550 && random()<0.08 {
+                    let sign:CGFloat=offset<0 ? -1:1
+                    airborne.append(Grain(x:px,y:y,vx:sign*(230+random()*450),vy:130+random()*480,shade:shade,life:1.2))
+                }
+            }
+        }
+        flakes.removeAll { hypot($0.x-x,$0.y)<radius }
+    }
+    mutating func scatterSnowball(at point:CGPoint) {
+        guard lastCap>0 else { return }
+        for _ in 0..<24 where airborne.count<1800 {
+            airborne.append(Grain(x:point.x,y:point.y,vx:random()*130-65,vy:random()*95,
+                                  shade:UInt8(1+Int(random()*3)),life:3))
+        }
+    }
+
+    mutating func clearTrack(at x:CGFloat,direction:CGFloat) {
+        for i in column(x-8)...column(x+8) where heights[i]>2 && airborne.count<1600 {
+            let y=height(i)
+            let grain=pop(i)
+            airborne.append(Grain(x:CGFloat(i)*Self.cell,y:y,vx:direction*(65+random()*120),
+                                  vy:105+random()*115,shade:grain,life:2))
+        }
+    }
+
+    // Move real grains down both sides of a steep bank instead of painting an
+    // avalanche over the scene.  The normal settling pass finishes the fan.
+    mutating func avalanche(at point:CGFloat?) {
+        guard heights.count>8 else { return }
+        let center=point.map(column) ?? heights.indices.max(by:{ heights[$0]<heights[$1] }) ?? heights.count/2
+        let radius=min(70,max(12,heights.count/8))
+        for offset in 0..<radius {
+            let source=min(heights.count-1,max(0,center+(offset%2==0 ? offset/2:-offset/2)))
+            guard heights[source]>2 else { continue }
+            let direction=source<center ? -1:1
+            let destination=min(heights.count-1,max(0,source+direction*(3+offset/5)))
+            let count=min(5,max(0,heights[source]-heights[destination]-1))
+            for _ in 0..<count {
+                let grain=pop(source)
+                if !add(grain,to:destination,cap:Self.rows) { _=add(grain,to:source,cap:Self.rows) }
+            }
+        }
+        for _ in 0..<12 { settle(cohesion:1) }
     }
     mutating func clear() {
         heights = Array(repeating:0,count:heights.count)
@@ -107,6 +162,22 @@ struct SnowField {
     }
     mutating func work(_ tool:SnowTool, at p:CGPoint, from prior:CGPoint?, radius:CGFloat, dt:CGFloat, force:CGFloat = 1) {
         guard tool != .off, !heights.isEmpty else { return }
+        if tool == .flamethrower {
+            let jet=FlameJet(origin:p,radius:radius)
+            let lo=column(p.x-jet.reach),hi=column(p.x)
+            toolCredit+=dt*force*70
+            let layers=Int(toolCredit)
+            toolCredit-=CGFloat(layers)
+            for i in lo...hi {
+                let x=(CGFloat(i)+0.5)*Self.cell
+                for _ in 0..<layers {
+                    guard heights[i]>0,jet.contains(CGPoint(x:x,y:height(i))) else { break }
+                    _=pop(i)
+                }
+            }
+            airborne.removeAll { jet.contains(CGPoint(x:$0.x,y:$0.y)) }
+            return
+        }
         let a = prior ?? p
         guard min(a.y,p.y) < CGFloat(Self.rows)*Self.cell+radius, max(a.y,p.y) >= -radius else { return }
         let d = CGPoint(x:p.x-a.x,y:p.y-a.y), denominator = d.x*d.x+d.y*d.y
@@ -339,7 +410,10 @@ struct SnowField {
         guard !heights.isEmpty else { return }
         let dt = CGFloat(min(0.065,max(0,seconds)))
         time += dt
-        let desired = min(530,max(7,Int(CGFloat(settings.values[0])*min(190,max(24,size.width*size.height/13000)))))
+        let area=min(190,max(24,size.width*size.height/13000))
+        let desired=min(530+Int(2670*settings.storm),max(7,Int(settings.values[0]*area)))
+        // Each visible storm flake stands for a small cluster of windblown powder.
+        let grains=1+Int((5*settings.storm).rounded())
         while flakes.count < desired { let f = flake(seed:true); flakes.append(f) }
         if flakes.count > desired { flakes.removeLast(flakes.count-desired) }
         let cap = Int(settings.values[4]/Double(Self.cell))
@@ -378,8 +452,13 @@ struct SnowField {
                             else { break }
                         }
                     }
-                    let limit = !settings.terrain || snowfallLimits.isEmpty ? cap : snowfallLimits[landing]
-                    _ = add(g,to:landing,cap:limit)
+                    for j in 0..<grains {
+                        let cell=landing+direction*j
+                        guard heights.indices.contains(cell) else { break }
+                        let normal=snowfallLimits.isEmpty ? cap:snowfallLimits[cell]
+                        let limit=normal+Int(Double(cap-normal)*0.72*settings.storm)
+                        _ = add(g,to:cell,cap:limit)
+                    }
                 }
                 f = flake(seed:false)
             }

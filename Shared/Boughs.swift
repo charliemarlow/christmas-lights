@@ -70,6 +70,15 @@ final class Boughs {
         shake=false
         rebuild()
     }
+    func shake(near x:CGFloat) {
+        for i in pines.indices {
+            guard let branch=pines[i].shelves.first,abs(branch.center.x-x)<310 else { continue }
+            pines[i].speed=branch.center.x<x ? 4:-4
+            for j in pines[i].shelves.indices {
+                pines[i].shelves[j].pending=pines[i].shelves[j].count
+            }
+        }
+    }
     func jostle() { if enabled { shake=true } }
     private func random()->CGFloat {
         seed = seed &* 2862933555777941757 &+ 3037000493
@@ -195,7 +204,10 @@ final class Boughs {
                 let shelf=pines[i].shelves[j]
                 let w=shelf.center
                 let touch=pointer.map { hypot(w.x-$0.x,w.y-$0.y) <= radius+shelf.radius*0.35 } ?? false
-                if touch && settings.tool == .melt {
+                let heated=settings.tool == .flamethrower && pointer.map {
+                    FlameJet(origin:$0,radius:radius).contains(w)
+                } == true
+                if heated || (touch && settings.tool == .melt) {
                     melted+=shelf.count
                     pines[i].shelves[j].count=0
                     pines[i].shelves[j].pending=0

@@ -15,6 +15,17 @@ final class Controller: NSObject, NSApplicationDelegate {
     var snowViews: [SnowCanvas] { stages.map(\.snow) }
     var snowSettings: SnowSettings { look.snow }
     var snowToolRows = [NSButton]()
+    private var dynamicWeather = UserDefaults.standard.object(forKey:"dynamicWeather") as? Bool ?? true
+    private var blizzardStart:Double?
+    private var crashRequested=false
+    private var preview=EventPreview()
+    private var toolShift=ToolShift()
+    private var nextBreakdown=Double.random(in:2700...4500)
+    private var nextEncounter=Double.random(in:900...1800)
+    private var nextFox=Double.random(in:40...90)
+    private var nextVisitor=Double.random(in:2700...5400)
+    private var plowCooldown=0.0
+    private var nextCrash=Double.random(in:1800...3600)
     var snowEnabled: Bool { look.flag("snowfall") }
     var theme: LightsTheme { look.theme }
     var themeRows = [NSButton]()
@@ -31,6 +42,8 @@ final class Controller: NSObject, NSApplicationDelegate {
     var tick: Timer?
     let preferences = NSPopover()
     var preferencePages = [NSView]()
+    var eventCategoryPages=[NSView]()
+    var eventRows=[NSButton]()
     var powerMenuRow: NSButton?
     var launchScreenSaver: (URL, @escaping (Error?) -> Void) -> Void = { url, completion in
         let configuration = NSWorkspace.OpenConfiguration()
@@ -130,6 +143,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         shapeRows.removeAll()
         themeRows.removeAll()
         snowToolRows.removeAll()
+        eventRows.removeAll();eventCategoryPages.removeAll()
         labels.removeAll()
         let controller = NSViewController()
         let shell = NSView(frame:NSRect(x:0,y:0,width:428,height:501))
@@ -139,18 +153,20 @@ final class Controller: NSObject, NSApplicationDelegate {
         prefButton("Workshop","hammer",#selector(openWorkshop(_:)),NSRect(x:266,y:465,width:105,height:27),into:shell)
         let close = prefButton("","xmark",#selector(closePreferences(_:)),NSRect(x:374,y:467,width:34,height:24),into:shell)
         close.setAccessibilityLabel("Close preferences"); close.toolTip = "Close preferences"
-        let tabs = NSSegmentedControl(labels:["Lights","Snow","Pointer"],trackingMode:.selectOne,target:self,action:#selector(showPreferencePage(_:)))
+        let titles=["Lights","Snow","Pointer","Events"]
+        let tabs = NSSegmentedControl(labels:titles,trackingMode:.selectOne,target:self,action:#selector(showPreferencePage(_:)))
         tabs.frame = NSRect(x:20,y:428,width:388,height:28)
-        for (i,symbol) in ["lightbulb","snowflake","cursorarrow"].enumerated() {
-            tabs.setImage(icon(symbol,["Lights","Snow","Pointer"][i]),forSegment:i)
-            tabs.setWidth(129,forSegment:i)
+        for (i,symbol) in ["lightbulb","snowflake","cursorarrow","bolt.fill"].enumerated() {
+            tabs.setImage(icon(symbol,titles[i]),forSegment:i)
+            tabs.setWidth(96,forSegment:i)
         }
         tabs.selectedSegment = 0
         shell.addSubview(tabs)
         let lights = NSView(frame:NSRect(x:20,y:53,width:388,height:362))
         let snow = NSView(frame:lights.frame)
         let pointer = NSView(frame:lights.frame)
-        preferencePages = [lights,snow,pointer]
+        let events=NSView(frame:lights.frame)
+        preferencePages = [lights,snow,pointer,events]
         for (i,page) in preferencePages.enumerated() {
             page.isHidden = i != 0
             shell.addSubview(page)
@@ -192,22 +208,45 @@ final class Controller: NSObject, NSApplicationDelegate {
             addSlider(to:snow,x:CGFloat((i%2)*202),width:186,y:CGFloat(284-(i/2)*41),tag:i+30,label:row.0,range:row.2,
                       value:snowSettings.values[i],display:snowSettings.caption(i))
         }
+        prefCheck("Dynamic weather",on:dynamicWeather,at:NSRect(x:202,y:207,width:186,height:24),
+                  action:#selector(toggleWeather(_:)),into:snow)
         line(at:190,into:snow)
         section("Snow tools","wand.and.stars",at:165,into:snow)
         for (i,tool) in SnowTool.allCases.enumerated() {
-            let symbols = ["nosign","tray.and.arrow.up","wind","paintbrush","sun.max","cloud.snow","arrow.right.to.line"]
+            let symbols = ["nosign","tray.and.arrow.up","wind","paintbrush","sun.max","cloud.snow","arrow.right.to.line","flame.fill"]
             let row = prefButton(tool.rawValue,symbols[i],#selector(selectSnowTool(_:)),
                        NSRect(x:(i%4)*98,y:130-(i/4)*34,width:94,height:26),into:snow,selected:tool == snowSettings.tool)
             row.font = .systemFont(ofSize:11)
             if row.fittingSize.width > row.frame.width { row.imagePosition = .noImage }
             snowToolRows.append(row)
         }
-        prefButton("Clear drifts","trash",#selector(clearSnow(_:)),NSRect(x:294,y:96,width:94,height:26),into:snow)
+        prefButton("Clear drifts","trash",#selector(clearSnow(_:)),NSRect(x:278,y:160,width:110,height:26),into:snow)
         let t = SnowSettings.sliders[5]
         addSlider(to:snow,x:0,width:186,y:47,tag:35,label:t.0,range:t.2,value:snowSettings.values[5],display:snowSettings.caption(5))
         prefCheck("Hold Shift to use tool",on:snowSettings.holdShift,at:NSRect(x:199,y:48,width:188,height:24),action:#selector(toggleSnowShift(_:)),into:snow)
-        prefLabel("Move the pointer through a drift to use your selected tool.",
-                  frame:NSRect(x:0,y:13,width:388,height:20),size:11,color:.secondaryLabelColor,into:snow)
+        prefLabel("Open Events to trigger a blizzard or a train crash.",frame:NSRect(x:0,y:9,width:388,height:21),
+                  size:12,color:.secondaryLabelColor,into:snow)
+
+        section("Living desktop events","sparkles",at:340,into:events)
+        let eventTabs=NSSegmentedControl(labels:["Railway","Weather","Rare"],trackingMode:.selectOne,
+                                         target:self,action:#selector(showEventCategory(_:)))
+        eventTabs.frame=NSRect(x:0,y:303,width:388,height:27);eventTabs.selectedSegment=0;events.addSubview(eventTabs)
+        let groups:[[DesktopEvent]]=[
+            [.train,.passengers,.story,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain],
+            [.blizzard,.gust,.lightning,.avalanche,.trees,.globes,.fox,.snowmen,.elves,.snowball],
+            [.santa,.star,.aurora,.fire,.santaCrash,.yeti,.ufo,.penguin]
+        ]
+        for (pageIndex,group) in groups.enumerated() {
+            let page=NSView(frame:NSRect(x:0,y:32,width:388,height:262));page.isHidden=pageIndex != 0;events.addSubview(page);eventCategoryPages.append(page)
+            for (index,event) in group.enumerated() {
+                let (title,symbol)=event.label
+                let button=prefButton(title,symbol,#selector(triggerEvent(_:)),
+                    NSRect(x:CGFloat(index%2)*199,y:226-CGFloat(index/2)*36,width:189,height:28),into:page)
+                button.tag=event.rawValue;button.isEnabled=power.on && event.available(look);eventRows.append(button)
+            }
+        }
+        prefLabel("Dimmed events need their scene enabled in Workshop.",
+                  frame:NSRect(x:0,y:9,width:388,height:22),size:12,color:.secondaryLabelColor,into:events)
 
         section("Push the light cord","cursorarrow.rays",at:332,into:pointer)
         prefCheck("Move lights out of the way with the pointer",on:eraserEnabled,
@@ -244,6 +283,9 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
     @objc private func showPreferencePage(_ sender:NSSegmentedControl) {
         for (i,page) in preferencePages.enumerated() { page.isHidden = i != sender.selectedSegment }
+    }
+    @objc private func showEventCategory(_ sender:NSSegmentedControl) {
+        for (index,page) in eventCategoryPages.enumerated() { page.isHidden=index != sender.selectedSegment }
     }
     @objc private func closePreferences(_ sender:Any?) { preferences.performClose(sender) }
     @objc private func startScreenSaver(_ sender: NSButton) {
@@ -287,6 +329,10 @@ final class Controller: NSObject, NSApplicationDelegate {
                 case #selector(changeShape(_:)): checked = button.title == shape.rawValue && (look.values["bulbPath"] as? [Any])?.isEmpty == true
                 case #selector(toggleEdge(_:)): checked = (edgeMask & (1 << button.tag)) != 0
                 case #selector(toggleSteady(_:)): checked = steady
+                case #selector(toggleWeather(_:)): checked = dynamicWeather
+                case #selector(triggerEvent(_:)):
+                    button.isEnabled=power.on && DesktopEvent(rawValue:button.tag)?.available(look)==true
+                    continue
                 case #selector(toggleSnow(_:)): checked = snowEnabled
                 case #selector(selectSnowTool(_:)): checked = button.title == snow.tool.rawValue
                 case #selector(toggleSnowShift(_:)): checked = snow.holdShift
@@ -296,6 +342,7 @@ final class Controller: NSObject, NSApplicationDelegate {
                 button.state = checked ? .on : .off
             }
         }
+        for button in eventRows { button.isEnabled=power.on && DesktopEvent(rawValue:button.tag)?.available(look)==true }
         refreshPowerControl()
     }
     private func syncSound() {
@@ -318,6 +365,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if wasStowed && power.on && !testMode { panel.orderFrontRegardless() }
             if old.number("snowDriftDepth") > 0 && look.number("snowDriftDepth") == 0 { stage.snow.clearSnow() }
         }
+        if !testMode && !old.flag("railway") && look.flag("railway") { updateDock(NSScreen.screens) }
         syncSound()
         if !look.flag("showCards") { dismissPostcard(nil) }
         previousPointer = nil
@@ -358,10 +406,17 @@ final class Controller: NSObject, NSApplicationDelegate {
         item?.button?.sendAction(on:[.leftMouseUp,.rightMouseUp])
         buildPreferences()
         NotificationCenter.default.addObserver(self, selector:#selector(rebuild), name:NSApplication.didChangeScreenParametersNotification, object:nil)
+        for event in [NSWorkspace.didLaunchApplicationNotification,NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self,selector:#selector(dockChanged),name:event,object:nil)
+        }
         rebuild()
         DispatchQueue.main.async { [weak self] in self?.showPostcard() }
         let timer = Timer(timeInterval:1.0/60.0,repeats:true) { [weak self] _ in
-            self?.tickDesktop(now:ProcessInfo.processInfo.systemUptime,cursor:NSEvent.mouseLocation,shift:NSEvent.modifierFlags.contains(.shift))
+            guard let self else { return }
+            let now=ProcessInfo.processInfo.systemUptime
+            let shift=self.toolShift.active(now:now,held:NSEvent.modifierFlags.contains(.shift),
+                keyboardIdle:CGEventSource.secondsSinceLastEventType(.combinedSessionState,eventType:.keyDown))
+            self.tickDesktop(now:now,cursor:NSEvent.mouseLocation,shift:shift)
         }
         tick = timer
         RunLoop.main.add(timer,forMode:.common)
@@ -370,7 +425,10 @@ final class Controller: NSObject, NSApplicationDelegate {
     func tickDesktop(now:Double, cursor:CGPoint, shift:Bool) {
         let elapsed = min(0.065,max(0,now-lastTick))
         lastTick = now
-        if now-lastRead >= 0.7 { lastRead = now; reload() }
+        if now-lastRead >= 0.7 {
+            lastRead = now
+            reload()
+        }
         syncSound()
         let wasStowed = power.stowed
         let changedPower = power.step(elapsed)
@@ -387,10 +445,70 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
             return
         }
+        let snowSettings=stages.first?.snowSettings ?? look.snow
+        preview.step(elapsed,stages:stages)
+        let weatherTime=Date.timeIntervalSinceReferenceDate
+        let front=DesktopWeather(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
+        if power.on && snowEnabled {
+            nextFox-=elapsed
+            if nextFox<=0 {
+                if !stages.contains(where:{ $0.world.hasFox }) { stages.randomElement()?.world.visitFox(rest:Int.random(in:0..<3)==0) }
+                nextFox=Double.random(in:120...240)
+            }
+            nextVisitor-=elapsed
+            if nextVisitor<=0 {
+                if Bool.random() { stages.randomElement()?.world.trigger(.santaCrash) }
+                nextVisitor=Double.random(in:3600...7200)
+            }
+        }
+        if power.on && look.flag("railway") {
+            nextEncounter-=elapsed
+            plowCooldown-=elapsed
+            if stages.allSatisfy({ $0.rail.availableForEncounter }) {
+                if snowEnabled && front.snow.storm>0.85 && plowCooldown<=0 {
+                    for s in stages { s.rail.trigger(.plow) }
+                    plowCooldown=900
+                } else if nextEncounter<=0 && stages.first?.rail.readyForCrash==true {
+                    let roll=Double.random(in:0...1)
+                    var event:DesktopEvent?
+                    if roll<0.05 { event = .goldTrain }
+                    else if roll<0.15 { event = .robbers }
+                    else if roll<0.52 { event = .fallenTree }
+                    if let event { for s in stages { s.rail.trigger(event) } }
+                    nextEncounter=Double.random(in:900...1800)
+                }
+            }
+            nextCrash-=elapsed
+            nextBreakdown-=elapsed
+            if crashRequested || (nextCrash<=0 && stages.first?.rail.readyForCrash == true) {
+                derail()
+            } else if nextBreakdown<=0 && nextCrash>60 && !stages.isEmpty && stages.allSatisfy({ $0.rail.canBreakDown }) {
+                for stage in stages { stage.rail.breakDown() }
+                nextBreakdown=Double.random(in:2700...4500)
+            }
+        }
         let toolActive = power.on && snowEnabled && (!snowSettings.holdShift || shift) && snowSettings.tool != .off
         let pointer = eraserEnabled && power.on && power.retraction == 0 && power.warmth == 1 ? cursor : nil
+        // Both copies of a spanning railway need the cursor height on its actual display.
+        var heating=false
+        var wagonJet:(FlameJet,CGRect)?
+        // Snapshot obstructions before either display advances or removes a snowman.
+        for stage in stages { stage.rail.snowmen.removeAll(keepingCapacity:true) }
+        for source in stages {
+            source.world.forEachSnowman { x in
+                for stage in stages where stage.rail.segments==source.rail.segments {
+                    stage.rail.snowmen.append(x-source.rail.frame.minX)
+                }
+            }
+        }
+        let cursorPanel=panels.first { $0.frame.contains(cursor) }
         for (panel,stage) in zip(panels,stages) {
             let frame = panel.frame
+            stage.rail.trackPointer=nil
+            if power.on,let host=cursorPanel,host.frame.maxY>frame.minY,host.frame.minY<frame.maxY {
+                stage.rail.trackPointer=CGPoint(x:cursor.x-frame.minX-stage.rail.frame.minX,
+                                                y:cursor.y-host.frame.minY)
+            }
             func local(_ p:CGPoint) -> CGPoint { CGPoint(x:p.x-frame.minX,y:p.y-frame.minY) }
             let overFire = frame.contains(cursor) && stage.hearth.containsFire(local(cursor))
             let active = overFire ? power.on && shift : toolActive
@@ -404,25 +522,109 @@ final class Controller: NSObject, NSApplicationDelegate {
                 view.electricity = power.warmth
                 stage.fadeScenery(1-power.slide)
             }
+            if snowEnabled {
+                let offset=front.frontDelay(x:stage.rail.frame.minX,width:stage.rail.bounds.width,screen:frame.width)
+                var localWeather=offset==0 ? front:DesktopWeather(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart)
+                if preview.gust>0 { localWeather.snow.values[3]+=220*sin(preview.gust*Double.pi/6) }
+                stage.weather=localWeather
+                if stage.rail.hasStations {
+                    stage.forecast.update(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart)
+                    stage.rail.forecastImage=stage.forecast.image
+                }
+            } else { stage.weather=nil;stage.rail.forecastImage=nil }
+            stage.globes.track(power.on && panel === cursorPanel ? local(cursor):nil,now:now)
+            stage.world.observe(pointer:power.on && !toolActive && panel === cursorPanel ? local(cursor):nil)
             stage.frame(elapsed,pointer:touch,prior:start)
+            if let position=stage.rail.plowPosition {
+                stage.snow.plow(at:position+stage.rail.frame.minX,direction:stage.rail.plowDirection)
+            }
+            if let touch,toolActive,!overFire,snowSettings.tool == .flamethrower {
+                let jet=FlameJet(origin:touch,radius:snowSettings.values[5])
+                heating=stage.rail.hitByFlame(jet,within:stage.bounds)
+                let x = -stage.rail.frame.minX
+                wagonJet=(FlameJet(origin:CGPoint(x:touch.x+x,y:touch.y),radius:jet.radius),
+                          stage.bounds.offsetBy(dx:x,dy:0))
+                stage.world.flame(jet,dt:elapsed)
+            }
             if erasing || changedPower || changedEdge { view.redrawBorder() }
         }
+        if let (jet,screen)=wagonJet {
+            for stage in stages where stage.rail.trackPointer != nil {
+                stage.rail.heatWagons(jet,dt:elapsed,screen:screen)
+            }
+        }
+        // Apply the visible hit to both copies of a spanning locomotive.
+        var explode=false
+        for stage in stages where heating || stage.rail.engineHeat>0 {
+            let rail=stage.rail
+            rail.heatEngine(elapsed,heating:heating && rail.trackPointer != nil)
+            if rail.engineHeat>=1 { explode=true }
+        }
+        if explode { derail(overheatedOnly:true) }
         previousPointer = pointer
         lastSnowPointer = toolActive ? cursor : nil
     }
 
+    private var desktopFrames=[CGRect]()
+    @objc private func dockChanged() {
+        updateDock(NSScreen.screens)
+    }
+    private func updateDock(_ screens:[NSScreen]) {
+        guard look.flag("railway") else { return }
+        guard screens.contains(where:{ $0.visibleFrame.minY-$0.frame.minY>4 }) else {
+            for stage in stages { stage.rail.docks=[] }
+            return
+        }
+        // The Dock window covers a whole display. Estimate the centered icon strip without Accessibility access.
+        let defaults=UserDefaults.standard.persistentDomain(forName:"com.apple.dock") ?? [:]
+        let apps=defaults["persistent-apps"] as? [[String:Any]] ?? []
+        let pinned=Set(apps.compactMap { ($0["tile-data"] as? Object)?["bundle-identifier"] as? String })
+        let running=NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        let extra=Set(running.compactMap(\.bundleIdentifier)).subtracting(pinned).count
+        let folders=(defaults["persistent-others"] as? [Any])?.count ?? 0
+        let recent=(defaults["recent-apps"] as? [Any])?.count ?? 0
+        let count=apps.count+extra+folders+recent+1
+        for (stage,screen) in zip(stages,screens) {
+            let origin=screen.frame.minX+stage.rail.frame.minX
+            stage.rail.docks=screens.compactMap { other -> CGRect? in
+                let frame=other.frame
+                let height=other.visibleFrame.minY-frame.minY
+                guard height>4,frame.maxY>screen.frame.minY,frame.minY<screen.frame.maxY else { return nil }
+                let tile=min(CGFloat((defaults["tilesize"] as? NSNumber)?.doubleValue ?? 48),height-6)
+                let width=min(frame.width,CGFloat(count)*(tile+7)+42)
+                return CGRect(x:frame.midX-origin-width/2,y:0,width:width,height:height)
+            }
+        }
+    }
+
     @objc func rebuild() {
+        let screens=NSScreen.screens
+        let frames=screens.map { $0.frame }
+        if !testMode && frames == desktopFrames {
+            updateDock(screens)
+            return
+        }
+        desktopFrames=frames
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll(); stages.removeAll()
-        for screen in NSScreen.screens {
+        for screen in screens {
             var frame = screen.frame
             frame.size.height = min(screen.frame.maxY,screen.visibleFrame.maxY)-frame.minY
             if testMode { frame = NSRect(x:20,y:20,width:900,height:420) }
             let panel = Overlay(contentRect:frame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
             panel.ignoresMouseEvents = true; panel.hidesOnDeactivate = false; panel.level = .floating
+            panel.animationBehavior = .none
             panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
+            if #available(macOS 13.0,*) { panel.collectionBehavior.insert(.canJoinAllApplications) }
             let stage = HolidayStage(frame:NSRect(origin:.zero,size:frame.size),desktop:true)
+            if !testMode {
+                stage.rail.frame=Self.railFrame(screen.frame,in:frames)
+                let origin=screen.frame.minX+stage.rail.frame.minX
+                stage.rail.segments=frames.filter { $0.maxY>frame.minY && $0.minY<frame.maxY }
+                    .map { $0.offsetBy(dx:-origin,dy:0) }.sorted { $0.minX<$1.minX }
+                stage.globes.configure(size:frame.size,seed:Int(frame.minX))
+            }
             stage.apply(look)
             stage.lights.switchSlide = power.slide
             stage.lights.electricity = power.warmth
@@ -433,7 +635,68 @@ final class Controller: NSObject, NSApplicationDelegate {
             if !power.stowed && !testMode { panel.orderFrontRegardless() }
             if testMode { break }
         }
+        if !testMode { updateDock(screens) }
     }
+    // Each panel clips its portion of the same track. Keep vertically stacked displays independent.
+    static func railFrame(_ screen:CGRect,in screens:[CGRect])->CGRect {
+        let row=screens.filter { $0.maxY>screen.minY && $0.minY<screen.maxY }
+        let left=row.map(\.minX).min() ?? screen.minX
+        let right=row.map(\.maxX).max() ?? screen.maxX
+        return CGRect(x:left-screen.minX,y:0,width:right-left,height:row.map(\.height).min() ?? screen.height)
+    }
+
+    @objc private func toggleWeather(_ sender:NSButton) {
+        dynamicWeather=sender.state == .on
+        UserDefaults.standard.set(dynamicWeather,forKey:"dynamicWeather")
+        if !dynamicWeather { blizzardStart=nil }
+    }
+    @objc private func triggerEvent(_ sender:NSButton) {
+        guard let event=DesktopEvent(rawValue:sender.tag),power.on,event.available(look) else { return }
+        preferences.performClose(sender)
+        switch event {
+        case .blizzard: blizzardStart=Date.timeIntervalSinceReferenceDate-6
+        case .crash:
+            guard !stages.contains(where:{ $0.rail.crashing }) else { return }
+            crashRequested=true
+            derail()
+        case .story:
+            let host=panels.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            guard stages.indices.contains(host) else { return }
+            let source=stages[host]
+            let x=source.bounds.midX-source.rail.frame.minX
+            for stage in stages where stage.rail.segments==source.rail.segments {
+                stage.rail.trigger(.story,storyX:x)
+            }
+        case .train,.passengers,.breakdown,.conductor,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain:
+            for stage in stages { stage.rail.trigger(event) }
+            if event == .plow { plowCooldown=900 }
+            if event == .breakdown { nextBreakdown=Double.random(in:2700...4500) }
+        case .avalanche:
+            for stage in stages { stage.snow.avalanche();stage.world.trigger(event) }
+        case .snowball,.lightning,.fox,.snowmen,.santaCrash,.yeti,.ufo,.penguin:
+            if event == .fox && stages.contains(where:{ $0.world.hasFox }) { return }
+            let host=panels.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            if stages.indices.contains(host) { stages[host].world.trigger(event) }
+        default: preview.show(event,on:stages)
+        }
+    }
+    private func derail(overheatedOnly:Bool=false) {
+        guard stages.contains(where:{ $0.rail.impactCar != nil }) else { return }
+        crashRequested=false
+        for stage in stages {
+            if overheatedOnly && stage.rail.engineHeat<1 { continue }
+            guard let impact=stage.rail.derail() else { continue }
+            let local=impact.x+stage.rail.frame.minX
+            stage.snow.blast(at:local)
+            stage.globes.shake(near:local)
+            let point=CGPoint(x:local,y:impact.y)
+            stage.world.impact(at:point,power:overheatedOnly ? 1.25:1)
+            stage.village.impact(at:point,radius:overheatedOnly ? 330:250)
+            stage.lights.damage(near:point,radius:overheatedOnly ? 300:235)
+        }
+        nextCrash=Double.random(in:1800...3600)
+    }
+
     @objc private func selectTheme(_ sender:NSButton) {
         edit(["lightsTheme":sender.title,"bulbPalette":[String](),"cordColor":"","snowColor":"","skyTop":"","skyBottom":""])
     }

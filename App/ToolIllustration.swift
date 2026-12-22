@@ -58,6 +58,16 @@ enum ToolIllustration {
                     p.line([(2,11),(5,9)],snow,1.6)
                     p.line([(4,4),(9,2)],snow,1.6)
                 }
+            case .flamethrower:
+                p.line([(9,9),(29,20),(39,21)],navy,9)
+                p.line([(9,9),(29,20)],gold,4)
+                p.line([(31,20),(35,11)],navy,6)
+                p.rect(22,21,18,22,navy,6)
+                p.rect(24,23,14,18,berry,4)
+                p.rect(24,29,14,5,gold)
+                p.line([(5,15),(12,4)],navy,5)
+                p.glow(5,6,9,berry)
+                p.dot(5,6,3,gold)
             case .melt:
                 p.glow(10,11,14,p.rgb(0xFF6622,0.95))
                 p.line([(31,31),(40,40)],navy,8)

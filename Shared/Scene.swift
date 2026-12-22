@@ -63,8 +63,26 @@ final class SnowCanvas: NSView {
     let weather=CrystalLayer()
     let grove = NSView(frame:.zero)
     var model: SnowField { field }
+    func scatterSnowball(at point:CGPoint) { field.scatterSnowball(at:point) }
     func clearSnow() { field.clear();hillside.boughs.clear(); elapsedBank = 1 }
+    func blast(at x:CGFloat) {
+        field.blast(at:x,radius:245)
+        hillside.boughs.shake(near:x)
+        hillside.impact(at:x,radius:245)
+        elapsedBank=1
+    }
+    func avalanche(at x:CGFloat? = nil) {
+        field.avalanche(at:x)
+        hillside.boughs.jostle()
+        elapsedBank=1
+    }
+    func plow(at x:CGFloat,direction:CGFloat) {
+        guard x>=0,x<bounds.width,!field.heights.isEmpty else { return }
+        field.clearTrack(at:x,direction:direction)
+        elapsedBank=1
+    }
     private var field = SnowField()
+    private let fire = (0..<3).map { _ in CAShapeLayer() }
     private let bank = CAShapeLayer()
     private let shades = (0..<3).map { _ in CAShapeLayer() }
     private let flakes = [CAShapeLayer(), CAShapeLayer()]
@@ -80,7 +98,7 @@ final class SnowCanvas: NSView {
         grove.layer?.addSublayer(hillside.background)
         ([bank] + shades).forEach { layer?.addSublayer($0) }
         layer?.addSublayer(hillside.foreground)
-        ([weather.streaks]+grit+flakes+[weather.crystals]).forEach { layer?.addSublayer($0) }
+        ([weather.streaks]+grit+flakes+[weather.crystals]+fire).forEach { layer?.addSublayer($0) }
         updateColors()
     }
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -106,7 +124,7 @@ final class SnowCanvas: NSView {
         geometry = .zero
         elapsedBank = 1
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        ([bank] + shades + grit + flakes).forEach { $0.path = nil }
+        ([bank] + shades + grit + flakes + fire).forEach { $0.path = nil }
         CATransaction.commit()
     }
     func step(_ dt: Double, settings: SnowSettings, pointer:CGPoint? = nil, prior:CGPoint? = nil) {
@@ -123,6 +141,11 @@ final class SnowCanvas: NSView {
             elapsedBank = 1
         }
         field.tick(dt, settings: settings, pointer:pointer, prior:prior,boughs:hillside.boughs)
+        if settings.tool == .flamethrower,let pointer {
+            FlameJet(origin:pointer,radius:settings.values[5]).draw(fire,time:field.clock)
+        } else if fire[0].path != nil {
+            fire.forEach { $0.path=nil }
+        }
         hillside.update(field:field,configuration:settings)
         if !field.airborne.isEmpty {
             let dust = (0..<3).map { _ in CGMutablePath() }
@@ -143,7 +166,7 @@ final class SnowCanvas: NSView {
             return
         }
         let drift = CGMutablePath()
-        let texture = (0..<3).map { _ in CGMutablePath() }
+        var texture = [[CGRect]](repeating:[],count:3)
         let c = SnowField.cell
         var x = 0
         while x < field.heights.count {
@@ -158,11 +181,15 @@ final class SnowCanvas: NSView {
             for y in max(0, h-3)..<h {
                 let shade = Int(field.shade(i,y))-1
                 guard texture.indices.contains(shade) else { continue }
-                texture[shade].addRect(CGRect(x: CGFloat(i)*c+0.18, y: CGFloat(y)*c+0.2, width: c-0.32, height: c-0.34))
+                texture[shade].append(CGRect(x: CGFloat(i)*c+0.18, y: CGFloat(y)*c+0.2, width: c-0.32, height: c-0.34))
             }
         }
         bank.path = drift
-        for i in 0..<3 { shades[i].path = texture[i] }
+        for i in 0..<3 {
+            let path=CGMutablePath()
+            if !texture[i].isEmpty { path.addRects(texture[i]) }
+            shades[i].path=path
+        }
     }
 }
 
@@ -184,6 +211,10 @@ final class HolidayStage: NSView {
     let desktop: Bool
     #if !SAVER
     let tool = ToolIndicator()
+    let world=LivingWorld()
+    let globes=SnowGlobes()
+    var forecast=StationForecast()
+    var weather:DesktopWeather?
     override func resetCursorRects() {
         super.resetCursorRects()
         guard !desktop, let cursor = tool.cursor, !visibleRect.isEmpty else { return }
@@ -221,6 +252,13 @@ final class HolidayStage: NSView {
         if !desktop { addSubview(night) }
         addSubview(northern)
         lights.wantsLayer = true
+        #if !SAVER
+        if desktop {
+            rail.festive=true
+            globes.frame=bounds
+            addSubview(globes)
+        }
+        #endif
         addSubview(snow.grove)
         addSubview(village)
         #if SAVER
@@ -230,6 +268,9 @@ final class HolidayStage: NSView {
         #endif
         addSubview(sleigh)
         addSubview(snow)
+        #if !SAVER
+        if desktop { world.frame=bounds;addSubview(world) }
+        #endif
         addSubview(village.street)
         addSubview(rail)
         addSubview(theatre)
@@ -244,6 +285,10 @@ final class HolidayStage: NSView {
     func fadeScenery(_ opacity:CGFloat) {
         northern.fade(to:opacity)
         rail.alphaValue=opacity
+        #if !SAVER
+        globes.alphaValue=opacity
+        world.alphaValue=opacity
+        #endif
         village.alphaValue = opacity
         village.street.alphaValue = opacity
         sleigh.alphaValue = opacity
@@ -262,6 +307,9 @@ final class HolidayStage: NSView {
         theatre.apply(next)
         if !desktop { night.look = next }
         snow.look = next
+        #if !SAVER
+        if desktop { world.apply(next) }
+        #endif
         snowSettings = next.snow
         #if SAVER
         snowSettings.tool = .off
@@ -278,6 +326,9 @@ final class HolidayStage: NSView {
         phase = 0
         sinceLight = 1
         snow.reset()
+        #if !SAVER
+        world.reset()
+        #endif
         northern.reset()
         rail.reset()
         hearth.reset()
@@ -288,14 +339,27 @@ final class HolidayStage: NSView {
     }
     func frame(_ dt: Double, pointer raw: CGPoint? = nil, prior previous: CGPoint? = nil) {
         northern.step(dt)
-        rail.step(dt)
+        rail.step(dt,snow:snow.model)
         hearth.step(dt,pointer:raw)
         let pointer: CGPoint? = hearth.poking ? nil : raw
         let prior: CGPoint? = hearth.containsFire(previous) ? nil : previous
         #if !SAVER
         indicate(pointer)
         #endif
-        if !snow.isHidden { snow.step(dt,settings:snowSettings,pointer:pointer,prior:prior) }
+        var conditions=snowSettings
+        #if !SAVER
+        if let weather { conditions=weather.snow }
+        #endif
+        if !snow.isHidden { snow.step(dt,settings:conditions,pointer:pointer,prior:prior) }
+        #if !SAVER
+        if desktop {
+            world.step(dt,snow:snow,rail:rail,lights:lights,weather:conditions,toolPointer:pointer)
+            village.liveWind=conditions.values[3]
+            village.daylight=world.daylight
+            lights.stepDamage(dt)
+            globes.step(dt,field:snow.isHidden ? nil:snow.model,storm:snow.isHidden ? 0:conditions.storm)
+        }
+        #endif
         village.step(dt) { x in
             snow.isHidden || snow.model.heights.isEmpty ? 0 : snow.model.surface(x)
         }

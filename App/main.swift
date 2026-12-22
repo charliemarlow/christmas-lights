@@ -154,6 +154,15 @@ if CommandLine.arguments.contains("--self-test") {
     snow.clear()
     for x in (center-40)...(center+40) { for _ in 0..<10 { _ = snow.add(2,to:x,cap:48) } }
     let baseline = snow.mass
+    var avalanche=SnowField()
+    avalanche.layout(CGSize(width:480,height:300))
+    let peak=avalanche.column(240)
+    for x in (peak-8)...(peak+8) {
+        for _ in 0..<(28-abs(x-peak)*2) { _=avalanche.add(2,to:x,cap:SnowField.rows) }
+    }
+    let avalancheMass=avalanche.mass,profile=avalanche.heights
+    avalanche.avalanche(at:240)
+    precondition(avalanche.mass==avalancheMass && avalanche.heights != profile)
     for tool in [SnowTool.shovel,.blower,.broom,.melt] {
         var copy = snow
         copy.work(tool,at:CGPoint(x:270,y:24),from:CGPoint(x:210,y:24),radius:45,dt:0.06)

@@ -3,7 +3,7 @@ import AppKit
 // Window occupants belong to the station. Only seats and tickets change with each train.
 final class StationPassengers {
     private struct Transfer {
-        let window,seat,walker:CALayer
+        let origin,seat,walker:CALayer
         let boarding:Bool
         let slot:Int
     }
@@ -11,12 +11,26 @@ final class StationPassengers {
     private var seats=[CALayer]()
     private var walkers=[CALayer]()
     private var transfers=[Transfer]()
-    private var queue=[CALayer]()
+    private var waitingAt:Int?
+    private var waitingSince=0.0
+    private var nextVisit=0.0
+    private lazy var commuter:CALayer = {
+        let person=sprite(0,"Commuter")
+        person.zPosition=6
+        let wrist=CALayer()
+        wrist.bounds=CGRect(x:0,y:0,width:13,height:6)
+        wrist.anchorPoint=CGPoint(x:0,y:0.5)
+        wrist.position=CGPoint(x:9,y:12)
+        wrist.contents=Self.watch
+        person.addSublayer(wrist)
+        return person
+    }()
     private var time=0.0
     private var current:Int?
     private var story:PlatformStory?
     private var seed=0
     private var demo=false
+    private var storyAt:Int?
     var hasCoach:Bool { !seats.isEmpty }
 
     private func sprite(_ slot:Int,_ name:String)->CALayer {
@@ -30,18 +44,10 @@ final class StationPassengers {
     }
 
     func mount(_ depots:[CALayer],scale:Double,seed:Int) {
-        queue.removeAll()
+        if nextVisit==0 { scheduleVisit(seed) }
+        commuter.isHidden=true
+        depots.first?.superlayer?.addSublayer(commuter)
         for (i,depot) in depots.enumerated() {
-            let person=sprite(i%2,"Commuter")
-            person.zPosition=6
-            let wrist=CALayer()
-            wrist.bounds=CGRect(x:0,y:0,width:13,height:6)
-            wrist.anchorPoint=CGPoint(x:0,y:0.5)
-            wrist.position=CGPoint(x:9,y:12)
-            wrist.contents=Self.watch
-            person.addSublayer(wrist)
-            depot.superlayer?.addSublayer(person)
-            queue.append(person)
             if i==windows.count {
                 var rng=WinterRandom(seed+i*71)
                 let hour=Calendar.autoupdatingCurrent.component(.hour,from:Date())
@@ -66,21 +72,39 @@ final class StationPassengers {
         p.line([(10,3),(11,4)],p.rgb(0x1B2740),1)
     }
 
-    func updateQueue(_ dt:Double,depots:[CALayer],rail:RailRoute,rush:Bool,blocked:Double,closed:some Collection<Int>) {
+    private func scheduleVisit(_ seed:Int) {
+        var rng=WinterRandom(seed+327)
+        nextVisit=time+rng.range(600,900)
+        waitingAt=nil
+    }
+
+    func updateCommuter(_ dt:Double,elapsed:Double,plan:TrainRun,rail:RailRoute,closed:some Collection<Int>) {
         time+=dt
-        for (i,person) in queue.enumerated() where depots.indices.contains(i) {
-            let t=(time+Double(i)*14).truncatingRemainder(dividingBy:42)
-            let waiting=blocked>0.3
-            person.isHidden=closed.contains(i) || (!waiting && (!rush || t>29))
-            guard !person.isHidden else { continue }
-            let walk=waiting ? 1:min(1,t/4,(29-t)/4)
-            let x=depots[i].position.x-(30+95*(1-walk))*rail.scale
-            let f=sin(time*(waiting ? 8:3))
-            person.position=CGPoint(x:x,y:rail.point(x).y+3+(walk<1 ? abs(f)*3:0))
-            person.opacity=Float(min(1,walk*5))
-            person.setAffineTransform(CGAffineTransform(scaleX:rail.scale,y:rail.scale).rotated(by:f*0.09))
-            person.sublayers?.first?.setAffineTransform(CGAffineTransform(rotationAngle:f*0.85))
+        if waitingAt==nil, time>=nextVisit, hasCoach, !demo, current==nil, seats.contains(where:{ $0.isHidden }) {
+            for index in plan.stopsAt.indices {
+                let platform=plan.direction>0 ? index:plan.stopsAt.count-1-index
+                let until=plan.arrivalTime(at:index)-elapsed
+                guard until>4,until<=10,!closed.contains(platform),!plan.skipped.contains(index) else { continue }
+                waitingAt=platform
+                waitingSince=time
+                break
+            }
         }
+        guard let i=waitingAt,rail.platforms.indices.contains(i),!closed.contains(i) else {
+            commuter.isHidden=true
+            return
+        }
+        if current==i && transfers.contains(where:{ $0.origin===commuter }) { return }
+        commuter.isHidden=false
+        let age=time-waitingSince
+        let walk=min(1,age/4)
+        let x=rail.platforms[i]-(30+95*(1-walk))*rail.scale
+        let stride=sin(age*7)
+        commuter.position=CGPoint(x:x,y:rail.point(x).y+3+(walk<1 ? abs(stride)*3:0))
+        commuter.opacity=Float(min(1,walk*5))
+        commuter.setAffineTransform(CGAffineTransform(scaleX:rail.scale,y:rail.scale).rotated(by:walk<1 ? stride*0.09:0))
+        let check=max(0,sin((age-4)*1.3))
+        commuter.sublayers?.first?.setAffineTransform(CGAffineTransform(rotationAngle:walk<1 ? -1.2:check*1.7-1.2))
     }
 
     func registerSeats(_ heat:WagonHeat) {
@@ -98,11 +122,16 @@ final class StationPassengers {
         }
     }
 
+    private func boarded(_ transfer:Transfer) {
+        if transfer.origin===commuter && waitingAt != nil { scheduleVisit(seed) }
+    }
+
     func evacuate(_ seat:CALayer) {
         guard let index=transfers.firstIndex(where:{ $0.seat===seat }) else { return }
         let transfer=transfers.remove(at:index)
         transfer.walker.isHidden=true
-        transfer.window.isHidden=true
+        transfer.origin.isHidden=true
+        boarded(transfer)
         stopStory()
     }
 
@@ -115,7 +144,7 @@ final class StationPassengers {
         stopStory()
         // An interruption returns anyone still walking to their starting point.
         for v in transfers where !v.walker.isHidden {
-            v.window.isHidden = !v.boarding
+            v.origin.isHidden = !v.boarding
         }
         for layer in seats+walkers { layer.removeFromSuperlayer() }
         seats.removeAll()
@@ -124,19 +153,20 @@ final class StationPassengers {
         current=nil
     }
 
-    func load(scene:CALayer,depots:[CALayer],coach:CALayer?,plan:TrainRun,seed:Int,demo:Bool,rebuilding:Bool) {
+    func load(scene:CALayer,depots:[CALayer],coach:CALayer?,plan:TrainRun,seed:Int,demo:Bool,rebuilding:Bool,storyAt:Int?=nil) {
         if !rebuilding { endTrip() }
         guard let coach else { return }
         if seats.isEmpty {
             self.seed=seed
             self.demo=demo
+            self.storyAt=storyAt
             var rng=WinterRandom(seed)
             for slot in 0..<2 {
                 let seat=sprite(slot,"Coach passenger")
                 seat.position=CGPoint(x:26+Double(slot)*34,y:24)
                 seat.setAffineTransform(CGAffineTransform(scaleX:0.37,y:0.37))
                 if demo && !depots.isEmpty {
-                    let first=plan.direction>0 ? 0:depots.count-1
+                    let first=storyAt ?? (plan.direction>0 ? 0:depots.count-1)
                     seat.isHidden = !windows[first][slot].isHidden
                 } else {
                     seat.isHidden=rng.next()>=0.35
@@ -154,10 +184,20 @@ final class StationPassengers {
     private func arrive(_ platform:Int) {
         current=platform
         var rng=WinterRandom(seed+platform*113+19)
+        var ready=waitingAt==platform && time-waitingSince>=4
         for slot in seats.indices {
-            let seat=seats[slot],window=windows[platform][slot]
-            guard seat.isHidden != window.isHidden, demo || rng.next()<0.8 else { continue }
-            transfers.append(Transfer(window:window,seat:seat,walker:walkers[slot],boarding:seat.isHidden,slot:slot))
+            let seat=seats[slot],walker=walkers[slot]
+            var origin=windows[platform][slot]
+            if ready && seat.isHidden {
+                origin=commuter
+                ready=false
+            } else {
+                guard seat.isHidden != origin.isHidden, demo || rng.next()<0.8 else { continue }
+            }
+            walker.contents=seat.isHidden ? origin.contents:seat.contents
+            if seat.isHidden { seat.contents=walker.contents }
+            else { origin.contents=walker.contents }
+            transfers.append(Transfer(origin:origin,seat:seat,walker:walker,boarding:seat.isHidden,slot:slot))
         }
     }
 
@@ -168,7 +208,8 @@ final class StationPassengers {
                 stopStory()
                 for v in transfers {
                     v.walker.isHidden=true
-                    v.window.isHidden=v.boarding
+                    v.origin.isHidden=v.boarding
+                    boarded(v)
                     v.seat.isHidden = !v.boarding
                 }
                 transfers.removeAll(keepingCapacity:true)
@@ -182,7 +223,8 @@ final class StationPassengers {
             arrive(platform)
             story=PlatformStory(seed:seed+platform*113,dwell:plan.departure-plan.arrival,
                                 boarding:transfers.first { $0.boarding }?.walker,
-                                arriving:transfers.first { !$0.boarding }?.walker)
+                                arriving:transfers.first { !$0.boarding }?.walker,forced:storyAt==platform)
+            storyAt=nil
         }
         let fraction=(elapsed-plan.arrivalTime(at:index))/(plan.departure-plan.arrival)
         for (slot,person) in windows[platform].enumerated() where !person.isHidden {
@@ -199,24 +241,26 @@ final class StationPassengers {
                 progress=max(0,min(1,(fraction-0.2*Double(v.slot))/0.78))
             }
             let t=v.boarding ? progress:1-progress
-            v.window.isHidden=t>0
+            v.origin.isHidden=t>0
             v.seat.isHidden=t<1
+            if t>=1 { boarded(v) }
             v.walker.isHidden=t<=0 || t>=1
             guard !v.walker.isHidden else { continue }
             let z=plan.scale
-            let start=rail.distance(at:rail.platforms[platform])
+            let fromPlatform=v.origin===commuter
+            let start=rail.distance(at:fromPlatform ? v.origin.position.x:rail.platforms[platform])
             let door=plan.distance(1,at:now)-plan.direction*28*z
             let walk=max(0,min(1,(t-0.18)/0.64))
             let point=rail.sample(start+(door-start)*walk).point
             var foot=CGPoint(x:point.x,y:point.y+(3+abs(sin(8*Double.pi*walk))*2)*z)
             var size=z
             if t<0.18 || t>0.82 {
-                let endpoint=t<0.18 ? v.window:v.seat
+                let endpoint=t<0.18 ? v.origin:v.seat
                 let inside=endpoint.convert(CGPoint(x:9,y:0),to:v.walker.superlayer)
                 let blend=max(0,1-min(t,1-t)/0.18)
                 foot.x+=(inside.x-foot.x)*blend
                 foot.y+=(inside.y-foot.y)*blend
-                size*=1-blend*(t<0.18 ? 0.38:0.63)
+                if !fromPlatform || t>0.82 { size*=1-blend*(t<0.18 ? 0.38:0.63) }
             }
             if story != nil {
                 let side:Double=v.slot==0 ? -1:1

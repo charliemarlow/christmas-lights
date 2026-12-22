@@ -10,6 +10,8 @@ enum DesktopChecks {
         try checkHeat(rails)
         try checkCrashes(rails)
         try checkPassengers(look)
+        try checkCommuter(look)
+        try checkStoryEvent(look)
         try checkWagons(look)
         try checkRepairs(look)
         try checkBreakdown(look)
@@ -239,6 +241,62 @@ enum DesktopChecks {
         print("PASS station occupants persist through cargo changes, Dock updates and crash recovery")
     }
 
+    private static func checkCommuter(_ look:Look) throws {
+        let route=RailRoute(CGSize(width:1440,height:900),look)
+        let plan=TrainRun(route,look,trip:0),passengers=StationPassengers()
+        let scene=CALayer(),depot=CALayer(),coach=CALayer()
+        scene.addSublayer(depot)
+        scene.addSublayer(coach)
+        depot.position=route.point(route.platforms[0])
+        passengers.mount([depot],scale:route.scale,seed:12)
+        let person=scene.sublayers!.first { $0.name=="Commuter" }!
+        func wait(_ dt:Double) {
+            passengers.updateCommuter(dt,elapsed:plan.arrival-6,plan:plan,rail:route,closed:[])
+        }
+        func stop(_ t:Double) {
+            passengers.step(plan.pose(t),elapsed:t,plan:plan,rail:route,closed:[])
+        }
+        passengers.load(scene:scene,depots:[depot],coach:coach,plan:plan,seed:3,demo:false,rebuilding:false)
+        for seat in coach.sublayers! { seat.isHidden=true }
+        wait(590)
+        try expect(person.isHidden)
+        wait(311)
+        wait(5)
+        let platform=person.position.x
+        wait(70)
+        try expect(!person.isHidden && person.position.x==platform && person.opacity==1)
+        for full in [true,false] {
+            passengers.load(scene:scene,depots:[depot],coach:coach,plan:plan,seed:3,demo:false,rebuilding:false)
+            let seats=coach.sublayers!
+            for seat in seats { seat.isHidden = !full }
+            stop((plan.arrival+plan.departure)/2)
+            try expect(person.isHidden != full)
+            stop(plan.departure+0.1)
+            wait(1)
+            try expect(person.isHidden != full)
+            if !full { try expect(!seats[0].isHidden && (seats[0].contents as AnyObject?) === (person.contents as AnyObject?)) }
+        }
+        wait(590)
+        try expect(person.isHidden)
+        print("PASS rare commuter waits through a full train, boards an open seat and stays away")
+    }
+
+    private static func checkStoryEvent(_ look:Look) throws {
+        let rails=makeRails(look)
+        for x in [2800.0,960.0] {
+            for rail in rails { rail.trigger(.story,storyX:x) }
+            for _ in 0..<45 { for rail in rails { rail.step(0.1) } }
+            try expect(rails[0].centers==rails[1].centers)
+            for rail in rails {
+                let bubble=rail.layer!.sublayers!.first { $0.name=="Platform story" }
+                try expect(bubble?.isHidden==false && bubble?.opacity==1 && abs(bubble!.position.x-x)<500)
+            }
+            for _ in 0..<45 { for rail in rails { rail.step(0.1) } }
+            try expect(!rails[0].layer!.sublayers!.contains { $0.name=="Platform story" })
+        }
+        print("PASS on-demand stories play at the selected display and clear on departure")
+    }
+
     private static func checkWagons(_ look:Look) throws {
         let rails=makeRails(look)
         for rail in rails {
@@ -442,6 +500,8 @@ enum DesktopChecks {
             for _ in 0..<500 where burrow()==nil { step() }
             try expect(burrow() != nil)
             for _ in 0..<36 { step() }
+            for _ in 0..<59 { world.step(10,snow:snow,rail:rail,lights:lights,weather:weather) }
+            try expect(burrow() != nil)
             let x=fox.position.x
             let span=(x-rail.frame.minX)/rail.route!.spanWidth
             try expect(abs(span-floor(span)-0.5)<0.001 && fox.position.y<5)

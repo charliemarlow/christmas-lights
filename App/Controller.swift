@@ -232,7 +232,7 @@ final class Controller: NSObject, NSApplicationDelegate {
                                          target:self,action:#selector(showEventCategory(_:)))
         eventTabs.frame=NSRect(x:0,y:303,width:388,height:27);eventTabs.selectedSegment=0;events.addSubview(eventTabs)
         let groups:[[DesktopEvent]]=[
-            [.train,.passengers,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain],
+            [.train,.passengers,.story,.breakdown,.conductor,.crash,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain],
             [.blizzard,.gust,.lightning,.avalanche,.trees,.globes,.fox,.snowmen,.elves,.snowball],
             [.santa,.star,.aurora,.fire,.santaCrash,.yeti,.ufo,.penguin]
         ]
@@ -659,6 +659,14 @@ final class Controller: NSObject, NSApplicationDelegate {
             guard !stages.contains(where:{ $0.rail.crashing }) else { return }
             crashRequested=true
             derail()
+        case .story:
+            let host=panels.firstIndex { $0.frame.contains(NSEvent.mouseLocation) } ?? 0
+            guard stages.indices.contains(host) else { return }
+            let source=stages[host]
+            let x=source.bounds.midX-source.rail.frame.minX
+            for stage in stages where stage.rail.segments==source.rail.segments {
+                stage.rail.trigger(.story,storyX:x)
+            }
         case .train,.passengers,.breakdown,.conductor,.repairs,.deer,.plow,.fallenTree,.robbers,.goldTrain:
             for stage in stages { stage.rail.trigger(event) }
             if event == .plow { plowCooldown=900 }

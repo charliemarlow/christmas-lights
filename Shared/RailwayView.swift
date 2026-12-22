@@ -39,6 +39,7 @@ final class RailwayView:NSView {
     private var signs=[CALayer]()
     private var depots=[CALayer]()
     private let passengers=StationPassengers()
+    private var commuterService=false
     private let wagonHeat=WagonHeat()
     private var firstWagon:CGImage?
     private var manualHold=0.0
@@ -261,6 +262,8 @@ final class RailwayView:NSView {
             cars.append(Vehicle(body:group,axles:axles,rod:rod))
         }
         if festive {
+            let cargo=look.string("trainCargo")
+            commuterService=timetable.stops && timetable.cars>0 && (cargo=="Mixed" || cargo=="Passengers")
             passengers.mount(depots,scale:z,seed:Self.seed)
             loadFreight(rebuilding:previousRun != nil)
         }
@@ -271,7 +274,7 @@ final class RailwayView:NSView {
             }
         }
     }
-    private func loadFreight(demo:Bool=false,rebuilding:Bool=false) {
+    private func loadFreight(demo:Bool=false,rebuilding:Bool=false,storyAt:Int?=nil) {
         guard festive,let layer,let plan=run else { return }
         finishEncounter()
         coolEngine()
@@ -286,7 +289,7 @@ final class RailwayView:NSView {
             } else { cars[1].body.contents=firstWagon }
         }
         passengers.load(scene:layer,depots:depots,coach:coach ? cars[1].body:nil,
-                        plan:plan,seed:seed+37,demo:demo,rebuilding:rebuilding)
+                        plan:plan,seed:seed+37,demo:demo,rebuilding:rebuilding,storyAt:storyAt)
         wagonHeat.clear()
         passengers.registerSeats(wagonHeat)
         let cargo=look.string("trainCargo")
@@ -326,7 +329,7 @@ final class RailwayView:NSView {
         }
     }
     #if !SAVER
-    func trigger(_ event:DesktopEvent) {
+    func trigger(_ event:DesktopEvent,storyX:CGFloat?=nil) {
         guard !isHidden,wreck==nil else { return }
         step(0)
         guard let plan=run,let rail=route else { return }
@@ -350,7 +353,18 @@ final class RailwayView:NSView {
         manualHold=0
         pace=1
         blockedTime=0
-        if event == .train || event == .passengers {
+        if event == .story {
+            let target=storyX ?? rail.platforms[0]
+            let open=rail.platforms.indices.filter { repairs[$0]==nil }
+            guard let station=open.min(by:{ abs(rail.platforms[$0]-target)<abs(rail.platforms[$1]-target) }) else { return }
+            trip+=1
+            let preview=Look(look.values.merging(["stationWait":7.0]) { _,new in new })
+            let next=TrainRun(rail,preview,trip:trip)
+            run=next
+            let index=next.direction>0 ? station:next.stopsAt.count-1-station
+            elapsed=max(0,next.arrivalTime(at:index)-min(1.5,next.brake))
+            loadFreight(demo:true,storyAt:station)
+        } else if event == .train || event == .passengers {
             if elapsed>=plan.arrival { trip+=1 }
             let next=TrainRun(rail,look,trip:trip)
             run=next
@@ -787,7 +801,9 @@ final class RailwayView:NSView {
             }
         }
         wagonHeat.step(dt,rail:rail,direction:d,snow:snow,offset:frame.minX)
-        passengers.updateQueue(dt,depots:depots,rail:rail,rush:rushHour,blocked:blockedTime,closed:repairs.keys)
+        if commuterService {
+            passengers.updateCommuter(dt,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
+        }
         passengers.step(now,elapsed:elapsed,plan:plan,rail:rail,closed:repairs.keys)
         let smoking=breakdown?.smoking == true
         let puff=smoking ? EngineBreakdown.soot:trail

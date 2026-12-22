@@ -6,9 +6,9 @@ final class PlatformStory {
     private let second:CALayer?
     private var replied=false
 
-    init?(seed:Int,dwell:Double,boarding:CALayer?,arriving:CALayer?) {
+    init?(seed:Int,dwell:Double,boarding:CALayer?,arriving:CALayer?,forced:Bool=false) {
         var rng=WinterRandom(seed+829)
-        guard dwell>=3.5,rng.next()<0.22,let speaker=arriving ?? boarding else { return nil }
+        guard forced || (dwell>=3.5 && rng.next()<0.22),let speaker=arriving ?? boarding else { return nil }
         let line:String
         first=speaker
         if arriving != nil,let boarding,rng.next()<0.55 {

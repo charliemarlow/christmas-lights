@@ -5,7 +5,7 @@ final class FoxDen {
     let x: CGFloat
     private let scale: CGFloat
     private let hole = CALayer()
-    private let nap = Double.random(in: 35...75)
+    private let nap = Double.random(in: 600...900)
     private var elapsed = 0.0
     var entered: Bool { elapsed > 0 }
     private var emerging: Double?

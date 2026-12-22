@@ -5,6 +5,35 @@ enum SnowTool: String, CaseIterable {
     case off = "None", shovel = "Shovel", blower = "Leaf blower", broom = "Broom", melt = "Heat lamp", snowmaker = "Snowmaker", plow = "Plow"
     case flamethrower = "Flamethrower"
 }
+// Sample the whole swipe so a fast flick still catches flakes between frames.
+struct CursorGust {
+    private let start: CGPoint
+    private let delta: CGVector
+    private let lengthSquared: CGFloat
+    private let strength: CGFloat
+
+    init?(from start: CGPoint, to end: CGPoint, elapsed: Double) {
+        guard elapsed > 0, elapsed < 0.15 else { return nil }
+        let dx = end.x - start.x, dy = end.y - start.y
+        let distance = hypot(dx, dy)
+        let speed = distance / elapsed
+        guard speed > 450, distance < 600 else { return nil }
+        self.start = start
+        delta = CGVector(dx: dx, dy: dy)
+        lengthSquared = distance * distance
+        strength = min(1500, (speed - 450) * 0.9) / distance
+    }
+
+    func wind(at point: CGPoint) -> CGVector {
+        let x = point.x - start.x, y = point.y - start.y
+        let t = min(1, max(0, (x * delta.dx + y * delta.dy) / lengthSquared))
+        let dx = x - t * delta.dx, dy = y - t * delta.dy
+        let weight = max(0, 1 - (dx * dx + dy * dy) / (160 * 160))
+        let scale = strength * weight * weight
+        return CGVector(dx: delta.dx * scale, dy: delta.dy * scale)
+    }
+}
+
 struct SnowSettings {
     static let sliders: [(String,String,ClosedRange<Double>,Double)] = [
         ("Flurry density","snowDensity",0.25...3,1),
@@ -24,6 +53,7 @@ struct SnowSettings {
     var riderScale = 1.15
     var branchSnow=false, branchCapacity=6
     var branchCatch=0.82,branchShake=76.0,branchRecoil=1.0,spindrift=0.0
+    var cursorGust: CursorGust?
     var storm=0.0, sunshine=0.0
     var streaks=0.0,crystals=0.0,crystalScale=1.0
     var tool = SnowTool.shovel
@@ -38,7 +68,7 @@ struct SnowSettings {
 }
 
 struct SnowField {
-    struct Flake { var x:CGFloat, y:CGFloat, speed:CGFloat, radius:CGFloat, phase:CGFloat, drift:CGFloat, vx:CGFloat = 0 }
+    struct Flake { var x:CGFloat, y:CGFloat, speed:CGFloat, radius:CGFloat, phase:CGFloat, drift:CGFloat, vx:CGFloat = 0, lift:CGFloat = 0 }
     struct Grain { var x:CGFloat, y:CGFloat, vx:CGFloat, vy:CGFloat, shade:UInt8, life:CGFloat }
     static let cell:CGFloat = 2.5
     static let rows = 48
@@ -444,10 +474,12 @@ struct SnowField {
             let sway = f.drift + sin(time*(0.65+0.19*f.radius)+f.phase)*settings.flutter
             // Large flakes respond a little more slowly to a change of wind.
             let response = 1-exp(-dt*(6.5-1.7*f.radius))
-            f.vx += (ambient+sway-f.vx)*response
+            let gust = settings.cursorGust?.wind(at: previous) ?? .zero
+            f.vx += (ambient+sway+gust.dx-f.vx)*response
+            f.lift += (gust.dy-f.lift)*response
             f.x += f.vx*dt
             let terminal = f.speed*CGFloat(settings.values[1])*(1+0.065*sin(time*1.7+f.phase))
-            f.y -= terminal*dt
+            f.y += (f.lift-terminal)*dt
             f.x = (f.x.truncatingRemainder(dividingBy:size.width)+size.width).truncatingRemainder(dividingBy:size.width)
             let x = column(f.x)
             if forest?.capture(f,from:previous,at:time,settings:settings)==true {

@@ -31,6 +31,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     var theme: LightsTheme { look.theme }
     var themeRows = [NSButton]()
     var shapeRows = [NSButton]()
+    private var lastWindPointer: CGPoint?
     var lastSnowPointer: CGPoint?
     var postcard: Overlay?
     var postcardTimer: Timer?
@@ -424,7 +425,8 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     func tickDesktop(now:Double, cursor:CGPoint, shift:Bool) {
-        let elapsed = min(0.065,max(0,now-lastTick))
+        let interval = now-lastTick
+        let elapsed = min(0.065,max(0,interval))
         lastTick = now
         if now-lastRead >= 0.7 {
             lastRead = now
@@ -434,7 +436,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         let wasStowed = power.stowed
         let changedPower = power.step(elapsed)
         if power.stowed {
-            previousPointer = nil; lastSnowPointer = nil
+            previousPointer = nil; lastSnowPointer = nil; lastWindPointer = nil
             if !wasStowed {
                 panels.forEach { $0.orderOut(nil) }
                 for view in views {
@@ -529,6 +531,9 @@ final class Controller: NSObject, NSApplicationDelegate {
                 let offset=front.frontDelay(x:stage.rail.frame.minX,width:stage.rail.bounds.width,screen:frame.width)
                 var localWeather=offset==0 ? front:DesktopWeather(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart,sunStart:sunStart)
                 if preview.gust>0 { localWeather.snow.values[3]+=220*sin(preview.gust*Double.pi/6) }
+                if power.on, let previous=lastWindPointer {
+                    localWeather.snow.cursorGust=CursorGust(from:local(previous),to:local(cursor),elapsed:interval)
+                }
                 stage.weather=localWeather
                 if stage.rail.hasStations {
                     stage.forecast.update(snowSettings,time:weatherTime-offset,automatic:dynamicWeather,manualStart:blizzardStart,sunStart:sunStart)
@@ -565,6 +570,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if rail.engineHeat>=1 { explode=true }
         }
         if explode { derail(overheatedOnly:true) }
+        lastWindPointer = power.on && snowEnabled ? cursor : nil
         previousPointer = pointer
         lastSnowPointer = toolActive ? cursor : nil
     }
@@ -608,6 +614,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             updateDock(screens)
             return
         }
+        lastWindPointer = nil
         desktopFrames=frames
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll(); stages.removeAll()

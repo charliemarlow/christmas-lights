@@ -25,6 +25,7 @@ enum DesktopChecks {
         try checkSnowballFight(look)
         try checkIcicles(look)
         try checkLivingScene(look)
+        try checkCursorGust()
         try checkWeather(look,rails[0])
     }
 
@@ -726,6 +727,28 @@ enum DesktopChecks {
             try expect(item.animation(forKey:"drop") != nil && row[1].animation(forKey:"drop")==nil)
         }
         print("PASS cursor reversal drops only the shaken icicle on the upper edge and second display bridge")
+    }
+
+    private static func checkCursorGust() throws {
+        var settings=SnowSettings()
+        var calm=SnowField()
+        calm.layout(CGSize(width:1200,height:800))
+        calm.tick(0,settings:settings,pointer:nil,prior:nil)
+        let i=calm.flakes.firstIndex { (250...950).contains($0.x) && (300...500).contains($0.y) }!
+        let flake=calm.flakes[i]
+        let start=CGPoint(x:flake.x-180,y:flake.y-180)
+        let end=CGPoint(x:flake.x+180,y:flake.y+180)
+        try expect(CursorGust(from:start,to:CGPoint(x:start.x+4,y:start.y),elapsed:0.02)==nil)
+        var swept=calm
+        settings.cursorGust=CursorGust(from:start,to:end,elapsed:0.05)
+        swept.tick(0.05,settings:settings,pointer:nil,prior:nil)
+        settings.cursorGust=nil
+        calm.tick(0.05,settings:settings,pointer:nil,prior:nil)
+        try expect(swept.flakes[i].x>calm.flakes[i].x+5 && swept.flakes[i].y>flake.y)
+        try expect(swept.flakes.contains { $0.lift==0 })
+        for _ in 0..<40 { swept.tick(0.05,settings:settings,pointer:nil,prior:nil) }
+        try expect(swept.flakes[i].lift<1)
+        print("PASS fast swipe lifts nearby flakes along the path, then fades")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

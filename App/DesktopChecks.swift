@@ -22,6 +22,7 @@ enum DesktopChecks {
         try checkBuilders(look)
         try checkShoveling(look)
         try checkSnowballFight(look)
+        try checkIcicles(look)
         try checkLivingScene(look)
         try checkWeather(look,rails[0])
     }
@@ -650,6 +651,31 @@ enum DesktopChecks {
         step(aimed,40)
         try expect(elf.superlayer==nil && ball()==nil)
         print("PASS snowball contact, misdirected return, retry and aimed hit")
+    }
+
+    private static func checkIcicles(_ look:Look) throws {
+        let frame=CGRect(x:0,y:0,width:1800,height:900)
+        let world=LivingWorld(frame:frame),snow=SnowCanvas(frame:frame),lights=Lights(frame:frame)
+        let rail=makeRails(look)[1]
+        world.apply(Look(look.values.merging(["lightsEdgeMask":15]) { _,new in new }))
+        func move(_ p:CGPoint?,tool:Bool=false) {
+            world.observe(pointer:tool ? nil:p)
+            world.step(0.04,snow:snow,rail:rail,lights:lights,weather:look.snow,toolPointer:tool ? p:nil)
+        }
+        for parent in [world.layer!,rail.layer!] {
+            move(nil)
+            let row=parent.sublayers!.filter { $0.name=="Icicle" }
+            try expect(row.count>=2)
+            let item=row[0],bridge=parent===rail.layer
+            let x=item.frame.midX+(bridge ? rail.frame.minX:0)
+            let left=CGPoint(x:x-10,y:item.frame.midY),right=CGPoint(x:x+10,y:item.frame.midY)
+            move(left,tool:bridge)
+            move(right,tool:bridge)
+            try expect(item.animation(forKey:"drop")==nil)
+            move(left,tool:bridge)
+            try expect(item.animation(forKey:"drop") != nil && row[1].animation(forKey:"drop")==nil)
+        }
+        print("PASS cursor reversal drops only the shaken icicle on the upper edge and second display bridge")
     }
 
     private static func checkWeather(_ look:Look,_ left:RailwayView) throws {

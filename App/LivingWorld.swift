@@ -91,6 +91,7 @@ final class LivingWorld: NSView {
         let count = max(2, min(30, Int(bounds.width / 90)))
         for i in 0..<(count * 2) {
             let item = place(CALayer(), WinterArt.icicleArt, 11, 28, 5)
+            item.name = "Icicle"
             item.anchorPoint.y = 1
             item.position.x = (CGFloat(i % count) + 0.45) * bounds.width / CGFloat(count)
             ice.append(item)
@@ -209,8 +210,7 @@ final class LivingWorld: NSView {
 
     func observe(pointer: CGPoint?) { self.pointer = pointer }
     private func gestures(_ snow: SnowCanvas, toolPointer: CGPoint?) {
-        let overDen = toolPointer.flatMap { den?.contains($0) == true ? $0 : nil }
-        guard let p = pointer ?? overDen else {
+        guard let p = pointer ?? toolPointer else {
             lastPointer = nil
             motion = .zero
             return
@@ -234,6 +234,18 @@ final class LivingWorld: NSView {
             clearRoll()
             return
         }
+        if reversed {
+            for item in ice where !item.isHidden && item.frame.height >= 3 {
+                let offset = item.superlayer === layer ? 0 : railOrigin
+                let area = item.frame.offsetBy(dx: offset, dy: 0).insetBy(dx: -25, dy: -13)
+                if area.contains(last) && area.contains(p) {
+                    drop(item)
+                    clearRoll()
+                    return
+                }
+            }
+        }
+        guard pointer != nil else { return }
         if reversed {
             if let top = snow.hillside.perch(near: p.x), abs(p.x - top.x) < 32, p.y < top.y + 20,
                 p.y > snow.model.surface(p.x)
@@ -278,7 +290,7 @@ final class LivingWorld: NSView {
     }
     private func drop(_ item: CALayer) {
         guard !item.isHidden, item.animation(forKey: "drop") == nil else { return }
-        let base = CGPoint(x: item.position.x, y: min(80, item.position.y - 32))
+        let base = CGPoint(x: item.position.x, y: max(3, min(80, item.position.y - 32)))
         let fall = CABasicAnimation(keyPath: "position")
         fall.fromValue = item.position
         fall.toValue = base

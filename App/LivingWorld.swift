@@ -61,6 +61,7 @@ final class LivingWorld: NSView {
         ice.removeAll()
         footprints.removeAll()
         prints.path = nil
+        for window in neighbors { window.drawTracks(prints) }
         roll = nil
         rolled = 0
         configured = .zero
@@ -133,27 +134,62 @@ final class LivingWorld: NSView {
         visitors.append(Visitor(kind: kind, body: body, origin: body.position, life: life, speed: speed))
     }
 
-    func visitFox(rest: Bool) {
+    private var neighbors = [VisitorWindow]()
+    private var row: CGRect?
+    private var travel: CGRect { row ?? bounds }
+
+    func connect(_ home: HolidayStage, to stages: [HolidayStage]) {
+        neighbors = stages.filter { $0 !== home && $0.rail.segments == home.rail.segments }
+            .map { VisitorWindow($0, origin: home.rail.frame.minX) }
+        guard !neighbors.isEmpty else { return }
+        row = home.rail.frame
+        home.snow.hillside.travelBounds = row
+        home.snow.hillside.neighboringSurface = { [weak self] x in self?.neighboringSurface(x, radius: 2) }
+    }
+
+    private func neighboringSurface(_ x: CGFloat, radius: Int) -> CGFloat? {
+        guard let window = neighbors.first(where: { $0.range.contains(x) }) else { return nil }
+        return window.stage?.snow.model.surface(x - window.range.lowerBound, radius: radius)
+    }
+
+    func drawVisitors(from hillside: Hillside) {
+        guard !neighbors.isEmpty else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        for window in neighbors {
+            guard let stage = window.stage, let background = stage.world.layer else { continue }
+            for visitor in visitors {
+                switch visitor.kind {
+                case .builder: window.show(visitor.body, in: stage.world.snowmanScene)
+                case .fox, .penguin, .yeti, .santa, .ufo: window.show(visitor.body, in: background)
+                default: break
+                }
+            }
+            for elf in hillside.visitingElves { window.show(elf, in: stage.snow.hillside.background) }
+            window.finishFrame()
+        }
+    }
+
+    func visitFox(east: Bool = Bool.random()) {
         guard !isHidden, !hasFox else { return }
-        let east = Bool.random()
-        let w = bounds.width
-        add(.fox, at: east ? -27 : w + 27, speed: east ? 38 : -38, life: (w + 60) / 38)
-        seekDen = rest
+        add(.fox, at: east ? travel.minX - 27 : travel.maxX + 27, speed: east ? 38 : -38, life: .infinity)
+        seekDen = true
     }
 
     func trigger(_ event: DesktopEvent) {
         guard !isHidden else { return }
         let w = bounds.width
         switch event {
-        case .fox: visitFox(rest: true)
+        case .fox: visitFox()
         case .lightning: flash = 0.55
         case .snowmen: build(at: w * 0.49)
         case .snowball: add(.fighter, at: w * 0.41, life: 26)
         case .santaCrash:
             add(.santa, at: w * 0.4, life: 16)
             for side: CGFloat in [-1, 1] { add(.worker, at: w * 0.4 + side * 51, speed: 4, life: 12) }
-        case .yeti: add(.yeti, at: -55, speed: 49, life: (w + 120) / 49)
-        case .penguin: add(.penguin, at: -95, speed: 218, life: (w + 200) / 218)
+        case .yeti: add(.yeti, at: travel.minX - 55, speed: 49, life: (travel.width + 120) / 49)
+        case .penguin: add(.penguin, at: travel.minX - 95, speed: 218, life: (travel.width + 200) / 218)
         case .ufo: add(.ufo, at: w * 0.57, life: 13)
         case .avalanche: scatter = 1
         default: break
@@ -175,7 +211,7 @@ final class LivingWorld: NSView {
     func impact(at p: CGPoint, power: CGFloat) {
         guard !isHidden else { return }
         let radius = 300 * power
-        guard p.x > -radius, p.x < bounds.width + radius else { return }
+        guard p.x > travel.minX - radius, p.x < travel.maxX + radius else { return }
         func force(_ point: CGPoint) -> Double {
             max(0, 1 - hypot(point.x - p.x, point.y - p.y) / radius)
         }
@@ -368,7 +404,8 @@ final class LivingWorld: NSView {
         if snowmanScene.frame != localFrame { snowmanScene.frame = localFrame }
         func ground(_ x: CGFloat) -> CGFloat {
             let track = route?.point(min(rail.bounds.width, max(0, x - rail.frame.minX))).y ?? 0
-            return max(track + 4, field.surface(x, radius: 5) - 2)
+            let surface = neighboringSurface(x, radius: 5) ?? field.surface(x, radius: 5)
+            return max(track + 4, surface - 2)
         }
         if clock - lastMotion > 0.65 { clearRoll() }
         gestures(snow, toolPointer: toolPointer)
@@ -423,7 +460,6 @@ final class LivingWorld: NSView {
             nextBuilder = Double.random(in: 220...540)
         }
         scatter = max(0, scatter - dt)
-        let engine = rail.visibleEngineX.map { $0 + rail.frame.minX }
         for i in visitors.indices.reversed() {
             var a = visitors[i]
             let body = a.body
@@ -436,6 +472,7 @@ final class LivingWorld: NSView {
                     den = nil
                     footprints.removeAll()
                     prints.path = nil
+                    for window in neighbors { window.drawTracks(prints) }
                 }
                 body.removeFromSuperlayer()
                 visitors.remove(at: i)
@@ -446,17 +483,18 @@ final class LivingWorld: NSView {
             switch a.kind {
             case .fox:
                 if seekDen {
-                    den = FoxDen(rail: rail, snow: snow, east: a.speed > 0)
+                    den = FoxDen(rail: rail, snow: snow, east: a.speed > 0) ?? FoxDen(surfaceAt: w * .random(in: 0.2...0.8))
                     seekDen = false
                 }
                 if let den {
                     let direction: CGFloat = a.speed > 0 ? 1 : -1
-                    if a.startled > 0 || scatter > 0 || route == nil { den.wake() }
-                    if den.entered || (x - den.x) * direction >= 0 {
+                    if a.startled > 0 || scatter > 0 || (route == nil && den.buried) { den.wake() }
+                    if !den.entered && a.startled > 0 {
+                        self.den = nil
+                    } else if den.entered || (x - den.x) * direction >= 0 {
                         let shovel = weather.tool == .shovel ? toolPointer : nil
                         if den.step(dt, body: body, direction: direction, ground: ground(den.x),
                                     snow: snow, shovel: shovel, radius: weather.values[5]) {
-                            a.life += dt
                             visitors[i] = a
                             continue
                         }
@@ -464,19 +502,9 @@ final class LivingWorld: NSView {
                         self.den = nil
                         a.speed = direction * 90
                         a.startled = 1
-                    } else if a.startled > 0 || route == nil {
-                        self.den = nil
                     }
                 }
-                if a.startled == 0 && den == nil {
-                    var danger = engine.flatMap { abs($0 - x) < 115 ? $0 : nil }
-                    if let p = pointer, hypot(p.x - x, p.y - body.position.y - 15) < 95 { danger = p.x }
-                    if scatter > 0 { danger = w / 2 }
-                    if let danger {
-                        a.speed = x < danger ? -100 : 100
-                        a.startled = 2.5
-                    }
-                }
+                if x < travel.minX - 28 || x > travel.maxX + 28 { a.life = t }
                 y += abs(sin(t * 8)) * min(9, abs(a.speed) * 0.15)
                 if Int(t * 3) != Int((t - dt) * 3) {
                     footprints.append(CGPoint(x: x, y: ground(x)))
@@ -484,6 +512,7 @@ final class LivingWorld: NSView {
                     let path = CGMutablePath()
                     for p in footprints { path.addEllipse(in: CGRect(x: p.x, y: p.y, width: 4, height: 2)) }
                     prints.path = path
+                    for window in neighbors { window.drawTracks(prints) }
                 }
                 body.setAffineTransform(
                     CGAffineTransform(scaleX: a.speed < 0 ? -1 : 1, y: 1).rotated(by: 0.08 * sin(t * 9)))
@@ -504,7 +533,7 @@ final class LivingWorld: NSView {
                         x = body.position.x + min(dt, run) * a.speed
                         y = ground(x) + abs(sin(run * 16 + Double(index))) * 4
                         body.setAffineTransform(CGAffineTransform(scaleX: a.speed < 0 ? -1 : 1, y: 1))
-                        if x < -20 || x > w + 20 { a.life = t }
+                        if x < travel.minX - 20 || x > travel.maxX + 20 { a.life = t }
                         break
                     }
                 }
@@ -575,7 +604,7 @@ final class LivingWorld: NSView {
             case .santa:
                 let landing = max(0, 1 - t / 4)
                 let depart = max(0, (t - 11) / 5)
-                x = a.origin.x * (1 - landing) - 215 * landing + (w - a.origin.x + 125) * depart
+                x = a.origin.x * (1 - landing) + (travel.minX - 215) * landing + (travel.maxX - a.origin.x + 125) * depart
                 y = ground(x) + (landing * landing + depart * depart) * bounds.height * 0.72
                 body.setAffineTransform(
                     CGAffineTransform(rotationAngle: t > 4 && t < 10 ? -0.16 + 0.03 * sin(t * 14) : 0))
@@ -583,14 +612,14 @@ final class LivingWorld: NSView {
             case .ufo:
                 let lift = min(1, max(0, (t - 4) / 4))
                 let leave = max(0, (t - 9) / 4)
-                x = a.origin.x + leave * (w - a.origin.x + 90)
+                x = a.origin.x + leave * (travel.maxX - a.origin.x + 90)
                 y = ground(a.origin.x) + 145 + sin(t * 3) * 5 + max(0, 1 - t / 3) * bounds.height + leave * 320
                 body.sublayers?[0].opacity = t > 3 && t < 8.5 ? 1 : 0
                 body.sublayers?[1].position = CGPoint(x: 61, y: (ground(a.origin.x) - y) * (1 - lift))
                 body.sublayers?[1].opacity = Float(1 - lift * lift)
             }
             body.position = CGPoint(x: x, y: y)
-            if x < -250 || x > w + 250 { a.life = t }
+            if x < travel.minX - 250 || x > travel.maxX + 250 { a.life = t }
             if a.kind != .snowman { body.opacity = Float(max(0, min(1, (a.life - t) * 2))) }
             visitors[i] = a
         }

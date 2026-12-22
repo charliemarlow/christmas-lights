@@ -12,6 +12,7 @@ final class SleighView: NSView {
     private var stamp = ""
     private var scene = Look()
     var live = false
+    var flightSeed: Int?
     private var rng = WinterRandom(1946)
     private var age: Double = 0
     private var altitudeOffset: CGFloat = 0
@@ -101,7 +102,7 @@ final class SleighView: NSView {
         firstLaunch = false
         flights = 0
         train.isHidden = true
-        rng = WinterRandom(live ? Int.random(in:1...99_999_999) : 1946)
+        rng = WinterRandom(flightSeed ?? (live ? Int.random(in:1...99_999_999) : 1946))
         let wait = scene.number("santaArrival")
         away = wait > 0 ? wait : delay()
     }

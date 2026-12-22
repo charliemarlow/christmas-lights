@@ -116,7 +116,7 @@ struct EventPreview {
         if nextSanta<=0,let stage=stages.randomElement() {
             // Workshop's regular sleigh has its own schedule.
             if stage.look.flag("santa") { nextSanta=Double.random(in:7200...14400) }
-            else { show(.santa,on:[stage]) }
+            else { show(.santa,on:stages.filter { $0.rail.segments == stage.rail.segments }) }
         }
         if gust>0 { gust=max(0,gust-dt) }
         if flight && stages.allSatisfy({ !$0.sleigh.inFlight }) {

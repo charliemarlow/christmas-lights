@@ -4,12 +4,20 @@ import AppKit
 final class FoxDen {
     let x: CGFloat
     private let scale: CGFloat
+    private(set) var buried = true
+    private var floorY: CGFloat = 0
     private let hole = CALayer()
     private let nap = Double.random(in: 600...900)
     private var elapsed = 0.0
     var entered: Bool { elapsed > 0 }
     private var emerging: Double?
     private var scoops = 0
+
+    init(surfaceAt x: CGFloat) {
+        self.x = x
+        scale = 1
+        buried = false
+    }
 
     init?(rail: RailwayView, snow: SnowCanvas, east: Bool) {
         guard !rail.isHidden, let route = rail.route, snow.look.flag("railBridge") else { return nil }
@@ -35,7 +43,7 @@ final class FoxDen {
     }
 
     func contains(_ point: CGPoint) -> Bool {
-        entered && abs(point.x - x) < 32 * scale + 6 && point.y < 34 * scale + 6
+        entered && abs(point.x - x) < 32 * scale + 6 && abs(point.y - floorY - 17 * scale) < 17 * scale + 6
     }
 
     func wake() {
@@ -47,21 +55,23 @@ final class FoxDen {
     // Returns true while the fox is digging, sleeping or climbing back out.
     func step(_ dt: Double, body: CALayer, direction: CGFloat, ground: CGFloat, snow: SnowCanvas,
               shovel: CGPoint?, radius: CGFloat) -> Bool {
-        if elapsed == 0 {
-            guard snow.model.surface(x) >= 12 else { return false }
-            body.superlayer?.insertSublayer(hole, below: body)
+        let depth = snow.model.surface(x)
+        if elapsed == 0 && buried {
+            buried = depth >= 12
+            if buried { body.superlayer?.insertSublayer(hole, below: body) }
         }
         elapsed += dt
-        let depth = snow.model.surface(x)
-        if depth < 5 { wake() }
+        floorY = buried ? 0 : ground
+        if buried && depth < 5 { wake() }
         if let shovel, abs(shovel.x - x) < radius + 10 * scale,
-           shovel.y < max(depth, 24 * scale) + radius {
+           shovel.y < max(depth, floorY + 24 * scale) + radius {
             wake()
         }
-        let dug = min(1, elapsed / 2.4)
+        let dug = buried ? min(1, elapsed / 2.4) : 1
         let climb = min(1, (emerging ?? 0) / 0.7)
         let size = 1 - (1 - scale) * dug * (1 - climb)
-        var y = ground + (2 * scale - ground) * dug * (1 - climb)
+        var y = ground
+        if buried { y += (2 * scale - ground) * dug * (1 - climb) }
         var tilt = 0.0
         var breath = 1.0
         if let age = emerging {

@@ -22,7 +22,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var toolShift=ToolShift()
     private var nextBreakdown=Double.random(in:2700...4500)
     private var nextEncounter=Double.random(in:900...1800)
-    private var nextFox=Double.random(in:40...90)
+    private var nextFox=Double.random(in:10...25)
     private var nextVisitor=Double.random(in:2700...5400)
     private var plowCooldown=0.0
     private var nextCrash=Double.random(in:1800...3600)
@@ -450,10 +450,12 @@ final class Controller: NSObject, NSApplicationDelegate {
         let weatherTime=Date.timeIntervalSinceReferenceDate
         let front=DesktopWeather(snowSettings,time:weatherTime,automatic:dynamicWeather,manualStart:blizzardStart)
         if power.on && snowEnabled {
-            nextFox-=elapsed
-            if nextFox<=0 {
-                if !stages.contains(where:{ $0.world.hasFox }) { stages.randomElement()?.world.visitFox(rest:Int.random(in:0..<3)==0) }
-                nextFox=Double.random(in:120...240)
+            if !stages.contains(where:{ $0.world.hasFox }) {
+                nextFox-=elapsed
+                if nextFox<=0 {
+                    stages.randomElement()?.world.visitFox()
+                    nextFox=Double.random(in:30...60)
+                }
             }
             nextVisitor-=elapsed
             if nextVisitor<=0 {
@@ -548,6 +550,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
             if erasing || changedPower || changedEdge { view.redrawBorder() }
         }
+        for stage in stages { stage.world.drawVisitors(from:stage.snow.hillside) }
         if let (jet,screen)=wagonJet {
             for stage in stages where stage.rail.trackPointer != nil {
                 stage.rail.heatWagons(jet,dt:elapsed,screen:screen)
@@ -607,6 +610,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         desktopFrames=frames
         panels.forEach { $0.orderOut(nil) }
         panels.removeAll(); stages.removeAll()
+        let flightSeed=Int.random(in:1...99_999_999)
         for screen in screens {
             var frame = screen.frame
             frame.size.height = min(screen.frame.maxY,screen.visibleFrame.maxY)-frame.minY
@@ -623,6 +627,8 @@ final class Controller: NSObject, NSApplicationDelegate {
                 let origin=screen.frame.minX+stage.rail.frame.minX
                 stage.rail.segments=frames.filter { $0.maxY>frame.minY && $0.minY<frame.maxY }
                     .map { $0.offsetBy(dx:-origin,dy:0) }.sorted { $0.minX<$1.minX }
+                stage.sleigh.frame=stage.rail.frame
+                stage.sleigh.flightSeed=flightSeed
                 stage.globes.configure(size:frame.size,seed:Int(frame.minX))
             }
             stage.apply(look)
@@ -634,6 +640,9 @@ final class Controller: NSObject, NSApplicationDelegate {
             panels.append(panel); stages.append(stage)
             if !power.stowed && !testMode { panel.orderFrontRegardless() }
             if testMode { break }
+        }
+        for stage in stages {
+            stage.world.connect(stage, to:stages)
         }
         if !testMode { updateDock(screens) }
     }
